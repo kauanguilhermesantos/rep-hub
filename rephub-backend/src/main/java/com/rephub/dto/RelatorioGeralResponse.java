@@ -1,5 +1,6 @@
 package com.rephub.dto;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 import lombok.AllArgsConstructor;
@@ -13,4 +14,6 @@ public class RelatorioGeralResponse {
     private double valorTotalVendas;
     private double valorTotalComissao;
     private List<MarcaRelatorioResponse> vendasPorMarca;
+    // Só informativo: não é descontado do lucro
+    private BigDecimal valorTotalComissaoPrepostos;
 }

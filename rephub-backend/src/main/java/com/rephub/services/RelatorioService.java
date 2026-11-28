@@ -1,5 +1,6 @@
 package com.rephub.services;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -43,6 +44,7 @@ public class RelatorioService {
         int totalPares = 0;
         double valorTotalVendas = 0;
         double valorTotalComissao = 0;
+        BigDecimal valorTotalComissaoPrepostos = BigDecimal.ZERO.setScale(2);
 
         for (Pedido pedido : pedidos) {
             int pares = pedido.getQuantPares() != null ? pedido.getQuantPares() : 0;
@@ -53,6 +55,7 @@ public class RelatorioService {
             totalPares += pares;
             valorTotalVendas += valor;
             valorTotalComissao += comissao;
+            valorTotalComissaoPrepostos = valorTotalComissaoPrepostos.add(pedido.getValorComissaoPreposto());
 
             String marcaId = pedido.getMarca() != null ? pedido.getMarca().getId() : "sem-marca";
             String marcaNome = pedido.getMarca() != null ? pedido.getMarca().getNome() : "Sem marca";
@@ -68,7 +71,8 @@ public class RelatorioService {
 
         List<MarcaRelatorioResponse> vendasPorMarca = new ArrayList<>(agregadoPorMarca.values());
 
-        return new RelatorioGeralResponse(totalPedidos, totalPares, valorTotalVendas, valorTotalComissao, vendasPorMarca);
+        return new RelatorioGeralResponse(totalPedidos, totalPares, valorTotalVendas, valorTotalComissao, vendasPorMarca,
+                valorTotalComissaoPrepostos);
     }
 
     /**
