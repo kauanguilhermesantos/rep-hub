@@ -135,7 +135,7 @@ class PedidoServiceTest {
         assertThat(service.getPedidosRecentes(dono.getId(), 10)).extracting(Pedido::getPrepostoNome)
                 .containsExactlyInAnyOrder("Nome novo", null);
         assertThat(mongoTemplate.getCollection("pedidos").find().into(new java.util.ArrayList<>()))
-                .noneMatch(d -> d.containsKey("prepostoNome"));
+                .noneMatch(d -> d.containsKey("prepostoNome") || d.containsKey("valorComissaoPreposto"));
     }
 
     private Usuario usuario(String email) {
