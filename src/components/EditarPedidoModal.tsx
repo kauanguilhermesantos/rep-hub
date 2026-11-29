@@ -29,6 +29,7 @@ export default function EditarPedidoModal({ isOpen, onClose, onSave, pedido, mar
   const [estado, setEstado] = useState('')
   const [cidade, setCidade] = useState('')
   const [prepostoId, setPrepostoId] = useState('')
+  const [percentualPreposto, setPercentualPreposto] = useState('')
   const [erro, setErro] = useState('')
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [salvando, setSalvando] = useState(false)
@@ -46,6 +47,7 @@ export default function EditarPedidoModal({ isOpen, onClose, onSave, pedido, mar
       setEstado(pedido.estado ?? '')
       setCidade(pedido.cidade ?? '')
       setPrepostoId(pedido.prepostoId ?? '')
+      setPercentualPreposto(pedido.comissaoPrepostoPercentual?.toString() ?? '')
       setErro('')
       setFieldErrors({})
     }
@@ -67,6 +69,11 @@ export default function EditarPedidoModal({ isOpen, onClose, onSave, pedido, mar
       return
     }
 
+    if (prepostoId && !percentualPreposto.trim()) {
+      setFieldErrors({ comissaoPrepostoPercentual: 'Informe a comissão do preposto' })
+      return
+    }
+
     setSalvando(true)
     try {
       await onSave(pedido!.id, {
@@ -81,6 +88,7 @@ export default function EditarPedidoModal({ isOpen, onClose, onSave, pedido, mar
         estado: estado || undefined,
         cidade: cidade || undefined,
         prepostoId,
+        comissaoPrepostoPercentual: parseFloat(percentualPreposto),
       })
       onClose()
     } catch (err) {
@@ -195,7 +203,10 @@ export default function EditarPedidoModal({ isOpen, onClose, onSave, pedido, mar
           <SeletorPreposto
             value={prepostoId}
             onChange={setPrepostoId}
-            vinculado={pedido.prepostoId ? { id: pedido.prepostoId, nome: pedido.prepostoNome, percentual: pedido.comissaoPrepostoPercentual } : undefined}
+            vinculado={pedido.prepostoId ? { id: pedido.prepostoId, nome: pedido.prepostoNome } : undefined}
+            percentual={percentualPreposto}
+            onPercentualChange={setPercentualPreposto}
+            erroPercentual={fieldErrors.comissaoPrepostoPercentual}
             erro={fieldErrors.prepostoId}
             valorComissao={valorComissaoCalculado}
           />

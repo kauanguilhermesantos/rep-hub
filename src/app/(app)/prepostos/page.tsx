@@ -160,11 +160,7 @@ export default function PrepostosPage() {
                   </div>
                   <SituacaoBadge ativo={p.ativo} />
                 </div>
-                <dl className="grid grid-cols-3 gap-2 mt-3 text-sm">
-                  <div>
-                    <dt className="text-xs text-gray-500">Comissão</dt>
-                    <dd className="text-gray-800 tabular-nums">{formatarComissao(p)}</dd>
-                  </div>
+                <dl className="grid grid-cols-2 gap-2 mt-3 text-sm">
                   <div>
                     <dt className="text-xs text-gray-500">Início</dt>
                     <dd className="text-gray-800">{formatarDataIso(p.dataInicio)}</dd>
@@ -188,7 +184,6 @@ export default function PrepostosPage() {
                 <tr>
                   <th className="px-4 py-3 font-medium">Nome</th>
                   <th className="px-4 py-3 font-medium">Contato</th>
-                  <th className="px-4 py-3 font-medium text-right">Comissão</th>
                   <th className="px-4 py-3 font-medium">Início</th>
                   <th className="px-4 py-3 font-medium">Fim</th>
                   <th className="px-4 py-3 font-medium">Situação</th>
@@ -200,7 +195,6 @@ export default function PrepostosPage() {
                   <tr key={p.id} className="hover:bg-gray-50">
                     <td className="px-4 py-3 font-medium text-gray-800">{p.nome}</td>
                     <td className="px-4 py-3 text-gray-600">{p.contato || '—'}</td>
-                    <td className="px-4 py-3 text-gray-800 text-right tabular-nums">{formatarComissao(p)}</td>
                     <td className="px-4 py-3 text-gray-600">{formatarDataIso(p.dataInicio)}</td>
                     <td className="px-4 py-3 text-gray-600">{formatarDataIso(p.dataFim)}</td>
                     <td className="px-4 py-3"><SituacaoBadge ativo={p.ativo} /></td>
@@ -241,10 +235,6 @@ export default function PrepostosPage() {
       />
     </div>
   )
-}
-
-function formatarComissao(p: Preposto): string {
-  return `${p.comissaoPercentualPadrao.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`
 }
 
 function SituacaoBadge({ ativo }: { ativo: boolean }) {

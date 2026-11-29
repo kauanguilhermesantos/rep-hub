@@ -5,7 +5,6 @@ import { AlertCircle, Loader2 } from 'lucide-react'
 import Modal from '@/components/Modal'
 import { ApiError } from '@/lib/ApiError'
 import { hojeIso } from '@/lib/formatoHora'
-import { interpretarValor } from '@/services/despesasService'
 import { notificar } from '@/services/notificacoesService'
 import { criarPreposto, editarPreposto, inativarPreposto, Preposto, reativarPreposto } from '@/services/prepostoService'
 
@@ -31,7 +30,6 @@ export default function PrepostoModal({ isOpen, onClose, preposto, onSalvo }: Pr
 
   const [nome, setNome] = useState('')
   const [contato, setContato] = useState('')
-  const [comissao, setComissao] = useState('')
   const [dataInicio, setDataInicio] = useState('')
   const [dataFim, setDataFim] = useState('')
   const [erros, setErros] = useState<Record<string, string>>({})
@@ -44,7 +42,6 @@ export default function PrepostoModal({ isOpen, onClose, preposto, onSalvo }: Pr
     if (!isOpen) return
     setNome(preposto?.nome ?? '')
     setContato(preposto?.contato ?? '')
-    setComissao(preposto ? preposto.comissaoPercentualPadrao.toFixed(2).replace('.', ',') : '')
     setDataInicio(preposto?.dataInicio ?? hojeIso())
     setDataFim(preposto?.dataFim ?? '')
     setErros({})
@@ -59,11 +56,6 @@ export default function PrepostoModal({ isOpen, onClose, preposto, onSalvo }: Pr
     else if (nome.trim().length > MAX_TEXTO) novos.nome = `O nome deve ter no máximo ${MAX_TEXTO} caracteres`
 
     if (contato.trim().length > MAX_TEXTO) novos.contato = `O contato deve ter no máximo ${MAX_TEXTO} caracteres`
-
-    const percentual = interpretarValor(comissao)
-    if (!comissao.trim()) novos.comissaoPercentualPadrao = 'O percentual de comissão é obrigatório'
-    else if (percentual === null) novos.comissaoPercentualPadrao = 'Informe um percentual válido, com no máximo 2 casas decimais'
-    else if (percentual > 100) novos.comissaoPercentualPadrao = 'O percentual de comissão não pode passar de 100%'
 
     if (!dataInicio) novos.dataInicio = 'A data de início é obrigatória'
     if (dataFim && dataInicio && dataFim < dataInicio) novos.dataFim = 'A data de fim não pode ser anterior à data de início'
@@ -82,7 +74,6 @@ export default function PrepostoModal({ isOpen, onClose, preposto, onSalvo }: Pr
     const payload = {
       nome: nome.trim(),
       contato: contato.trim() || undefined,
-      comissaoPercentualPadrao: interpretarValor(comissao) as number,
       dataInicio,
       dataFim: dataFim || undefined,
     }
@@ -144,24 +135,6 @@ export default function PrepostoModal({ isOpen, onClose, preposto, onSalvo }: Pr
             className={inputClass(erros.contato)}
           />
           {erros.contato && <p className="text-xs text-red-600 mt-1">{erros.contato}</p>}
-        </div>
-
-        <div>
-          <label htmlFor="prep-comissao" className="block text-sm font-medium text-gray-700 mb-2">
-            Comissão padrão (%) <span className="text-red-500" aria-hidden="true">*</span>
-          </label>
-          <input
-            id="prep-comissao"
-            type="text"
-            inputMode="decimal"
-            value={comissao}
-            onChange={(e) => setComissao(e.target.value)}
-            required
-            aria-invalid={!!erros.comissaoPercentualPadrao}
-            placeholder="Ex.: 2,5"
-            className={inputClass(erros.comissaoPercentualPadrao)}
-          />
-          {erros.comissaoPercentualPadrao && <p className="text-xs text-red-600 mt-1">{erros.comissaoPercentualPadrao}</p>}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

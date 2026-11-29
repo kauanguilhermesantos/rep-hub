@@ -27,6 +27,7 @@ export default function NovoPedidoModal({ isOpen, onClose, onSave, marcas }: Nov
   const [cidade, setCidade] = useState('')
   const [data, setData] = useState(hojeIso())
   const [prepostoId, setPrepostoId] = useState('')
+  const [percentualPreposto, setPercentualPreposto] = useState('')
   const [erro, setErro] = useState('')
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [salvando, setSalvando] = useState(false)
@@ -44,6 +45,7 @@ export default function NovoPedidoModal({ isOpen, onClose, onSave, marcas }: Nov
     setCidade('')
     setData(hojeIso())
     setPrepostoId('')
+    setPercentualPreposto('')
     setErro('')
     setFieldErrors({})
   }
@@ -67,6 +69,11 @@ export default function NovoPedidoModal({ isOpen, onClose, onSave, marcas }: Nov
       return
     }
 
+    if (prepostoId && !percentualPreposto.trim()) {
+      setFieldErrors({ comissaoPrepostoPercentual: 'Informe a comissão do preposto' })
+      return
+    }
+
     setSalvando(true)
     try {
       await onSave({
@@ -81,6 +88,7 @@ export default function NovoPedidoModal({ isOpen, onClose, onSave, marcas }: Nov
         cidade,
         data,
         prepostoId,
+        comissaoPrepostoPercentual: parseFloat(percentualPreposto),
       })
       fechar()
     } catch (err) {
@@ -199,7 +207,15 @@ export default function NovoPedidoModal({ isOpen, onClose, onSave, marcas }: Nov
             )}
           </div>
 
-          <SeletorPreposto value={prepostoId} onChange={setPrepostoId} erro={fieldErrors.prepostoId} valorComissao={valorComissaoCalculado} />
+          <SeletorPreposto
+            value={prepostoId}
+            onChange={setPrepostoId}
+            percentual={percentualPreposto}
+            onPercentualChange={setPercentualPreposto}
+            erro={fieldErrors.prepostoId}
+            erroPercentual={fieldErrors.comissaoPrepostoPercentual}
+            valorComissao={valorComissaoCalculado}
+          />
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">

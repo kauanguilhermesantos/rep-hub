@@ -47,6 +47,7 @@ export interface PedidoFormPayload {
   cidade?: string
   data?: string // yyyy-MM-dd, só usada ao criar
   prepostoId?: string // vazio = sem preposto (na edição, remove o vínculo)
+  comissaoPrepostoPercentual?: number // obrigatório com preposto
 }
 
 function mapPedido(p: PedidoApi): Pedido {
@@ -84,6 +85,7 @@ function buildBody(payload: PedidoFormPayload) {
     cidade: payload.cidade,
     data: payload.data,
     prepostoId: payload.prepostoId || null,
+    comissaoPrepostoPercentual: payload.prepostoId ? payload.comissaoPrepostoPercentual : null,
   }
 }
 

@@ -6,7 +6,6 @@ export interface Preposto {
   id: string
   nome: string
   contato?: string | null
-  comissaoPercentualPadrao: number
   dataInicio: string
   dataFim?: string | null
   ativo: boolean
@@ -16,7 +15,6 @@ export interface Preposto {
 export interface PrepostoFormPayload {
   nome: string
   contato?: string
-  comissaoPercentualPadrao: number
   dataInicio: string
   dataFim?: string
 }
