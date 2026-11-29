@@ -149,7 +149,40 @@ export default function PrepostosPage() {
         </div>
       ) : prepostos.length > 0 ? (
         <div className={`space-y-8 transition-opacity ${atualizando ? 'opacity-60' : ''}`} aria-busy={atualizando}>
-          <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-x-auto">
+          {/* Celular: cards */}
+          <ul className="md:hidden space-y-3">
+            {prepostos.map((p) => (
+              <li key={p.id} className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-medium text-gray-800 wrap-break-word">{p.nome}</p>
+                    <p className="text-sm text-gray-500 wrap-break-word">{p.contato || 'Sem contato'}</p>
+                  </div>
+                  <SituacaoBadge ativo={p.ativo} />
+                </div>
+                <dl className="grid grid-cols-3 gap-2 mt-3 text-sm">
+                  <div>
+                    <dt className="text-xs text-gray-500">Comissão</dt>
+                    <dd className="text-gray-800 tabular-nums">{formatarComissao(p)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-gray-500">Início</dt>
+                    <dd className="text-gray-800">{formatarDataIso(p.dataInicio)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-gray-500">Fim</dt>
+                    <dd className="text-gray-800">{formatarDataIso(p.dataFim)}</dd>
+                  </div>
+                </dl>
+                <div className="flex justify-end gap-1 mt-2 pt-2 border-t border-gray-100">
+                  <AcoesPreposto preposto={p} onEditar={abrirModal} onSituacao={setPrepostoSituacao} />
+                </div>
+              </li>
+            ))}
+          </ul>
+
+          {/* Telas maiores: tabela */}
+          <div className="hidden md:block bg-white rounded-xl border border-gray-100 shadow-sm overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-gray-50 text-gray-500 text-left">
                 <tr>
@@ -167,40 +200,13 @@ export default function PrepostosPage() {
                   <tr key={p.id} className="hover:bg-gray-50">
                     <td className="px-4 py-3 font-medium text-gray-800">{p.nome}</td>
                     <td className="px-4 py-3 text-gray-600">{p.contato || '—'}</td>
-                    <td className="px-4 py-3 text-gray-800 text-right tabular-nums">
-                      {p.comissaoPercentualPadrao.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%
-                    </td>
+                    <td className="px-4 py-3 text-gray-800 text-right tabular-nums">{formatarComissao(p)}</td>
                     <td className="px-4 py-3 text-gray-600">{formatarDataIso(p.dataInicio)}</td>
                     <td className="px-4 py-3 text-gray-600">{formatarDataIso(p.dataFim)}</td>
-                    <td className="px-4 py-3">
-                      <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${
-                        p.ativo ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-gray-600'
-                      }`}>
-                        {p.ativo ? 'Ativo' : 'Inativo'}
-                      </span>
-                    </td>
+                    <td className="px-4 py-3"><SituacaoBadge ativo={p.ativo} /></td>
                     <td className="px-4 py-3">
                       <div className="flex justify-end gap-1">
-                        <button
-                          type="button"
-                          onClick={() => abrirModal(p)}
-                          aria-label={`Editar ${p.nome}`}
-                          title="Editar"
-                          className="p-2 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                        >
-                          <Pencil size={16} aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setPrepostoSituacao(p)}
-                          aria-label={`${p.ativo ? 'Inativar' : 'Reativar'} ${p.nome}`}
-                          title={p.ativo ? 'Inativar' : 'Reativar'}
-                          className={`p-2 text-gray-500 rounded-lg transition-colors ${
-                            p.ativo ? 'hover:text-red-600 hover:bg-red-50' : 'hover:text-green-600 hover:bg-green-50'
-                          }`}
-                        >
-                          {p.ativo ? <Power size={16} aria-hidden="true" /> : <RotateCcw size={16} aria-hidden="true" />}
-                        </button>
+                        <AcoesPreposto preposto={p} onEditar={abrirModal} onSituacao={setPrepostoSituacao} />
                       </div>
                     </td>
                   </tr>
@@ -234,5 +240,50 @@ export default function PrepostosPage() {
         onConcluido={recarregar}
       />
     </div>
+  )
+}
+
+function formatarComissao(p: Preposto): string {
+  return `${p.comissaoPercentualPadrao.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`
+}
+
+function SituacaoBadge({ ativo }: { ativo: boolean }) {
+  return (
+    <span className={`inline-flex shrink-0 px-2 py-0.5 rounded-full text-xs font-medium ${
+      ativo ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-gray-600'
+    }`}>
+      {ativo ? 'Ativo' : 'Inativo'}
+    </span>
+  )
+}
+
+function AcoesPreposto({ preposto: p, onEditar, onSituacao }: {
+  preposto: Preposto
+  onEditar: (p: Preposto) => void
+  onSituacao: (p: Preposto) => void
+}) {
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => onEditar(p)}
+        aria-label={`Editar ${p.nome}`}
+        title="Editar"
+        className="p-2 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+      >
+        <Pencil size={16} aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        onClick={() => onSituacao(p)}
+        aria-label={`${p.ativo ? 'Inativar' : 'Reativar'} ${p.nome}`}
+        title={p.ativo ? 'Inativar' : 'Reativar'}
+        className={`p-2 text-gray-500 rounded-lg transition-colors ${
+          p.ativo ? 'hover:text-red-600 hover:bg-red-50' : 'hover:text-green-600 hover:bg-green-50'
+        }`}
+      >
+        {p.ativo ? <Power size={16} aria-hidden="true" /> : <RotateCcw size={16} aria-hidden="true" />}
+      </button>
+    </>
   )
 }
