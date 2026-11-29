@@ -89,6 +89,16 @@ export default function PedidoCard({ pedido, onView, onEdit, onDelete }: PedidoC
             </span>
           </div>
 
+          {/* Preposto (só quando houver; sem nome = preposto apagado) */}
+          {pedido.prepostoId && (
+            <div className="flex justify-between gap-3 text-sm">
+              <span className="text-gray-500 shrink-0">Preposto:</span>
+              <span className="font-medium text-gray-800 text-right wrap-break-word min-w-0">
+                {pedido.prepostoNome || 'Preposto removido'}
+              </span>
+            </div>
+          )}
+
           {/* Condição de Pagamento */}
           <div className="flex justify-between gap-3 text-sm">
             <span className="text-gray-500 shrink-0">Pagamento:</span>

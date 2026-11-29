@@ -46,7 +46,15 @@ export default function PedidoTabela({ pedidos, onView, onEdit, onDelete }: Pedi
                     <span className="font-medium text-gray-800">{pedido.marcaNome}</span>
                   </div>
                 </td>
-                <td className="py-3 px-3 sm:px-4 whitespace-nowrap text-gray-600">{pedido.cliente}</td>
+                <td className="py-3 px-3 sm:px-4 whitespace-nowrap text-gray-600">
+                  {pedido.cliente}
+                  {/* Preposto embaixo do cliente: evita uma coluna quase sempre vazia */}
+                  {pedido.prepostoId && (
+                    <span className="block text-xs text-gray-400">
+                      Preposto: {pedido.prepostoNome || 'Preposto removido'}
+                    </span>
+                  )}
+                </td>
                 <td className="py-3 px-3 sm:px-4 whitespace-nowrap text-right text-gray-600">{pedido.pares}</td>
                 <td className="py-3 px-3 sm:px-4 whitespace-nowrap text-right text-gray-800 font-medium">
                   {formatCurrency(pedido.valorTotal)}
