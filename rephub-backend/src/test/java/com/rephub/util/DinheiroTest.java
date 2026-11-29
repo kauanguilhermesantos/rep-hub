@@ -22,4 +22,13 @@ class DinheiroTest {
         assertThat(Dinheiro.valorComissaoPreposto(1000.0, null)).isEqualTo("0.00");
         assertThat(Dinheiro.valorComissaoPreposto(null, new BigDecimal("2.50"))).isEqualTo("0.00");
     }
+
+    @Test
+    void umDozeAvos_divideComDuasCasasHalfUp() {
+        assertThat(Dinheiro.umDozeAvos(new BigDecimal("120.00"))).isEqualTo("10.00");
+        // 100 / 12 = 8.3333 -> 8.33; 0.30 / 12 = 0.025 -> 0.03 (HALF_UP)
+        assertThat(Dinheiro.umDozeAvos(new BigDecimal("100.00"))).isEqualTo("8.33");
+        assertThat(Dinheiro.umDozeAvos(new BigDecimal("0.30"))).isEqualTo("0.03");
+        assertThat(Dinheiro.umDozeAvos(new BigDecimal("0.00"))).isEqualTo("0.00");
+    }
 }

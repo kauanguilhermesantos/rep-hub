@@ -158,6 +158,69 @@ class PedidoServiceTest {
                 .noneMatch(d -> d.containsKey("prepostoNome") || d.containsKey("valorComissaoPreposto"));
     }
 
+    @Test
+    void historicoTrazSoPedidosDoPrepostoDoMaisRecenteParaOMaisAntigo() {
+        Pedido primeiro = service.createPedido(comValores(pedido(ativo.getId(), "10.00"), 1000.0, 100.0));
+        service.createPedido(comValores(pedido(outroAtivo.getId(), "10.00"), 500.0, 50.0));
+        service.createPedido(comValores(pedido(null, null), 300.0, 30.0));
+        Pedido segundo = service.createPedido(comValores(pedido(ativo.getId(), "50.00"), 2000.0, 200.0));
+
+        var pagina = service.listarDoPreposto(dono.getId(), ativo.getId(), 0, 10);
+
+        assertThat(pagina.getContent()).extracting(Pedido::getId).containsExactly(segundo.getId(), primeiro.getId());
+        assertThat(pagina.getContent()).extracting(Pedido::getPrepostoNome).containsOnly("Ana");
+        assertThat(pagina.getTotalElements()).isEqualTo(2);
+        assertThat(pagina.getResumo().getTotalPedidos()).isEqualTo(2);
+    }
+
+    @Test
+    void resumoSomaComissaoDoPrepostoECalculaUmDozeAvos() {
+        // 100 × 10% = 10.00; 200 × 50% = 100.00; 33.33 × 2.5% = 0.833 -> 0.83 (por pedido)
+        service.createPedido(comValores(pedido(ativo.getId(), "10.00"), 1000.0, 100.0));
+        service.createPedido(comValores(pedido(ativo.getId(), "50.00"), 2000.0, 200.0));
+        service.createPedido(comValores(pedido(ativo.getId(), "2.50"), 333.3, 33.33));
+        service.createPedido(comValores(pedido(outroAtivo.getId(), "90.00"), 9000.0, 900.0));
+        service.createPedido(comValores(pedido(null, null), 300.0, 30.0));
+
+        var resumo = service.resumirPreposto(dono.getId(), ativo.getId());
+
+        assertThat(resumo.getTotalPedidos()).isEqualTo(3);
+        assertThat(resumo.getTotalPares()).isEqualTo(30);
+        assertThat(resumo.getValorTotalVendas()).isEqualTo("3333.30");
+        assertThat(resumo.getValorTotalComissao()).isEqualTo("333.33");
+        assertThat(resumo.getValorTotalComissaoPreposto()).isEqualTo("110.83");
+        assertThat(resumo.getUmDozeAvos()).isEqualTo("9.24"); // 110.83 / 12 = 9.2358 -> 9.24
+    }
+
+    @Test
+    void resumoDePrepostoSemPedidosVemZerado() {
+        var resumo = service.resumirPreposto(dono.getId(), ativo.getId());
+
+        assertThat(resumo.getTotalPedidos()).isZero();
+        assertThat(resumo.getValorTotalComissaoPreposto()).isEqualTo("0.00");
+        assertThat(resumo.getUmDozeAvos()).isEqualTo("0.00");
+    }
+
+    @Test
+    void historicoEResumoDePrepostoDeOutroUsuarioDao404() {
+        service.createPedido(comValores(pedido(ativo.getId(), "10.00"), 1000.0, 100.0));
+
+        assertThatThrownBy(() -> service.listarDoPreposto(dono.getId(), deOutroUsuario.getId(), 0, 10))
+                .isInstanceOf(RecursoNaoEncontradoException.class);
+        assertThatThrownBy(() -> service.resumirPreposto(dono.getId(), deOutroUsuario.getId()))
+                .isInstanceOf(RecursoNaoEncontradoException.class);
+        // E o outro usuário não enxerga o histórico de um preposto que não é dele
+        assertThatThrownBy(() -> service.resumirPreposto(deOutroUsuario.getUsuarioId(), ativo.getId()))
+                .isInstanceOf(RecursoNaoEncontradoException.class);
+    }
+
+    private Pedido comValores(Pedido p, double valorTotal, double valorComissao) {
+        p.setQuantPares(10);
+        p.setValorTotal(valorTotal);
+        p.setValorComissao(valorComissao);
+        return p;
+    }
+
     private Usuario usuario(String email) {
         Usuario u = new Usuario();
         u.setEmail(email);

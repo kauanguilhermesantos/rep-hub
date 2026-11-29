@@ -13,10 +13,13 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.rephub.dto.PaginaPedidosResponse;
 import com.rephub.dto.PaginaPrepostosResponse;
 import com.rephub.dto.PrepostoRequest;
 import com.rephub.dto.PrepostoResponse;
+import com.rephub.dto.ResumoPrepostoResponse;
 import com.rephub.models.Usuario;
+import com.rephub.services.PedidoService;
 import com.rephub.services.PrepostoService;
 import com.rephub.services.UsuarioService;
 
@@ -29,6 +32,7 @@ import lombok.RequiredArgsConstructor;
 public class PrepostoController {
 
     private final PrepostoService prepostoService;
+    private final PedidoService pedidoService;
     private final UsuarioService usuarioService;
 
     // O dono vem SEMPRE do token, nunca do corpo ou da URL
@@ -58,6 +62,20 @@ public class PrepostoController {
     @GetMapping("/{id}")
     public ResponseEntity<PrepostoResponse> buscar(Authentication authentication, @PathVariable String id) {
         return ResponseEntity.ok(prepostoService.buscar(usuarioId(authentication), id));
+    }
+
+    // GET /api/prepostos/{id}/pedidos?page=0&size=10 — histórico de pedidos do preposto
+    @GetMapping("/{id}/pedidos")
+    public ResponseEntity<PaginaPedidosResponse> pedidos(Authentication authentication, @PathVariable String id,
+                                                         @RequestParam(defaultValue = "0") int page,
+                                                         @RequestParam(defaultValue = "10") int size) {
+        return ResponseEntity.ok(pedidoService.listarDoPreposto(usuarioId(authentication), id, page, size));
+    }
+
+    // GET /api/prepostos/{id}/resumo — totais, comissão do preposto e 1/12
+    @GetMapping("/{id}/resumo")
+    public ResponseEntity<ResumoPrepostoResponse> resumo(Authentication authentication, @PathVariable String id) {
+        return ResponseEntity.ok(pedidoService.resumirPreposto(usuarioId(authentication), id));
     }
 
     @PostMapping

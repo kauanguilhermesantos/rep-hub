@@ -28,6 +28,11 @@ public final class Dinheiro {
         return valor == null ? BigDecimal.ZERO.setScale(2) : BigDecimal.valueOf(valor).setScale(2, RoundingMode.HALF_UP);
     }
 
+    /** 1/12 de um valor (ex.: comissão acumulada do preposto), 2 casas HALF_UP. */
+    public static BigDecimal umDozeAvos(BigDecimal valor) {
+        return valor.divide(BigDecimal.valueOf(12), 2, RoundingMode.HALF_UP);
+    }
+
     /** comissão × % / 100, 2 casas HALF_UP. Sem preposto (percentual null) vale 0.00. */
     public static BigDecimal valorComissaoPreposto(Double valorComissao, BigDecimal percentual) {
         if (percentual == null) {

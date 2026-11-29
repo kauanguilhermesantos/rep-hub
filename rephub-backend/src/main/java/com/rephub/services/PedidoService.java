@@ -23,6 +23,7 @@ import org.springframework.stereotype.Service;
 
 import com.rephub.dto.PaginaPedidosResponse;
 import com.rephub.dto.ResumoPedidosResponse;
+import com.rephub.dto.ResumoPrepostoResponse;
 import com.rephub.exceptions.CampoInvalidoException;
 import com.rephub.exceptions.RecursoNaoEncontradoException;
 import com.rephub.exceptions.RegraNegocioException;
@@ -62,11 +63,57 @@ public class PedidoService {
      */
     public PaginaPedidosResponse listarPagina(String usuarioId, LocalDateTime inicio, LocalDateTime fim,
                                               String busca, int page, int size) {
+        Criteria doPeriodo = criteriosDoPeriodo(usuarioId, inicio, fim);
+        return paginar(comBusca(doPeriodo, usuarioId, busca), doPeriodo, page, size);
+    }
+
+    /**
+     * Histórico de pedidos de um preposto do usuário, do mais recente para o mais antigo.
+     * Preposto de outro usuário ou inexistente dá 404 (mesma regra de vincular).
+     */
+    public PaginaPedidosResponse listarDoPreposto(String usuarioId, String prepostoId, int page, int size) {
+        Criteria doPreposto = criteriosDoPreposto(usuarioId, prepostoId);
+        return paginar(doPreposto, doPreposto, page, size);
+    }
+
+    /** Totais de todos os pedidos do preposto, com a comissão dele e o 1/12 dessa comissão. */
+    public ResumoPrepostoResponse resumirPreposto(String usuarioId, String prepostoId) {
+        Query query = new Query(criteriosDoPreposto(usuarioId, prepostoId));
+        query.fields().include("quantPares", "valorTotal", "valorComissao", "comissaoPrepostoPercentual");
+
+        long pares = 0;
+        double vendas = 0;
+        double comissao = 0;
+        BigDecimal comissaoPreposto = BigDecimal.ZERO.setScale(2);
+        List<Pedido> doPreposto = mongoTemplate.find(query, Pedido.class);
+        // Em memória (não $group): a comissão do preposto é arredondada por pedido, igual ao exibido em cada um
+        for (Pedido p : doPreposto) {
+            pares += p.getQuantPares() != null ? p.getQuantPares() : 0;
+            vendas += p.getValorTotal() != null ? p.getValorTotal() : 0;
+            comissao += p.getValorComissao() != null ? p.getValorComissao() : 0;
+            comissaoPreposto = comissaoPreposto.add(p.getValorComissaoPreposto());
+        }
+
+        return ResumoPrepostoResponse.builder()
+                .totalPedidos(doPreposto.size())
+                .totalPares(pares)
+                .valorTotalVendas(Dinheiro.deDouble(vendas))
+                .valorTotalComissao(Dinheiro.deDouble(comissao))
+                .valorTotalComissaoPreposto(comissaoPreposto)
+                .umDozeAvos(Dinheiro.umDozeAvos(comissaoPreposto))
+                .build();
+    }
+
+    private Criteria criteriosDoPreposto(String usuarioId, String prepostoId) {
+        prepostoRepository.findByIdAndUsuarioId(prepostoId, usuarioId)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Preposto não encontrado"));
+        return Criteria.where("usuario.id").is(usuarioId).and("prepostoId").is(prepostoId);
+    }
+
+    // Página dos pedidos filtrados + resumo sobre os critérios do resumo (que podem ignorar a busca)
+    private PaginaPedidosResponse paginar(Criteria filtrados, Criteria doResumo, int page, int size) {
         int tamanho = Math.min(Math.max(size, 1), TAMANHO_MAXIMO_PAGINA);
         int pagina = Math.max(page, 0);
-
-        Criteria doPeriodo = criteriosDoPeriodo(usuarioId, inicio, fim);
-        Criteria filtrados = comBusca(doPeriodo, usuarioId, busca);
 
         long total = mongoTemplate.count(new Query(filtrados), Pedido.class);
 
@@ -84,7 +131,7 @@ public class PedidoService {
                 .totalPages(totalPaginas)
                 .first(pagina == 0)
                 .last(pagina >= totalPaginas - 1)
-                .resumo(resumir(doPeriodo))
+                .resumo(resumir(doResumo))
                 .build();
     }
 
