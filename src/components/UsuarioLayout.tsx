@@ -12,6 +12,7 @@ import {
   Tag, 
   BarChart3, 
   MapPin,
+  Users,
   LogOut,
   ChevronLeft,
   ChevronRight
@@ -50,6 +51,7 @@ export default function UsuarioLayout({ children }: { children: React.ReactNode 
     { name: 'Início', href: '/home', icon: Home },
     { name: 'Pedidos', href: '/pedidos', icon: ShoppingBag },
     { name: 'Marcas', href: '/marcas', icon: Tag },
+    { name: 'Prepostos', href: '/prepostos', icon: Users },
     { name: 'Viagens', href: '/viagens', icon: MapPin },
     { name: 'Relatórios', href: '/relatorios', icon: BarChart3 },
   ]
