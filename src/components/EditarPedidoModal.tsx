@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { X, Package, User, DollarSign, Tag, Percent, Calendar } from 'lucide-react'
 import SeletorEstadoCidade from '@/components/SeletorEstadoCidade'
+import SeletorPreposto from '@/components/SeletorPreposto'
 import { Marca } from '@/components/MarcaCard'
 import { Pedido } from '@/app/(app)/pedidos/page'
 import { PedidoFormPayload } from '@/services/pedidoService'
@@ -27,6 +28,7 @@ export default function EditarPedidoModal({ isOpen, onClose, onSave, pedido, mar
   const [condicaoPagamento, setCondicaoPagamento] = useState('')
   const [estado, setEstado] = useState('')
   const [cidade, setCidade] = useState('')
+  const [prepostoId, setPrepostoId] = useState('')
   const [erro, setErro] = useState('')
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [salvando, setSalvando] = useState(false)
@@ -43,6 +45,7 @@ export default function EditarPedidoModal({ isOpen, onClose, onSave, pedido, mar
       setCondicaoPagamento(pedido.condicaoPagamento)
       setEstado(pedido.estado ?? '')
       setCidade(pedido.cidade ?? '')
+      setPrepostoId(pedido.prepostoId ?? '')
       setErro('')
       setFieldErrors({})
     }
@@ -77,6 +80,7 @@ export default function EditarPedidoModal({ isOpen, onClose, onSave, pedido, mar
         condicaoPagamento,
         estado: estado || undefined,
         cidade: cidade || undefined,
+        prepostoId,
       })
       onClose()
     } catch (err) {
@@ -187,6 +191,13 @@ export default function EditarPedidoModal({ isOpen, onClose, onSave, pedido, mar
               <p className="text-xs text-red-600 mt-1">{fieldErrors['marca.id']}</p>
             )}
           </div>
+
+          <SeletorPreposto
+            value={prepostoId}
+            onChange={setPrepostoId}
+            vinculado={pedido.prepostoId ? { id: pedido.prepostoId, nome: pedido.prepostoNome } : undefined}
+            erro={fieldErrors.prepostoId}
+          />
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">

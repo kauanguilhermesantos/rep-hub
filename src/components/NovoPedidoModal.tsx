@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { X, Package, User, DollarSign, Tag, Percent, Calendar } from 'lucide-react'
 import SeletorEstadoCidade from '@/components/SeletorEstadoCidade'
+import SeletorPreposto from '@/components/SeletorPreposto'
 import { Marca } from '@/components/MarcaCard'
 import { PedidoFormPayload } from '@/services/pedidoService'
 import { ApiError } from '@/lib/ApiError'
@@ -25,6 +26,7 @@ export default function NovoPedidoModal({ isOpen, onClose, onSave, marcas }: Nov
   const [estado, setEstado] = useState('')
   const [cidade, setCidade] = useState('')
   const [data, setData] = useState(hojeIso())
+  const [prepostoId, setPrepostoId] = useState('')
   const [erro, setErro] = useState('')
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [salvando, setSalvando] = useState(false)
@@ -41,6 +43,7 @@ export default function NovoPedidoModal({ isOpen, onClose, onSave, marcas }: Nov
     setEstado('')
     setCidade('')
     setData(hojeIso())
+    setPrepostoId('')
     setErro('')
     setFieldErrors({})
   }
@@ -77,6 +80,7 @@ export default function NovoPedidoModal({ isOpen, onClose, onSave, marcas }: Nov
         estado,
         cidade,
         data,
+        prepostoId,
       })
       fechar()
     } catch (err) {
@@ -194,6 +198,8 @@ export default function NovoPedidoModal({ isOpen, onClose, onSave, marcas }: Nov
               </p>
             )}
           </div>
+
+          <SeletorPreposto value={prepostoId} onChange={setPrepostoId} erro={fieldErrors.prepostoId} />
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">

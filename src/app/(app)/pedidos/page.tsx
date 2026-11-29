@@ -46,6 +46,8 @@ export interface Pedido {
   }
   dataCadastro: string
   dataCadastroIso: string
+  prepostoId?: string
+  prepostoNome?: string // vazio com prepostoId = preposto apagado
 }
 
 // O que define a consulta à API. Mudar busca ou período volta para a página 1;

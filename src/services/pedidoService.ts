@@ -29,6 +29,8 @@ interface PedidoApi {
   cidade?: string | null
   dataCadastro: string
   anexoUrl?: string | null
+  prepostoId?: string | null
+  prepostoNome?: string | null
 }
 
 // Dados que os modais de criar/editar coletam do usuário
@@ -43,6 +45,7 @@ export interface PedidoFormPayload {
   estado?: string
   cidade?: string
   data?: string // yyyy-MM-dd, só usada ao criar
+  prepostoId?: string // vazio = sem preposto (na edição, remove o vínculo)
 }
 
 function mapPedido(p: PedidoApi): Pedido {
@@ -61,6 +64,8 @@ function mapPedido(p: PedidoApi): Pedido {
     anexo: p.anexoUrl ? { nome: p.anexoUrl.split('/').pop() || 'Anexo', url: p.anexoUrl } : undefined,
     dataCadastro: formatarData(p.dataCadastro),
     dataCadastroIso: p.dataCadastro.slice(0, 10),
+    prepostoId: p.prepostoId ?? undefined,
+    prepostoNome: p.prepostoNome ?? undefined,
   }
 }
 
@@ -76,6 +81,7 @@ function buildBody(payload: PedidoFormPayload) {
     estado: payload.estado,
     cidade: payload.cidade,
     data: payload.data,
+    prepostoId: payload.prepostoId || null,
   }
 }
 
