@@ -110,7 +110,6 @@ public class PrepostoService {
         preposto.setUsuarioId(usuarioId);
         preposto.setNome(request.getNome().trim());
         preposto.setContato(normalizarTexto(request.getContato()));
-        preposto.setComissaoPercentualPadrao(request.getComissaoPercentualPadrao());
         preposto.setDataInicio(request.getDataInicio());
         preposto.setDataFim(request.getDataFim());
         preposto.setAtivo(request.getDataFim() == null); // já cadastrado com data de fim = encerrado
@@ -130,7 +129,6 @@ public class PrepostoService {
         Update update = new Update()
                 .set("nome", request.getNome().trim())
                 .set("contato", normalizarTexto(request.getContato()))
-                .set("comissaoPercentualPadrao", request.getComissaoPercentualPadrao())
                 .set("dataInicio", request.getDataInicio())
                 .set("dataFim", request.getDataFim())
                 .set("atualizadoEm", LocalDateTime.now());

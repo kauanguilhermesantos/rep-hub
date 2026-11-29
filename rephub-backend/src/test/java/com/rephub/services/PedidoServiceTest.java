@@ -13,6 +13,7 @@ import org.springframework.boot.data.mongodb.test.autoconfigure.DataMongoTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.mongodb.core.MongoTemplate;
 
+import com.rephub.exceptions.CampoInvalidoException;
 import com.rephub.exceptions.RecursoNaoEncontradoException;
 import com.rephub.exceptions.RegraNegocioException;
 import com.rephub.models.Pedido;
@@ -47,59 +48,68 @@ class PedidoServiceTest {
         usuarios.deleteAll();
         dono = usuario("dono@teste.com");
         Usuario outro = usuario("outro@teste.com");
-        ativo = preposto(dono, "2.50", true);
-        outroAtivo = preposto(dono, "4.00", true);
-        inativo = preposto(dono, "3.00", false);
-        deOutroUsuario = preposto(outro, "1.00", true);
+        ativo = preposto(dono, "Ana", true);
+        outroAtivo = preposto(dono, "Bruno", true);
+        inativo = preposto(dono, "Carla", false);
+        deOutroUsuario = preposto(outro, "Diego", true);
     }
 
     @Test
-    void criarComPrepostoAtivoCopiaOPercentual() {
-        Pedido criado = service.createPedido(pedido(ativo.getId()));
+    void criarComPrepostoGravaOPercentualInformadoNoPedido() {
+        Pedido criado = service.createPedido(pedido(ativo.getId(), "2.50"));
 
         assertThat(criado.getPrepostoId()).isEqualTo(ativo.getId());
         assertThat(criado.getComissaoPrepostoPercentual()).isEqualByComparingTo("2.50");
     }
 
     @Test
-    void criarSemPrepostoDeixaVazio() {
-        Pedido criado = service.createPedido(pedido(" "));
+    void criarSemPrepostoDescartaOPercentual() {
+        Pedido criado = service.createPedido(pedido(" ", "5.00"));
 
         assertThat(criado.getPrepostoId()).isNull();
         assertThat(criado.getComissaoPrepostoPercentual()).isNull();
     }
 
     @Test
+    void criarComPrepostoSemPercentualDa400NoCampo() {
+        assertThatThrownBy(() -> service.createPedido(pedido(ativo.getId(), null)))
+                .isInstanceOf(CampoInvalidoException.class)
+                .extracting(e -> ((CampoInvalidoException) e).getCampo())
+                .isEqualTo("comissaoPrepostoPercentual");
+        assertThat(pedidos.count()).isZero();
+    }
+
+    @Test
     void prepostoDeOutroUsuarioOuInexistenteDa404() {
-        assertThatThrownBy(() -> service.createPedido(pedido(deOutroUsuario.getId())))
+        assertThatThrownBy(() -> service.createPedido(pedido(deOutroUsuario.getId(), "1.00")))
                 .isInstanceOf(RecursoNaoEncontradoException.class);
-        assertThatThrownBy(() -> service.createPedido(pedido("nao-existe")))
+        assertThatThrownBy(() -> service.createPedido(pedido("nao-existe", "1.00")))
                 .isInstanceOf(RecursoNaoEncontradoException.class);
     }
 
     @Test
     void prepostoInativoDa409() {
-        assertThatThrownBy(() -> service.createPedido(pedido(inativo.getId())))
+        assertThatThrownBy(() -> service.createPedido(pedido(inativo.getId(), "1.00")))
                 .isInstanceOf(RegraNegocioException.class);
     }
 
     @Test
-    void editarComMesmoPrepostoMantemPercentualMesmoSeOPadraoMudouOuFoiInativado() {
-        Pedido criado = service.createPedido(pedido(ativo.getId()));
-        ativo.setComissaoPercentualPadrao(new BigDecimal("9.00"));
+    void editarComMesmoPrepostoMesmoInativadoAtualizaOPercentual() {
+        Pedido criado = service.createPedido(pedido(ativo.getId(), "2.50"));
         ativo.setAtivo(false);
         prepostos.save(ativo);
 
-        Pedido editado = service.updatePedido(edicao(criado.getId(), ativo.getId()));
+        Pedido editado = service.updatePedido(edicao(criado.getId(), ativo.getId(), "3.75"));
 
-        assertThat(editado.getComissaoPrepostoPercentual()).isEqualByComparingTo("2.50");
+        assertThat(editado.getPrepostoId()).isEqualTo(ativo.getId());
+        assertThat(editado.getComissaoPrepostoPercentual()).isEqualByComparingTo("3.75");
     }
 
     @Test
-    void trocarPrepostoCopiaONovoPercentual() {
-        Pedido criado = service.createPedido(pedido(ativo.getId()));
+    void trocarPrepostoGravaOPercentualInformado() {
+        Pedido criado = service.createPedido(pedido(ativo.getId(), "2.50"));
 
-        Pedido editado = service.updatePedido(edicao(criado.getId(), outroAtivo.getId()));
+        Pedido editado = service.updatePedido(edicao(criado.getId(), outroAtivo.getId(), "4.00"));
 
         assertThat(editado.getPrepostoId()).isEqualTo(outroAtivo.getId());
         assertThat(editado.getComissaoPrepostoPercentual()).isEqualByComparingTo("4.00");
@@ -107,18 +117,28 @@ class PedidoServiceTest {
 
     @Test
     void trocarParaInativoDa409ENaoAlteraOPedido() {
-        Pedido criado = service.createPedido(pedido(ativo.getId()));
+        Pedido criado = service.createPedido(pedido(ativo.getId(), "2.50"));
 
-        assertThatThrownBy(() -> service.updatePedido(edicao(criado.getId(), inativo.getId())))
+        assertThatThrownBy(() -> service.updatePedido(edicao(criado.getId(), inativo.getId(), "1.00")))
                 .isInstanceOf(RegraNegocioException.class);
         assertThat(pedidos.findById(criado.getId()).orElseThrow().getPrepostoId()).isEqualTo(ativo.getId());
     }
 
     @Test
-    void editarComPrepostoVazioRemoveOVinculo() {
-        Pedido criado = service.createPedido(pedido(ativo.getId()));
+    void editarComPrepostoSemPercentualDa400ENaoAlteraOPedido() {
+        Pedido criado = service.createPedido(pedido(ativo.getId(), "2.50"));
 
-        Pedido editado = service.updatePedido(edicao(criado.getId(), null));
+        assertThatThrownBy(() -> service.updatePedido(edicao(criado.getId(), ativo.getId(), null)))
+                .isInstanceOf(CampoInvalidoException.class);
+        assertThat(pedidos.findById(criado.getId()).orElseThrow().getComissaoPrepostoPercentual())
+                .isEqualByComparingTo("2.50");
+    }
+
+    @Test
+    void editarComPrepostoVazioRemoveOVinculo() {
+        Pedido criado = service.createPedido(pedido(ativo.getId(), "2.50"));
+
+        Pedido editado = service.updatePedido(edicao(criado.getId(), null, null));
 
         assertThat(editado.getPrepostoId()).isNull();
         assertThat(editado.getComissaoPrepostoPercentual()).isNull();
@@ -126,12 +146,12 @@ class PedidoServiceTest {
 
     @Test
     void leituraPreencheNomeDoPrepostoSemSalvarNoBanco() {
-        Pedido criado = service.createPedido(pedido(ativo.getId()));
-        service.createPedido(pedido(null));
+        Pedido criado = service.createPedido(pedido(ativo.getId(), "2.50"));
+        service.createPedido(pedido(null, null));
         ativo.setNome("Nome novo");
         prepostos.save(ativo);
 
-        assertThat(criado.getPrepostoNome()).isEqualTo("Preposto 2.50");
+        assertThat(criado.getPrepostoNome()).isEqualTo("Ana");
         assertThat(service.getPedidosRecentes(dono.getId(), 10)).extracting(Pedido::getPrepostoNome)
                 .containsExactlyInAnyOrder("Nome novo", null);
         assertThat(mongoTemplate.getCollection("pedidos").find().into(new java.util.ArrayList<>()))
@@ -144,28 +164,29 @@ class PedidoServiceTest {
         return usuarios.save(u);
     }
 
-    private Preposto preposto(Usuario usuario, String percentual, boolean ativo) {
+    private Preposto preposto(Usuario usuario, String nome, boolean ativo) {
         Preposto p = new Preposto();
         p.setUsuarioId(usuario.getId());
-        p.setNome("Preposto " + percentual);
-        p.setComissaoPercentualPadrao(new BigDecimal(percentual));
+        p.setNome(nome);
         p.setDataInicio(LocalDate.now());
         p.setAtivo(ativo);
         return prepostos.save(p);
     }
 
-    private Pedido pedido(String prepostoId) {
+    private Pedido pedido(String prepostoId, String percentual) {
         Pedido p = new Pedido();
         p.setUsuario(dono);
         p.setCliente("Cliente");
         p.setPrepostoId(prepostoId);
+        p.setComissaoPrepostoPercentual(percentual == null ? null : new BigDecimal(percentual));
         return p;
     }
 
-    private Pedido edicao(String id, String prepostoId) {
+    private Pedido edicao(String id, String prepostoId, String percentual) {
         Pedido p = new Pedido();
         p.setId(id);
         p.setPrepostoId(prepostoId);
+        p.setComissaoPrepostoPercentual(percentual == null ? null : new BigDecimal(percentual));
         return p;
     }
 }

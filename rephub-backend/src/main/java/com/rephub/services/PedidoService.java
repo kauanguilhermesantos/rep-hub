@@ -1,5 +1,6 @@
 package com.rephub.services;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -22,6 +23,7 @@ import org.springframework.stereotype.Service;
 
 import com.rephub.dto.PaginaPedidosResponse;
 import com.rephub.dto.ResumoPedidosResponse;
+import com.rephub.exceptions.CampoInvalidoException;
 import com.rephub.exceptions.RecursoNaoEncontradoException;
 import com.rephub.exceptions.RegraNegocioException;
 import com.rephub.models.Marca;
@@ -223,8 +225,9 @@ public class PedidoService {
         }
 
         String prepostoPedido = pedido.getPrepostoId();
-        pedido.setPrepostoId(null); // pedido novo não tem preposto anterior: sempre valida e copia
-        aplicarPreposto(pedido, pedido.getUsuario() != null ? pedido.getUsuario().getId() : null, prepostoPedido);
+        pedido.setPrepostoId(null); // pedido novo não tem preposto anterior: sempre valida
+        aplicarPreposto(pedido, pedido.getUsuario() != null ? pedido.getUsuario().getId() : null,
+                prepostoPedido, pedido.getComissaoPrepostoPercentual());
 
         if (pedido.getDataCadastro() == null) {
             pedido.setDataCadastro(LocalDateTime.now());
@@ -290,25 +293,30 @@ public class PedidoService {
         // Diferente dos campos acima, prepostoId vazio não significa "manter": remove o vínculo
         aplicarPreposto(existingPedido,
                 existingPedido.getUsuario() != null ? existingPedido.getUsuario().getId() : null,
-                pedido.getPrepostoId());
+                pedido.getPrepostoId(), pedido.getComissaoPrepostoPercentual());
 
         return preencherPrepostoNome(List.of(pedidoRepository.save(existingPedido))).get(0);
     }
 
     /**
      * Vincula, troca ou remove o preposto do pedido.
+     * O preposto não tem comissão fixa: o percentual vem sempre no próprio pedido.
      * - vazio: remove o vínculo e o percentual;
-     * - mesmo preposto: mantém o percentual copiado antes (mesmo que o preposto tenha sido inativado
-     *   ou mudado o padrão depois);
-     * - novo preposto: precisa ser do dono (404) e estar ativo (409); copia o percentual padrão.
+     * - com preposto: o percentual é obrigatório (400 no campo comissaoPrepostoPercentual);
+     * - mesmo preposto: só atualiza o percentual (vale mesmo se o preposto foi inativado depois);
+     * - novo preposto: precisa ser do dono (404) e estar ativo (409).
      */
-    private void aplicarPreposto(Pedido pedido, String donoId, String prepostoId) {
+    private void aplicarPreposto(Pedido pedido, String donoId, String prepostoId, BigDecimal percentual) {
         if (prepostoId == null || prepostoId.isBlank()) {
             pedido.setPrepostoId(null);
             pedido.setComissaoPrepostoPercentual(null);
             return;
         }
+        if (percentual == null) {
+            throw new CampoInvalidoException("comissaoPrepostoPercentual", "Informe a comissão do preposto");
+        }
         if (prepostoId.equals(pedido.getPrepostoId())) {
+            pedido.setComissaoPrepostoPercentual(percentual);
             return;
         }
         Preposto preposto = (donoId == null ? Optional.<Preposto>empty()
@@ -318,7 +326,7 @@ public class PedidoService {
             throw new RegraNegocioException("Preposto inativo não pode ser vinculado a pedidos");
         }
         pedido.setPrepostoId(preposto.getId());
-        pedido.setComissaoPrepostoPercentual(preposto.getComissaoPercentualPadrao());
+        pedido.setComissaoPrepostoPercentual(percentual);
     }
 
     public Pedido deletePedido(String id) {

@@ -1,14 +1,11 @@
 package com.rephub.models;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.index.CompoundIndex;
 import org.springframework.data.mongodb.core.mapping.Document;
-import org.springframework.data.mongodb.core.mapping.Field;
-import org.springframework.data.mongodb.core.mapping.FieldType;
 
 import lombok.Data;
 
@@ -32,10 +29,6 @@ public class Preposto {
 
     // Telefone ou e-mail, texto livre (opcional)
     private String contato;
-
-    // 0 a 100 com 2 casas (ex.: 2.50 = 2,5%). Decimal128 no Mongo: exato, sem erro de ponto flutuante.
-    @Field(targetType = FieldType.DECIMAL128)
-    private BigDecimal comissaoPercentualPadrao;
 
     private LocalDate dataInicio;
 

@@ -2,7 +2,6 @@ package com.rephub.dto;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -20,7 +19,6 @@ class PrepostoRequestTest {
     private PrepostoRequest valido() {
         PrepostoRequest r = new PrepostoRequest();
         r.setNome("João");
-        r.setComissaoPercentualPadrao(new BigDecimal("2.50"));
         r.setDataInicio(LocalDate.of(2026, 1, 1));
         return r;
     }
@@ -46,24 +44,11 @@ class PrepostoRequestTest {
     }
 
     @Test
-    void percentualForaDaFaixaOuComTresCasas() {
-        for (String valor : new String[] { "150", "-0.01", "2.555", "100.01" }) {
-            PrepostoRequest r = valido();
-            r.setComissaoPercentualPadrao(new BigDecimal(valor));
-            assertThat(camposInvalidos(r)).as(valor).containsExactly("comissaoPercentualPadrao");
-        }
-        PrepostoRequest limite = valido();
-        limite.setComissaoPercentualPadrao(new BigDecimal("100.00"));
-        assertThat(camposInvalidos(limite)).isEmpty();
-    }
-
-    @Test
     void obrigatoriosAusentes() {
         PrepostoRequest r = valido();
         r.setDataInicio(null);
-        r.setComissaoPercentualPadrao(null);
 
-        assertThat(camposInvalidos(r)).containsExactlyInAnyOrder("dataInicio", "comissaoPercentualPadrao");
+        assertThat(camposInvalidos(r)).containsExactly("dataInicio");
     }
 
     @Test

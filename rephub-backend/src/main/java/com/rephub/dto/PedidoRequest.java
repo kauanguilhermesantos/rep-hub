@@ -3,6 +3,7 @@ package com.rephub.dto;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import lombok.Data;
 
@@ -51,4 +52,10 @@ public class PedidoRequest {
 
     // Preposto que fez a venda (opcional)
     private String prepostoId;
+
+    // % da comissão do pedido que vai para o preposto. Obrigatório com prepostoId (checado no service).
+    @DecimalMin(value = "0.00", message = "A comissão do preposto não pode ser negativa")
+    @DecimalMax(value = "100.00", message = "A comissão do preposto não pode passar de 100%")
+    @Digits(integer = 3, fraction = 2, message = "A comissão do preposto deve ter no máximo duas casas decimais")
+    private BigDecimal comissaoPrepostoPercentual;
 }

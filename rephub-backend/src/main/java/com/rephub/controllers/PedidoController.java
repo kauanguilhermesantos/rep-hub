@@ -136,6 +136,7 @@ public class PedidoController {
         pedido.setValorComissao(request.getValorComissao());
         pedido.setCondicaoPagamento(request.getCondicaoPagamento());
         pedido.setPrepostoId(request.getPrepostoId());
+        pedido.setComissaoPrepostoPercentual(request.getComissaoPrepostoPercentual());
 
         if (request.getEstado() != null && !request.getEstado().isBlank()) {
             pedido.setEstado(request.getEstado().trim().toUpperCase());

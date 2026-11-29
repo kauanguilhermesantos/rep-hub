@@ -3,7 +3,6 @@ package com.rephub.services;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
@@ -98,11 +97,10 @@ class PrepostoServiceTest {
 
     // ---- criar / editar ----
 
-    private PrepostoRequest request(String nome, String contato, String percentual, LocalDate inicio, LocalDate fim) {
+    private PrepostoRequest request(String nome, String contato, LocalDate inicio, LocalDate fim) {
         PrepostoRequest r = new PrepostoRequest();
         r.setNome(nome);
         r.setContato(contato);
-        r.setComissaoPercentualPadrao(new BigDecimal(percentual));
         r.setDataInicio(inicio);
         r.setDataFim(fim);
         return r;
@@ -113,13 +111,12 @@ class PrepostoServiceTest {
         LocalDateTime antes = LocalDateTime.now().minusSeconds(1);
 
         PrepostoResponse criado = service.criar("usuario-a",
-                request("  Maria Souza  ", "   ", "3.75", LocalDate.of(2026, 2, 1), null));
+                request("  Maria Souza  ", "   ", LocalDate.of(2026, 2, 1), null));
 
         Preposto salvo = repository.findById(criado.getId()).orElseThrow();
         assertThat(salvo.getUsuarioId()).isEqualTo("usuario-a");
         assertThat(salvo.getNome()).isEqualTo("Maria Souza");
         assertThat(salvo.getContato()).isNull();
-        assertThat(salvo.getComissaoPercentualPadrao()).isEqualByComparingTo("3.75");
         assertThat(salvo.isAtivo()).isTrue();
         assertThat(salvo.getCriadoEm()).isAfter(antes);
         assertThat(salvo.getAtualizadoEm()).isEqualTo(salvo.getCriadoEm());
@@ -128,7 +125,7 @@ class PrepostoServiceTest {
     @Test
     void criarComDataFimNasceInativo() {
         PrepostoResponse criado = service.criar("usuario-a",
-                request("Ex-preposto", null, "2", LocalDate.of(2025, 1, 1), LocalDate.of(2025, 6, 30)));
+                request("Ex-preposto", null, LocalDate.of(2025, 1, 1), LocalDate.of(2025, 6, 30)));
 
         assertThat(criado.isAtivo()).isFalse();
         assertThat(criado.getDataFim()).isEqualTo(LocalDate.of(2025, 6, 30));
@@ -136,7 +133,7 @@ class PrepostoServiceTest {
 
     @Test
     void dataFimAnteriorAoInicioDaErroNoCampo() {
-        PrepostoRequest invalido = request("X", null, "2", LocalDate.of(2026, 5, 1), LocalDate.of(2026, 4, 30));
+        PrepostoRequest invalido = request("X", null, LocalDate.of(2026, 5, 1), LocalDate.of(2026, 4, 30));
 
         assertThatThrownBy(() -> service.criar("usuario-a", invalido))
                 .isInstanceOfSatisfying(CampoInvalidoException.class, e -> assertThat(e.getCampo()).isEqualTo("dataFim"));
@@ -150,12 +147,11 @@ class PrepostoServiceTest {
         Preposto antes = repository.findById(doB.getId()).orElseThrow();
 
         PrepostoResponse editado = service.editar("usuario-b", doB.getId(),
-                request(" Anabela Lima ", "anabela@email.com", "4.00", LocalDate.of(2026, 3, 1), LocalDate.of(2026, 12, 31)));
+                request(" Anabela Lima ", "anabela@email.com", LocalDate.of(2026, 3, 1), LocalDate.of(2026, 12, 31)));
 
         Preposto depois = repository.findById(doB.getId()).orElseThrow();
         assertThat(editado.getNome()).isEqualTo("Anabela Lima");
         assertThat(depois.getContato()).isEqualTo("anabela@email.com");
-        assertThat(depois.getComissaoPercentualPadrao()).isEqualByComparingTo("4.00");
         assertThat(depois.getDataInicio()).isEqualTo(LocalDate.of(2026, 3, 1));
         assertThat(depois.getDataFim()).isEqualTo(LocalDate.of(2026, 12, 31));
         assertThat(depois.getUsuarioId()).isEqualTo("usuario-b");
@@ -166,7 +162,7 @@ class PrepostoServiceTest {
 
     @Test
     void editarPrepostoDeOutroUsuarioOuInexistenteDa404ESemAlterar() {
-        PrepostoRequest r = request("Hackeado", null, "99", LocalDate.of(2026, 1, 1), null);
+        PrepostoRequest r = request("Hackeado", null, LocalDate.of(2026, 1, 1), null);
 
         assertThatThrownBy(() -> service.editar("usuario-a", doB.getId(), r))
                 .isInstanceOf(RecursoNaoEncontradoException.class);
@@ -175,7 +171,6 @@ class PrepostoServiceTest {
 
         Preposto intacto = repository.findById(doB.getId()).orElseThrow();
         assertThat(intacto.getNome()).isEqualTo("Anabela");
-        assertThat(intacto.getComissaoPercentualPadrao()).isEqualByComparingTo("2.50");
     }
 
     // ---- inativar / reativar ----
@@ -225,20 +220,19 @@ class PrepostoServiceTest {
 
     @Test
     void cicloCompletoCriarInativarEditarReativar() {
-        PrepostoResponse criado = service.criar("usuario-a", request("Ciclo", null, "2", LocalDate.of(2026, 1, 1), null));
+        PrepostoResponse criado = service.criar("usuario-a", request("Ciclo", null, LocalDate.of(2026, 1, 1), null));
         assertThat(criado.isAtivo()).isTrue();
 
         assertThat(service.inativar("usuario-a", criado.getId()).isAtivo()).isFalse();
 
         // Editar um inativo troca os dados mas não o reativa
         PrepostoResponse editado = service.editar("usuario-a", criado.getId(),
-                request("Ciclo Editado", null, "3", LocalDate.of(2026, 1, 1), null));
+                request("Ciclo Editado", null, LocalDate.of(2026, 1, 1), null));
         assertThat(editado.isAtivo()).isFalse();
         assertThat(editado.getNome()).isEqualTo("Ciclo Editado");
 
         PrepostoResponse reativado = service.reativar("usuario-a", criado.getId());
         assertThat(reativado.isAtivo()).isTrue();
-        assertThat(reativado.getComissaoPercentualPadrao()).isEqualByComparingTo("3");
         assertThat(service.buscar("usuario-a", criado.getId()).isAtivo()).isTrue();
         assertThat(repository.count()).isEqualTo(5); // nada apagado ao longo do ciclo
     }
@@ -266,7 +260,6 @@ class PrepostoServiceTest {
         Preposto p = new Preposto();
         p.setUsuarioId(usuarioId);
         p.setNome(nome);
-        p.setComissaoPercentualPadrao(new BigDecimal("2.50"));
         p.setDataInicio(LocalDate.of(2026, 1, 1));
         p.setAtivo(ativo);
         p.setCriadoEm(LocalDateTime.now().minusDays(1));

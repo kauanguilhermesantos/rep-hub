@@ -1,6 +1,5 @@
 package com.rephub.dto;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 
 import com.rephub.models.Preposto;
@@ -15,7 +14,6 @@ public class PrepostoResponse {
     private String id;
     private String nome;
     private String contato;
-    private BigDecimal comissaoPercentualPadrao;
     private LocalDate dataInicio;
     private LocalDate dataFim;
     private boolean ativo;
@@ -25,7 +23,6 @@ public class PrepostoResponse {
                 .id(p.getId())
                 .nome(p.getNome())
                 .contato(p.getContato())
-                .comissaoPercentualPadrao(p.getComissaoPercentualPadrao())
                 .dataInicio(p.getDataInicio())
                 .dataFim(p.getDataFim())
                 .ativo(p.isAtivo())
