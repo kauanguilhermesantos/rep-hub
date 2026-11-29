@@ -199,7 +199,7 @@ export default function NovoPedidoModal({ isOpen, onClose, onSave, marcas }: Nov
             )}
           </div>
 
-          <SeletorPreposto value={prepostoId} onChange={setPrepostoId} erro={fieldErrors.prepostoId} />
+          <SeletorPreposto value={prepostoId} onChange={setPrepostoId} erro={fieldErrors.prepostoId} valorComissao={valorComissaoCalculado} />
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">

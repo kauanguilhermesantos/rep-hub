@@ -195,8 +195,9 @@ export default function EditarPedidoModal({ isOpen, onClose, onSave, pedido, mar
           <SeletorPreposto
             value={prepostoId}
             onChange={setPrepostoId}
-            vinculado={pedido.prepostoId ? { id: pedido.prepostoId, nome: pedido.prepostoNome } : undefined}
+            vinculado={pedido.prepostoId ? { id: pedido.prepostoId, nome: pedido.prepostoNome, percentual: pedido.comissaoPrepostoPercentual } : undefined}
             erro={fieldErrors.prepostoId}
+            valorComissao={valorComissaoCalculado}
           />
 
           <div>

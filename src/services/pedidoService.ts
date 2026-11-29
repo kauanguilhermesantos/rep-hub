@@ -31,6 +31,7 @@ interface PedidoApi {
   anexoUrl?: string | null
   prepostoId?: string | null
   prepostoNome?: string | null
+  comissaoPrepostoPercentual?: number | null
 }
 
 // Dados que os modais de criar/editar coletam do usuário
@@ -66,6 +67,7 @@ function mapPedido(p: PedidoApi): Pedido {
     dataCadastroIso: p.dataCadastro.slice(0, 10),
     prepostoId: p.prepostoId ?? undefined,
     prepostoNome: p.prepostoNome ?? undefined,
+    comissaoPrepostoPercentual: p.comissaoPrepostoPercentual ?? undefined,
   }
 }
 

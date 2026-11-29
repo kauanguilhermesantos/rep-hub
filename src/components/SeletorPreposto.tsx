@@ -3,16 +3,19 @@
 import { useEffect, useState } from 'react'
 import { Users } from 'lucide-react'
 import { listarPrepostos, Preposto } from '@/services/prepostoService'
+import { formatarMoeda } from '@/lib/formatoMoeda'
 
 interface SeletorPrepostoProps {
   value: string // '' = sem preposto
   onChange: (prepostoId: string) => void
   // Preposto já gravado no pedido: aparece mesmo se estiver inativo (o backend aceita manter o vínculo)
-  vinculado?: { id: string; nome?: string }
+  // percentual: o copiado no pedido, que o servidor mantém enquanto o preposto não for trocado
+  vinculado?: { id: string; nome?: string; percentual?: number }
   erro?: string
+  valorComissao: number // comissão do pedido, base da prévia
 }
 
-export default function SeletorPreposto({ value, onChange, vinculado, erro }: SeletorPrepostoProps) {
+export default function SeletorPreposto({ value, onChange, vinculado, erro, valorComissao }: SeletorPrepostoProps) {
   const [ativos, setAtivos] = useState<Preposto[]>([])
   const [carregando, setCarregando] = useState(true)
   const [erroCarga, setErroCarga] = useState('')
@@ -24,6 +27,10 @@ export default function SeletorPreposto({ value, onChange, vinculado, erro }: Se
       .catch((err) => setErroCarga(err instanceof Error ? err.message : 'Não foi possível carregar os prepostos'))
       .finally(() => setCarregando(false))
   }, [])
+
+  const percentual = value && value === vinculado?.id
+    ? vinculado.percentual
+    : ativos.find((p) => p.id === value)?.comissaoPercentualPadrao
 
   const vinculadoForaDaLista = vinculado && !ativos.some((p) => p.id === vinculado.id)
 
@@ -57,6 +64,13 @@ export default function SeletorPreposto({ value, onChange, vinculado, erro }: Se
           <option key={p.id} value={p.id}>{p.nome}</option>
         ))}
       </select>
+      {/* Só exibição: o valor oficial é calculado pelo servidor ao salvar */}
+      {percentual !== undefined && valorComissao > 0 && (
+        <p className="text-xs text-gray-500 mt-1">
+          Comissão do preposto ({percentual.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%):{' '}
+          <strong>{formatarMoeda((valorComissao * percentual) / 100)}</strong>
+        </p>
+      )}
       {erro && <p className="text-xs text-red-600 mt-1">{erro}</p>}
       {erroCarga && <p className="text-xs text-red-600 mt-1">{erroCarga}</p>}
     </div>
