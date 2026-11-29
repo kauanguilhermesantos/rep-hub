@@ -127,6 +127,16 @@ export default function VisualizarPedidoModal({ isOpen, onClose, pedido }: Visua
                       {formatCurrency(pedido.valorComissao)}
                     </p>
                   </div>
+                  {pedido.prepostoId && (
+                    <div>
+                      <p className="text-xs text-gray-500">
+                        Preposto: {pedido.prepostoNome || 'Preposto removido'} ({pedido.comissaoPrepostoPercentual ?? 0}%)
+                      </p>
+                      <p className="font-medium text-gray-800">
+                        {formatCurrency(pedido.valorComissaoPreposto ?? 0)}
+                      </p>
+                    </div>
+                  )}
                 </div>
               </div>
 

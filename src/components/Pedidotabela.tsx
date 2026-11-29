@@ -6,8 +6,9 @@ import { Pedido } from '@/app/(app)/pedidos/page'
 interface PedidoTabelaProps {
   pedidos: Pedido[]
   onView: (pedido: Pedido) => void
-  onEdit: (pedido: Pedido) => void
-  onDelete: (id: string) => void
+  // Sem onEdit/onDelete (ex.: histórico do preposto) os botões não aparecem
+  onEdit?: (pedido: Pedido) => void
+  onDelete?: (id: string) => void
 }
 
 export default function PedidoTabela({ pedidos, onView, onEdit, onDelete }: PedidoTabelaProps) {
@@ -51,7 +52,7 @@ export default function PedidoTabela({ pedidos, onView, onEdit, onDelete }: Pedi
                   {/* Preposto embaixo do cliente: evita uma coluna quase sempre vazia */}
                   {pedido.prepostoId && (
                     <span className="block text-xs text-gray-400">
-                      Preposto: {pedido.prepostoNome || 'Preposto removido'}
+                      Preposto: {pedido.prepostoNome || 'Preposto removido'} · {formatCurrency(pedido.valorComissaoPreposto ?? 0)} ({pedido.comissaoPrepostoPercentual ?? 0}%)
                     </span>
                   )}
                 </td>
@@ -74,20 +75,24 @@ export default function PedidoTabela({ pedidos, onView, onEdit, onDelete }: Pedi
                     >
                       <Eye size={16} />
                     </button>
-                    <button
-                      onClick={() => onEdit(pedido)}
-                      className="p-1.5 text-gray-400 hover:text-green-600 hover:bg-green-50 rounded-lg transition-colors"
-                      title="Editar pedido"
-                    >
-                      <Edit2 size={16} />
-                    </button>
-                    <button
-                      onClick={() => onDelete(pedido.id)}
-                      className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                      title="Excluir pedido"
-                    >
-                      <Trash2 size={16} />
-                    </button>
+                    {onEdit && (
+                      <button
+                        onClick={() => onEdit(pedido)}
+                        className="p-1.5 text-gray-400 hover:text-green-600 hover:bg-green-50 rounded-lg transition-colors"
+                        title="Editar pedido"
+                      >
+                        <Edit2 size={16} />
+                      </button>
+                    )}
+                    {onDelete && (
+                      <button
+                        onClick={() => onDelete(pedido.id)}
+                        className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                        title="Excluir pedido"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    )}
                     {pedido.anexo && (
                       <a
                         href={pedido.anexo.url}

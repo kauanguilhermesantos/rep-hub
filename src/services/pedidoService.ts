@@ -32,6 +32,7 @@ interface PedidoApi {
   prepostoId?: string | null
   prepostoNome?: string | null
   comissaoPrepostoPercentual?: number | null
+  valorComissaoPreposto?: number | null
 }
 
 // Dados que os modais de criar/editar coletam do usuário
@@ -69,6 +70,7 @@ function mapPedido(p: PedidoApi): Pedido {
     prepostoId: p.prepostoId ?? undefined,
     prepostoNome: p.prepostoNome ?? undefined,
     comissaoPrepostoPercentual: p.comissaoPrepostoPercentual ?? undefined,
+    valorComissaoPreposto: p.valorComissaoPreposto ?? undefined,
   }
 }
 
@@ -135,6 +137,24 @@ export async function listarPedidos({ pagina, tamanho = 10, inicio, fim, busca }
   const response = await authFetch(`/api/pedidos?${params.toString()}`)
   if (!response.ok) {
     await lancarErroApi(response, "Não foi possível carregar os pedidos")
+  }
+  const data: PaginaPedidosApi = await response.json()
+  return {
+    pedidos: data.content.map(mapPedido),
+    pagina: data.page + 1,
+    tamanho: data.size,
+    totalItens: data.totalElements,
+    totalPaginas: data.totalPages,
+    resumo: data.resumo,
+  }
+}
+
+// Histórico de pedidos de um preposto (mais recente primeiro), paginado no backend
+export async function listarPedidosDoPreposto(prepostoId: string, pagina: number, tamanho = 10): Promise<PaginaPedidos> {
+  const params = new URLSearchParams({ page: String(Math.max(pagina - 1, 0)), size: String(tamanho) })
+  const response = await authFetch(`/api/prepostos/${prepostoId}/pedidos?${params.toString()}`)
+  if (!response.ok) {
+    await lancarErroApi(response, "Não foi possível carregar o histórico de pedidos")
   }
   const data: PaginaPedidosApi = await response.json()
   return {

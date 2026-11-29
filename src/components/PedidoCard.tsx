@@ -6,8 +6,9 @@ import { Pedido } from '@/app/(app)/pedidos/page'
 interface PedidoCardProps {
   pedido: Pedido
   onView: (pedido: Pedido) => void
-  onEdit: (pedido: Pedido) => void
-  onDelete: (id: string) => void
+  // Sem onEdit/onDelete (ex.: histórico do preposto) os botões não aparecem
+  onEdit?: (pedido: Pedido) => void
+  onDelete?: (id: string) => void
 }
 
 export default function PedidoCard({ pedido, onView, onEdit, onDelete }: PedidoCardProps) {
@@ -98,6 +99,14 @@ export default function PedidoCard({ pedido, onView, onEdit, onDelete }: PedidoC
               </span>
             </div>
           )}
+          {pedido.prepostoId && (
+            <div className="flex justify-between gap-3 text-sm">
+              <span className="text-gray-500 shrink-0">Comissão do preposto ({pedido.comissaoPrepostoPercentual ?? 0}%):</span>
+              <span className="font-medium text-gray-800 text-right wrap-break-word min-w-0">
+                {formatCurrency(pedido.valorComissaoPreposto ?? 0)}
+              </span>
+            </div>
+          )}
 
           {/* Condição de Pagamento */}
           <div className="flex justify-between gap-3 text-sm">
@@ -143,20 +152,24 @@ export default function PedidoCard({ pedido, onView, onEdit, onDelete }: PedidoC
             >
               <Eye size={18} />
             </button>
-            <button
-              onClick={() => onEdit(pedido)}
-              className="p-2 text-gray-400 hover:text-green-600 hover:bg-green-50 rounded-lg transition-colors"
-              title="Editar pedido"
-            >
-              <Edit2 size={18} />
-            </button>
-            <button
-              onClick={() => onDelete(pedido.id)}
-              className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-              title="Excluir pedido"
-            >
-              <Trash2 size={18} />
-            </button>
+            {onEdit && (
+              <button
+                onClick={() => onEdit(pedido)}
+                className="p-2 text-gray-400 hover:text-green-600 hover:bg-green-50 rounded-lg transition-colors"
+                title="Editar pedido"
+              >
+                <Edit2 size={18} />
+              </button>
+            )}
+            {onDelete && (
+              <button
+                onClick={() => onDelete(pedido.id)}
+                className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                title="Excluir pedido"
+              >
+                <Trash2 size={18} />
+              </button>
+            )}
           </div>
         </div>
       </div>

@@ -114,3 +114,21 @@ export async function reativarPreposto(id: string): Promise<Preposto> {
   }
   return response.json()
 }
+
+// Totais de todos os pedidos do preposto; o 1/12 é a comissão do preposto ÷ 12, calculado no servidor
+export interface ResumoPreposto {
+  totalPedidos: number
+  totalPares: number
+  valorTotalVendas: number
+  valorTotalComissao: number
+  valorTotalComissaoPreposto: number
+  umDozeAvos: number
+}
+
+export async function buscarResumoPreposto(id: string): Promise<ResumoPreposto> {
+  const response = await authFetch(`/api/prepostos/${id}/resumo`)
+  if (!response.ok) {
+    await lancarErroApi(response, "Não foi possível carregar o resumo do preposto")
+  }
+  return response.json()
+}

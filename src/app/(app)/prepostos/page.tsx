@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { AlertCircle, Pencil, Plus, Power, RotateCcw, Search, Users } from 'lucide-react'
+import Link from 'next/link'
+import { AlertCircle, History, Pencil, Plus, Power, RotateCcw, Search, Users } from 'lucide-react'
 import Paginacao from '@/components/Paginacao'
 import PrepostoModal, { ConfirmarSituacaoPrepostoModal } from '@/components/PrepostoModal'
 import { paginacaoRemota, TAMANHO_PAGINA } from '@/lib/usePaginacao'
@@ -155,7 +156,7 @@ export default function PrepostosPage() {
               <li key={p.id} className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="font-medium text-gray-800 wrap-break-word">{p.nome}</p>
+                    <Link href={`/prepostos/${p.id}`} className="font-medium text-gray-800 wrap-break-word hover:text-blue-600 hover:underline">{p.nome}</Link>
                     <p className="text-sm text-gray-500 wrap-break-word">{p.contato || 'Sem contato'}</p>
                   </div>
                   <SituacaoBadge ativo={p.ativo} />
@@ -193,7 +194,9 @@ export default function PrepostosPage() {
               <tbody className="divide-y divide-gray-100">
                 {prepostos.map((p) => (
                   <tr key={p.id} className="hover:bg-gray-50">
-                    <td className="px-4 py-3 font-medium text-gray-800">{p.nome}</td>
+                    <td className="px-4 py-3 font-medium text-gray-800">
+                      <Link href={`/prepostos/${p.id}`} className="hover:text-blue-600 hover:underline">{p.nome}</Link>
+                    </td>
                     <td className="px-4 py-3 text-gray-600">{p.contato || '—'}</td>
                     <td className="px-4 py-3 text-gray-600">{formatarDataIso(p.dataInicio)}</td>
                     <td className="px-4 py-3 text-gray-600">{formatarDataIso(p.dataFim)}</td>
@@ -254,6 +257,14 @@ function AcoesPreposto({ preposto: p, onEditar, onSituacao }: {
 }) {
   return (
     <>
+      <Link
+        href={`/prepostos/${p.id}`}
+        aria-label={`Histórico de ${p.nome}`}
+        title="Histórico e 1/12"
+        className="p-2 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+      >
+        <History size={16} aria-hidden="true" />
+      </Link>
       <button
         type="button"
         onClick={() => onEditar(p)}

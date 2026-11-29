@@ -49,6 +49,7 @@ export interface Pedido {
   prepostoId?: string
   prepostoNome?: string // vazio com prepostoId = preposto apagado
   comissaoPrepostoPercentual?: number
+  valorComissaoPreposto?: number // calculado pelo servidor
 }
 
 // O que define a consulta à API. Mudar busca ou período volta para a página 1;
