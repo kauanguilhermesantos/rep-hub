@@ -33,11 +33,11 @@ public final class Dinheiro {
         return valor.divide(BigDecimal.valueOf(12), 2, RoundingMode.HALF_UP);
     }
 
-    /** comissão × % / 100, 2 casas HALF_UP. Sem preposto (percentual null) vale 0.00. */
-    public static BigDecimal valorComissaoPreposto(Double valorComissao, BigDecimal percentual) {
+    /** valor total do pedido × % do preposto / 100, 2 casas HALF_UP. Sem preposto (percentual null) vale 0.00. */
+    public static BigDecimal valorComissaoPreposto(Double valorTotal, BigDecimal percentual) {
         if (percentual == null) {
             return BigDecimal.ZERO.setScale(2);
         }
-        return deDouble(valorComissao).multiply(percentual).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+        return deDouble(valorTotal).multiply(percentual).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
     }
 }

@@ -214,6 +214,7 @@ export default function NovoPedidoModal({ isOpen, onClose, onSave, marcas }: Nov
             onPercentualChange={setPercentualPreposto}
             erro={fieldErrors.prepostoId}
             erroPercentual={fieldErrors.comissaoPrepostoPercentual}
+            valorTotal={valorTotalNum}
             valorComissao={valorComissaoCalculado}
           />
 

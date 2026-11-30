@@ -22,13 +22,13 @@ class RelatorioServiceTest {
     @Test
     void somaComissaoDosPrepostosSemMexerNaComissaoTotal() {
         when(pedidos.findByUsuario_Id("u1")).thenReturn(List.of(
-                pedido(1000.0, 100.0, "2.50"), // preposto: 2.50
-                pedido(500.0, 123.45, "2.5"),  // preposto: 3.08625 -> 3.09
+                pedido(1000.0, 100.0, "2.50"), // preposto: 2.5% de 1000 = 25.00
+                pedido(500.0, 123.45, "2.5"),  // preposto: 2.5% de 500 = 12.50 (sobre o valor, não a comissão)
                 pedido(300.0, 30.0, null)));   // sem preposto: 0.00
 
         RelatorioGeralResponse r = service.gerarRelatorio("u1", null, null);
 
-        assertThat(r.getValorTotalComissaoPrepostos()).isEqualTo("5.59");
+        assertThat(r.getValorTotalComissaoPrepostos()).isEqualTo("37.50");
         assertThat(r.getValorTotalComissao()).isEqualTo(253.45); // informativo: não desconta
         assertThat(r.getTotalPedidos()).isEqualTo(3);
     }

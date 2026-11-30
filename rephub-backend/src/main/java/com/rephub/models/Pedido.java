@@ -43,8 +43,9 @@ public class Pedido {
     @Transient
     private String prepostoNome;
 
-    // Só na resposta (JSON): o Mongo mapeia campos, não getters, então isto não é salvo
+    // Só na resposta (JSON): o Mongo mapeia campos, não getters, então isto não é salvo.
+    // O % do preposto incide sobre o valor total do pedido, não sobre a comissão do representante.
     public BigDecimal getValorComissaoPreposto() {
-        return Dinheiro.valorComissaoPreposto(valorComissao, comissaoPrepostoPercentual);
+        return Dinheiro.valorComissaoPreposto(valorTotal, comissaoPrepostoPercentual);
     }
 }

@@ -11,6 +11,10 @@ class DinheiroTest {
     @Test
     void valorComissaoPreposto_calculaComDuasCasasHalfUp() {
         assertThat(Dinheiro.valorComissaoPreposto(1000.0, new BigDecimal("2.50"))).isEqualTo("25.00");
+        // Caso real: pedido de 4999.00, preposto 3% -> 149.97 (sobre o valor do pedido)
+        assertThat(Dinheiro.valorComissaoPreposto(4999.0, new BigDecimal("3"))).isEqualTo("149.97");
+        // 333.33 × 2.50% = 8.33325 -> 8.33
+        assertThat(Dinheiro.valorComissaoPreposto(333.33, new BigDecimal("2.50"))).isEqualTo("8.33");
         // 123.45 × 2.5% = 3.08625 -> 3.09
         assertThat(Dinheiro.valorComissaoPreposto(123.45, new BigDecimal("2.5"))).isEqualTo("3.09");
         // 0.10 × 5% = 0.005 -> 0.01 (HALF_UP)

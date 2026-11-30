@@ -8,14 +8,15 @@ import { formatarMoeda } from '@/lib/formatoMoeda'
 interface SeletorPrepostoProps {
   value: string // '' = sem preposto
   onChange: (prepostoId: string) => void
-  // % da comissão do pedido que vai para o preposto (o preposto não tem comissão fixa)
+  // % do valor total do pedido que vai para o preposto (o preposto não tem comissão fixa)
   percentual: string
   onPercentualChange: (percentual: string) => void
   // Preposto já gravado no pedido: aparece mesmo se estiver inativo (o backend aceita manter o vínculo)
   vinculado?: { id: string; nome?: string }
   erro?: string
   erroPercentual?: string
-  valorComissao: number // comissão total do pedido, base do aviso
+  valorTotal: number // base da comissão do preposto
+  valorComissao: number // comissão total do pedido (do representante)
 }
 
 const inputClass = (erro?: string) =>
@@ -26,7 +27,7 @@ const inputClass = (erro?: string) =>
   }`
 
 export default function SeletorPreposto({
-  value, onChange, percentual, onPercentualChange, vinculado, erro, erroPercentual, valorComissao,
+  value, onChange, percentual, onPercentualChange, vinculado, erro, erroPercentual, valorTotal, valorComissao,
 }: SeletorPrepostoProps) {
   const [ativos, setAtivos] = useState<Preposto[]>([])
   const [carregando, setCarregando] = useState(true)
@@ -44,7 +45,7 @@ export default function SeletorPreposto({
 
   // Só exibição, arredondado por pedido como o servidor (2 casas); o valor oficial vem da API ao salvar
   const pct = parseFloat(percentual)
-  const comissaoPreposto = Number.isFinite(pct) ? Math.round(valorComissao * pct) / 100 : 0
+  const comissaoPreposto = Number.isFinite(pct) ? Math.round(valorTotal * pct) / 100 : 0
   const suaParte = Math.round((valorComissao - comissaoPreposto) * 100) / 100
 
   return (
@@ -99,7 +100,7 @@ export default function SeletorPreposto({
               aria-invalid={!!erroPercentual}
               aria-describedby="pedido-preposto-aviso"
               className={inputClass(erroPercentual)}
-              placeholder="Ex: 30 (% da comissão do pedido)"
+              placeholder="Ex: 3 (% do valor do pedido)"
             />
             {erroPercentual && <p className="text-xs text-red-600 mt-1">{erroPercentual}</p>}
           </div>

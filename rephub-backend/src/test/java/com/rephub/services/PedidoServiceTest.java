@@ -159,6 +159,15 @@ class PedidoServiceTest {
     }
 
     @Test
+    void comissaoDoPrepostoIncideSobreOValorDoPedidoENaoSobreAComissao() {
+        // Caso real: pedido de 4999.00 com 6% (299.94) e preposto 3% -> 149.97 (e não 9.00)
+        Pedido criado = service.createPedido(comValores(pedido(ativo.getId(), "3"), 4999.0, 299.94));
+
+        assertThat(criado.getValorComissaoPreposto()).isEqualTo("149.97");
+        assertThat(pedidos.findById(criado.getId()).orElseThrow().getValorComissaoPreposto()).isEqualTo("149.97");
+    }
+
+    @Test
     void historicoTrazSoPedidosDoPrepostoDoMaisRecenteParaOMaisAntigo() {
         Pedido primeiro = service.createPedido(comValores(pedido(ativo.getId(), "10.00"), 1000.0, 100.0));
         service.createPedido(comValores(pedido(outroAtivo.getId(), "10.00"), 500.0, 50.0));
@@ -175,7 +184,7 @@ class PedidoServiceTest {
 
     @Test
     void resumoSomaComissaoDoPrepostoECalculaUmDozeAvos() {
-        // 100 × 10% = 10.00; 200 × 50% = 100.00; 33.33 × 2.5% = 0.833 -> 0.83 (por pedido)
+        // Sobre o valor do pedido: 1000 × 10% = 100.00; 2000 × 50% = 1000.00; 333.30 × 2.5% = 8.3325 -> 8.33
         service.createPedido(comValores(pedido(ativo.getId(), "10.00"), 1000.0, 100.0));
         service.createPedido(comValores(pedido(ativo.getId(), "50.00"), 2000.0, 200.0));
         service.createPedido(comValores(pedido(ativo.getId(), "2.50"), 333.3, 33.33));
@@ -188,8 +197,8 @@ class PedidoServiceTest {
         assertThat(resumo.getTotalPares()).isEqualTo(30);
         assertThat(resumo.getValorTotalVendas()).isEqualTo("3333.30");
         assertThat(resumo.getValorTotalComissao()).isEqualTo("333.33");
-        assertThat(resumo.getValorTotalComissaoPreposto()).isEqualTo("110.83");
-        assertThat(resumo.getUmDozeAvos()).isEqualTo("9.24"); // 110.83 / 12 = 9.2358 -> 9.24
+        assertThat(resumo.getValorTotalComissaoPreposto()).isEqualTo("1108.33");
+        assertThat(resumo.getUmDozeAvos()).isEqualTo("92.36"); // 1108.33 / 12 = 92.3608 -> 92.36
     }
 
     @Test

@@ -208,6 +208,7 @@ export default function EditarPedidoModal({ isOpen, onClose, onSave, pedido, mar
             onPercentualChange={setPercentualPreposto}
             erroPercentual={fieldErrors.comissaoPrepostoPercentual}
             erro={fieldErrors.prepostoId}
+            valorTotal={valorTotalNum}
             valorComissao={valorComissaoCalculado}
           />
 
