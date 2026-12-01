@@ -17,4 +17,6 @@ public class Marca {
     private Usuario usuario; // Referência ao usuário que criou a marca
     private LocalDateTime dataCadastro;
     private Integer totalPedidos;
+    // Marcas antigas sem o campo no banco também leem como ativas (o Mongo mantém o valor padrão).
+    private Boolean ativa = true;
 }

@@ -8,7 +8,7 @@ import {
   AlertCircle
 } from 'lucide-react'
 import MarcaCard, { DeleteModal, EditModal, Marca } from '@/components/MarcaCard'
-import { listarMarcas, criarMarca, editarMarca, excluirMarca } from '@/services/marcaService'
+import { listarMarcas, criarMarca, editarMarca, excluirMarca, alterarStatusMarca } from '@/services/marcaService'
 import { ApiError } from '@/lib/ApiError'
 import BotaoOcultarValores from '@/components/BotaoOcultarValores'
 import Paginacao from '@/components/Paginacao'
@@ -25,6 +25,7 @@ export default function MarcasPage() {
   const [adicionando, setAdicionando] = useState(false)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [searchTerm, setSearchTerm] = useState('')
+  const [filtroStatus, setFiltroStatus] = useState<'ativas' | 'inativas' | 'todas'>('ativas')
   const { oculto, alternar } = useOcultarValores()
 
   const [editModalOpen, setEditModalOpen] = useState(false)
@@ -96,14 +97,25 @@ export default function MarcasPage() {
     }
   }
 
+  // Inativa/reativa sem apagar nada: pedidos e relatórios continuam com a marca
+  const handleAlternarStatus = async (marca: Marca) => {
+    try {
+      const atualizada = await alterarStatusMarca(marca.id, !marca.ativa)
+      setMarcas(prev => prev.map(m => (m.id === marca.id ? atualizada : m)))
+    } catch (err) {
+      mostrarErro(err instanceof Error ? err.message : 'Não foi possível alterar o status da marca')
+    }
+  }
+
   // Filtragem de marcas
   const marcasFiltradas = marcas.filter(marca =>
-    marca.nome.toLowerCase().includes(searchTerm.toLowerCase())
+    marca.nome.toLowerCase().includes(searchTerm.toLowerCase()) &&
+    (filtroStatus === 'todas' || marca.ativa === (filtroStatus === 'ativas'))
   )
 
-  // Paginação sobre a lista já filtrada; nova busca volta à página 1.
+  // Paginação sobre a lista já filtrada; nova busca/filtro volta à página 1.
   // (Hook chamado antes dos returns antecipados para manter a ordem dos hooks.)
-  const paginacao = usePaginacao(marcasFiltradas, searchTerm)
+  const paginacao = usePaginacao(marcasFiltradas, searchTerm + filtroStatus)
 
   if (carregando) {
     return (
@@ -176,6 +188,18 @@ export default function MarcasPage() {
           )}
         </form>
 
+        {/* Filtro de status */}
+        <select
+          value={filtroStatus}
+          onChange={(e) => setFiltroStatus(e.target.value as typeof filtroStatus)}
+          aria-label="Filtrar marcas por status"
+          className="w-full sm:w-auto px-3 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+        >
+          <option value="ativas">Ativas</option>
+          <option value="inativas">Inativas</option>
+          <option value="todas">Todas</option>
+        </select>
+
         {/* Busca */}
         <div className="relative w-full sm:w-56 lg:w-64">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={20} />
@@ -216,6 +240,7 @@ export default function MarcasPage() {
                 marca={marca}
                 onEdit={handleEditMarca}
                 onDelete={handleRequestDelete}
+                onAlternarStatus={handleAlternarStatus}
                 oculto={oculto}
               />
             ))}
@@ -226,11 +251,11 @@ export default function MarcasPage() {
         <div className="text-center py-16 bg-white rounded-xl border border-gray-100">
           <Tag className="mx-auto text-gray-300 mb-4" size={48} />
           <h3 className="text-lg font-medium text-gray-700 mb-2">
-            {searchTerm ? 'Nenhuma marca encontrada' : 'Nenhuma marca cadastrada'}
+            {searchTerm || filtroStatus !== 'todas' ? 'Nenhuma marca encontrada' : 'Nenhuma marca cadastrada'}
           </h3>
           <p className="text-gray-500">
-            {searchTerm
-              ? 'Tente buscar por outro termo'
+            {searchTerm || filtroStatus !== 'todas'
+              ? 'Tente outro termo ou filtro'
               : 'Comece adicionando sua primeira marca'}
           </p>
         </div>

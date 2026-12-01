@@ -1,4 +1,4 @@
-import { Calendar, Edit2, Package, Trash2, X } from "lucide-react";
+import { Archive, ArchiveRestore, Calendar, Edit2, Package, Trash2, X } from "lucide-react";
 import { VALOR_OCULTO } from '@/lib/useOcultarValores'
 import { useState } from "react";
 import { ApiError } from "@/lib/ApiError";
@@ -9,6 +9,7 @@ export interface Marca {
   nome: string
   dataCadastro: string
   totalPedidos: number
+  ativa: boolean
 }
 
 // Modal de Edição
@@ -161,19 +162,22 @@ export const DeleteModal = ({
     )
 }
 
-export default function MarcaCard({ marca, onEdit, onDelete, oculto = false }: { marca: any, onEdit: (marca: any) => void, onDelete: (id: string) => void, oculto?: boolean }) {
+export default function MarcaCard({ marca, onEdit, onDelete, onAlternarStatus, oculto = false }: { marca: Marca, onEdit: (marca: Marca) => void, onDelete: (id: string) => void, onAlternarStatus: (marca: Marca) => void, oculto?: boolean }) {
     return (
-    <div className="bg-white rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition-all duration-200 min-w-0">
+    <div className={`bg-white rounded-xl ${marca.ativa ? '' : 'opacity-70'} shadow-sm border border-gray-100 hover:shadow-md transition-all duration-200 min-w-0`}>
       <div className="p-4 sm:p-6">
         {/* Cabeçalho do Card */}
         <div className="flex items-start justify-between gap-2 mb-4">
           <div className="flex items-center gap-3 min-w-0">
             {/* Avatar com gradiente */}
-            <div className={`w-12 h-12 sm:w-14 sm:h-14 shrink-0 rounded-xl  bg-blue-500 flex items-center justify-center text-white font-bold text-xl shadow-sm`}>
+            <div className={`w-12 h-12 sm:w-14 sm:h-14 shrink-0 rounded-xl ${marca.ativa ? 'bg-blue-500' : 'bg-gray-400'} flex items-center justify-center text-white font-bold text-xl shadow-sm`}>
               {marca.nome.charAt(0).toUpperCase()}
             </div>
             <div className="min-w-0">
               <h3 className="font-semibold text-gray-800 text-lg truncate" title={marca.nome}>{marca.nome}</h3>
+              {!marca.ativa && (
+                <span className="inline-block text-xs font-medium text-gray-600 bg-gray-100 rounded px-2 py-0.5 mt-1">Inativa</span>
+              )}
               <div className="flex items-center gap-1 text-sm text-gray-500 mt-1">
                 <Calendar size={14} />
                 <span>{marca.dataCadastro}</span>
@@ -189,6 +193,14 @@ export default function MarcaCard({ marca, onEdit, onDelete, oculto = false }: {
               title="Editar marca"
             >
               <Edit2 size={18} />
+            </button>
+            <button
+              onClick={() => onAlternarStatus(marca)}
+              className="p-2 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors"
+              title={marca.ativa ? 'Inativar marca' : 'Reativar marca'}
+              aria-label={marca.ativa ? 'Inativar marca' : 'Reativar marca'}
+            >
+              {marca.ativa ? <Archive size={18} /> : <ArchiveRestore size={18} />}
             </button>
             <button
               onClick={() => onDelete(marca.id)}

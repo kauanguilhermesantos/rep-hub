@@ -340,7 +340,7 @@ export default function PedidosPage() {
         isOpen={modalNovoPedidoOpen}
         onClose={() => setModalNovoPedidoOpen(false)}
         onSave={handleSavePedido}
-        marcas={marcas}
+        marcas={marcas.filter(m => m.ativa)}
       />
 
       <EditarPedidoModal
@@ -351,7 +351,7 @@ export default function PedidosPage() {
         }}
         onSave={handleUpdatePedido}
         pedido={pedidoSelecionado}
-        marcas={marcas}
+        marcas={marcas.filter(m => m.ativa || m.id === pedidoSelecionado?.marcaId)}
       />
 
       <VisualizarPedidoModal

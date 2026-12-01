@@ -100,9 +100,20 @@ public class MarcaService {
         if (marca.getTotalPedidos() == null) {
             marca.setTotalPedidos(existingMarca.getTotalPedidos());
         }
+        marca.setAtiva(existingMarca.getAtiva()); // renomear não muda o status
 
         BeanUtils.copyProperties(marca, existingMarca);
         return marcaRepository.save(existingMarca);
+    }
+
+    /** Inativa/reativa só a marca do usuário; pedidos e relatórios não são tocados. */
+    public Marca alterarStatus(String id, String usuarioId, boolean ativa) {
+        Marca marca = findByIdDoUsuario(id, usuarioId);
+        if (marca == null) {
+            return null;
+        }
+        marca.setAtiva(ativa);
+        return marcaRepository.save(marca);
     }
 
     public Marca deleteMarca(String id, String usuarioId) {
