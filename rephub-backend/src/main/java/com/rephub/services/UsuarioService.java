@@ -1,9 +1,7 @@
 package com.rephub.services;
 
 import java.time.LocalDateTime;
-import java.util.List;
 
-import org.springframework.beans.BeanUtils;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -21,14 +19,6 @@ public class UsuarioService {
     private UsuarioRepository usuarioRepository;
     private PasswordEncoder passwordEncoder;
 
-    public List<Usuario> getAllUsuarios() {
-        return usuarioRepository.findAll();
-    }
-
-    public Usuario findById(String id) {
-        return usuarioRepository.findById(id).orElse(null);
-    }
-
     public Usuario findByEmail(String email) {
         return usuarioRepository.findByEmail(email).orElse(null);
     }
@@ -37,27 +27,6 @@ public class UsuarioService {
         usuario.setSenha(passwordEncoder.encode(usuario.getSenha()));
         usuario.setDataCadastro(LocalDateTime.now());
         return usuarioRepository.save(usuario);
-    }
-
-    public Usuario updateUsuario(Usuario usuario) {
-        if (usuario == null || usuario.getId() == null) {
-            return null;
-        }
-        Usuario existingUsuario = findById(usuario.getId());
-        if (existingUsuario == null) {
-            return null;
-        }
-
-        usuario.setDataCadastro(existingUsuario.getDataCadastro());
-
-        if (usuario.getSenha() == null || usuario.getSenha().isBlank()) {
-            usuario.setSenha(existingUsuario.getSenha());
-        } else {
-            usuario.setSenha(passwordEncoder.encode(usuario.getSenha()));
-        }
-
-        BeanUtils.copyProperties(usuario, existingUsuario);
-        return usuarioRepository.save(existingUsuario);
     }
 
     /**
@@ -128,14 +97,5 @@ public class UsuarioService {
         }
 
         usuarioRepository.delete(usuario);
-    }
-
-    public Usuario deleteUsuario(String id) {
-        Usuario usuario = findById(id);
-        if (usuario == null) {
-            return null;
-        }
-        usuarioRepository.deleteById(id);
-        return usuario;
     }
 }

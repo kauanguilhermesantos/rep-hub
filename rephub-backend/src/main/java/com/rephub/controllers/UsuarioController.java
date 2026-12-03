@@ -1,14 +1,11 @@
 package com.rephub.controllers;
 
-import java.util.List;
-
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -31,21 +28,12 @@ import lombok.AllArgsConstructor;
 
 @RestController
 @AllArgsConstructor
+// Sem rotas por {id}: o usuário só lê/altera a própria conta via /me (identidade vem do token)
 @RequestMapping("/api/usuarios")
 public class UsuarioController {
     private final UsuarioService usuarioService;
     private final JwtService jwtService;
     private final CustomUserDetailsService userDetailsService;
-
-    @GetMapping
-    public ResponseEntity<List<Usuario>> getAllUsuarios() {
-        return ResponseEntity.ok(usuarioService.getAllUsuarios());
-    }
-
-    @GetMapping("/{id}")
-    public ResponseEntity<Usuario> getUsuarioById(@PathVariable String id) {
-        return ResponseEntity.ok(usuarioService.findById(id));
-    }
 
     @GetMapping("/me")
     public ResponseEntity<Usuario> getMe(Authentication authentication) {
@@ -111,24 +99,5 @@ public class UsuarioController {
         usuario.setTelefone(request.getTelefone());
 
         return ResponseEntity.ok(usuarioService.createUsuario(usuario));
-    }
-
-    @PutMapping("/{id}")
-    public ResponseEntity<Usuario> updateUsuarioById(@PathVariable String id, @RequestBody Usuario usuario) {
-        usuario.setId(id);
-
-        Usuario usuarioAtualizado = usuarioService.updateUsuario(usuario);
-
-        if(usuarioAtualizado == null) {
-            return ResponseEntity.notFound().build();
-        }
-
-        return ResponseEntity.ok(usuarioAtualizado);
-    }
-
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Usuario> deleteUsuarioById(@PathVariable String id) {
-        usuarioService.deleteUsuario(id);
-        return ResponseEntity.noContent().build();
     }
 }
