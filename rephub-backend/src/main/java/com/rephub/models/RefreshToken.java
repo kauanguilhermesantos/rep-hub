@@ -14,6 +14,7 @@ public class RefreshToken {
     @Id
     private String id;
 
+    // SHA-256 do token entregue ao cliente: quem ler o banco não consegue usar a sessão
     @Indexed(unique = true)
     private String token;
 

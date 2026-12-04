@@ -1,6 +1,10 @@
 package com.rephub.services;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
+import java.util.HexFormat;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -21,18 +25,21 @@ public class RefreshTokenService {
     @Value("${jwt.refresh-expiration-ms:2592000000}") // 30 dias por padrão
     private long refreshExpirationMs;
 
-    public RefreshToken gerarToken(String usuarioId) {
+    // Devolve o token puro (vai só para o cliente); no banco fica apenas o hash
+    public String gerarToken(String usuarioId) {
+        String token = UUID.randomUUID().toString();
         RefreshToken refreshToken = new RefreshToken();
-        refreshToken.setToken(UUID.randomUUID().toString());
+        refreshToken.setToken(hash(token));
         refreshToken.setUsuarioId(usuarioId);
         refreshToken.setCriadoEm(LocalDateTime.now());
         refreshToken.setExpiraEm(LocalDateTime.now().plusSeconds(refreshExpirationMs / 1000));
         refreshToken.setRevogado(false);
-        return refreshTokenRepository.save(refreshToken);
+        refreshTokenRepository.save(refreshToken);
+        return token;
     }
 
     public RefreshToken validarEBuscar(String token) {
-        RefreshToken refreshToken = refreshTokenRepository.findByToken(token)
+        RefreshToken refreshToken = refreshTokenRepository.findByToken(hash(token))
                 .orElseThrow(() -> new RefreshTokenInvalidoException("Sessão inválida, faça login novamente"));
 
         if (refreshToken.isRevogado()) {
@@ -48,7 +55,7 @@ public class RefreshTokenService {
 
     // Revoga um token específico (usado no logout e na rotação a cada refresh)
     public void revogar(String token) {
-        refreshTokenRepository.findByToken(token).ifPresent(rt -> {
+        refreshTokenRepository.findByToken(hash(token)).ifPresent(rt -> {
             rt.setRevogado(true);
             refreshTokenRepository.save(rt);
         });
@@ -57,5 +64,14 @@ public class RefreshTokenService {
     // Revoga todas as sessões de um usuário (útil para "sair de todos os dispositivos")
     public void revogarTodosDoUsuario(String usuarioId) {
         refreshTokenRepository.deleteByUsuarioId(usuarioId);
+    }
+
+    static String hash(String token) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(digest);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 indisponível", e); // toda JVM tem SHA-256
+        }
     }
 }

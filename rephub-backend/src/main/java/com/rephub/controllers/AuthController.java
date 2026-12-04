@@ -53,10 +53,10 @@ public class AuthController {
 
         Usuario usuario = usuarioRepository.findByEmail(request.getEmail()).orElseThrow();
 
-        RefreshToken refreshToken = refreshTokenService.gerarToken(usuario.getId());
+        String refreshToken = refreshTokenService.gerarToken(usuario.getId());
 
         LoginResponse response = new LoginResponse(
-                token, refreshToken.getToken(), usuario.getId(), usuario.getNomeCompleto(), usuario.getEmail()
+                token, refreshToken, usuario.getId(), usuario.getNomeCompleto(), usuario.getEmail()
         );
         return ResponseEntity.ok(response);
     }
@@ -75,10 +75,10 @@ public class AuthController {
         UserDetails userDetails = userDetailsService.loadUserByUsername(usuario.getEmail());
         String novoAccessToken = jwtService.generateToken(userDetails);
 
-        refreshTokenService.revogar(tokenAtual.getToken());
-        RefreshToken novoRefreshToken = refreshTokenService.gerarToken(usuario.getId());
+        refreshTokenService.revogar(request.getRefreshToken());
+        String novoRefreshToken = refreshTokenService.gerarToken(usuario.getId());
 
-        return ResponseEntity.ok(new RefreshTokenResponse(novoAccessToken, novoRefreshToken.getToken()));
+        return ResponseEntity.ok(new RefreshTokenResponse(novoAccessToken, novoRefreshToken));
     }
 
     // Revoga o refresh token no servidor (logout de verdade, não só client-side).
