@@ -19,6 +19,9 @@ public class RefreshToken {
 
     private String usuarioId;
     private LocalDateTime criadoEm;
+
+    // TTL: o Mongo apaga o documento assim que expira (a limpeza roda a cada ~60s)
+    @Indexed(expireAfterSeconds = 0)
     private LocalDateTime expiraEm;
     private boolean revogado;
 }
