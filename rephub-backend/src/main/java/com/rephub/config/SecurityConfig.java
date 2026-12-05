@@ -72,6 +72,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/usuarios").permitAll()
                         .anyRequest().authenticated()
                 )
+                // Sem token (ou token rejeitado) responde 401, não o 403 padrão
+                .exceptionHandling(ex -> ex.authenticationEntryPoint((req, res, e) ->
+                        JwtAuthenticationFilter.responderNaoAutorizado(res, "Token ausente")))
                 .authenticationProvider(authenticationProvider())
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
