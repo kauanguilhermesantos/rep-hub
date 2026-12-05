@@ -164,7 +164,7 @@ export const DeleteModal = ({
 
 export default function MarcaCard({ marca, onEdit, onDelete, onAlternarStatus, oculto = false }: { marca: Marca, onEdit: (marca: Marca) => void, onDelete: (id: string) => void, onAlternarStatus: (marca: Marca) => void, oculto?: boolean }) {
     return (
-    <div className={`bg-white rounded-xl ${marca.ativa ? '' : 'opacity-70'} shadow-sm border border-gray-100 hover:shadow-md transition-all duration-200 min-w-0`}>
+    <div data-testid="marca-card" className={`bg-white rounded-xl ${marca.ativa ? '' : 'opacity-70'} shadow-sm border border-gray-100 hover:shadow-md transition-all duration-200 min-w-0`}>
       <div className="p-4 sm:p-6">
         {/* Cabeçalho do Card */}
         <div className="flex items-start justify-between gap-2 mb-4">

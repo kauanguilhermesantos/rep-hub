@@ -37,7 +37,7 @@ export default function PedidoCard({ pedido, onView, onEdit, onDelete }: PedidoC
   }
 
   return (
-    <div className="bg-white rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition-all group min-w-0">
+    <div data-testid="pedido-card" className="bg-white rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition-all group min-w-0">
       <div className="p-4 sm:p-6">
         {/* Cabeçalho do Card */}
         <div className="flex items-start justify-between mb-4">

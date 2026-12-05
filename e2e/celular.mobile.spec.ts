@@ -1,0 +1,99 @@
+import type { Page } from "@playwright/test"
+import { test, expect, criarMarca, criarPedido, criarViagem, nomeUnico } from "./apoio"
+
+// Roda só no projeto "celular" (Pixel 7)
+
+// A página não pode ser mais larga que a tela (nada de arrastar para o lado)
+async function esperarSemRolagemHorizontal(page: Page) {
+  const { largura, visivel } = await page.evaluate(() => ({
+    largura: document.documentElement.scrollWidth,
+    visivel: document.documentElement.clientWidth,
+  }))
+  expect(largura, `rolagem horizontal em ${page.url()}`).toBeLessThanOrEqual(visivel)
+}
+
+test("pedidos aparecem em cards e dá para criar um pedido pelo modal", async ({ page }) => {
+  const marca = await criarMarca("a", nomeUnico("Marca"))
+  const existente = nomeUnico("Cliente")
+  await criarPedido("a", marca.id, existente)
+
+  await page.goto("/pedidos")
+  await page.getByPlaceholder("Buscar por cliente ou marca...").fill(existente)
+  await expect(page.getByTestId("pedido-card").filter({ hasText: existente })).toBeVisible()
+  await expect(page.getByRole("table")).toHaveCount(0)
+  await esperarSemRolagemHorizontal(page)
+
+  const cliente = nomeUnico("Cliente")
+  await page.getByPlaceholder("Buscar por cliente ou marca...").fill(cliente)
+  await page.getByRole("button", { name: "Novo Pedido" }).click()
+  await esperarSemRolagemHorizontal(page)
+  await page.getByLabel("Cliente").fill(cliente)
+  await page.getByLabel("Estado").selectOption("SP")
+  await page.getByLabel("Cidade").selectOption("São Paulo")
+  await page.getByLabel("Marca").selectOption({ label: marca.nome })
+  await page.getByLabel("Quantidade de Pares").fill("6")
+  await page.getByLabel("Valor Total").fill("900")
+  await page.getByLabel(/^Comissão %/).fill("10")
+  await page.getByRole("button", { name: "Cadastrar Pedido" }).click()
+
+  const card = page.getByTestId("pedido-card").filter({ hasText: cliente })
+  await expect(card).toBeVisible()
+  await expect(card).toContainText("R$ 900,00")
+  await expect(card).toContainText("R$ 90,00")
+})
+
+test("viagens: lista em cards e detalhe da viagem", async ({ page }) => {
+  const titulo = nomeUnico("Viagem")
+  await criarViagem("a", titulo)
+
+  await page.goto("/viagens")
+  await page.getByPlaceholder("Buscar viagem pelo nome...").fill(titulo)
+  await expect(page.getByRole("heading", { name: titulo })).toBeVisible()
+  await esperarSemRolagemHorizontal(page)
+
+  await page.getByRole("link", { name: `Ver detalhes de ${titulo}` }).click()
+  await expect(page).toHaveURL(/\/viagens\/[^/]+$/)
+  await expect(page.getByRole("heading", { level: 1, name: titulo })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Informações gerais" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Despesas", exact: true })).toBeVisible()
+  await esperarSemRolagemHorizontal(page)
+})
+
+test("marcas aparecem em cards", async ({ page }) => {
+  const nome = nomeUnico("Marca")
+  await criarMarca("a", nome)
+
+  await page.goto("/marcas")
+  await page.getByPlaceholder("Buscar marcas...").fill(nome)
+  const card = page.getByTestId("marca-card").filter({ hasText: nome })
+  await expect(card).toBeVisible()
+  await expect(card.getByRole("button", { name: "Editar marca" })).toBeVisible()
+  await esperarSemRolagemHorizontal(page)
+})
+
+test("perfil abre sem rolagem horizontal", async ({ page }) => {
+  await page.goto("/perfil")
+  await expect(page.getByRole("heading", { name: "Meu Perfil" })).toBeVisible()
+  await expect(page.getByRole("heading", { level: 2 })).not.toHaveText("") // nome do usuário carregado
+  await esperarSemRolagemHorizontal(page)
+})
+
+test("menu abre, fecha no X e fecha sozinho ao navegar", async ({ page }) => {
+  await page.goto("/home")
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible()
+  await esperarSemRolagemHorizontal(page)
+  // Fechado, o menu fica fora da tela (deslocado para a esquerda), mas continua no DOM
+  const fecharMenu = page.getByRole("button", { name: "Fechar menu" })
+  await expect(fecharMenu).not.toBeInViewport()
+
+  await page.getByRole("button", { name: "Abrir menu" }).click()
+  await expect(fecharMenu).toBeInViewport()
+  await fecharMenu.click()
+  await expect(fecharMenu).not.toBeInViewport()
+
+  await page.getByRole("button", { name: "Abrir menu" }).click()
+  await page.getByRole("link", { name: "Marcas", exact: true }).click()
+  await expect(page).toHaveURL(/\/marcas$/)
+  await expect(page.getByRole("heading", { name: "Marcas", level: 1 })).toBeVisible()
+  await expect(fecharMenu).not.toBeInViewport()
+})

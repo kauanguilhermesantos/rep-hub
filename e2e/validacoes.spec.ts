@@ -1,0 +1,294 @@
+import type { Locator, Page } from "@playwright/test"
+import { test, expect, credenciais, criarMarca, criarPedido, criarPreposto, nomeUnico, SENHA } from "./apoio"
+
+// Guarda as requisições de um método/caminho da API, para provar que o formulário inválido não enviou nada
+function registrarEnvios(page: Page, metodo: string, caminho: RegExp) {
+  const enviados: string[] = []
+  page.on("request", (r) => {
+    if (r.method() === metodo && caminho.test(new URL(r.url()).pathname)) enviados.push(r.url())
+  })
+  return enviados
+}
+
+// Campo barrado pela validação nativa do navegador (required, min, max): o envio nem chega a acontecer
+const invalidoNoNavegador = (campo: Locator) =>
+  campo.evaluate((el) => !(el as HTMLInputElement | HTMLSelectElement).validity.valid)
+
+test.describe("cadastro e login", () => {
+  test.use({ storageState: { cookies: [], origins: [] } })
+
+  async function preencherCadastro(
+    page: Page,
+    dados: { email?: string; telefone?: string; senha?: string; confirmar?: string } = {}
+  ) {
+    await page.goto("/cadastro")
+    await page.getByPlaceholder("Digite seu nome completo").fill("Fulano de Tal")
+    await page.getByPlaceholder("Digite seu e-mail").fill(dados.email ?? `${nomeUnico("val").replace(" ", "-")}@rephub.test`)
+    await page.getByPlaceholder("(00) 00000-0000").fill(dados.telefone ?? "11987654321")
+    await page.getByPlaceholder("Digite sua senha", { exact: true }).fill(dados.senha ?? SENHA)
+    await page.getByPlaceholder("Digite sua senha novamente").fill(dados.confirmar ?? dados.senha ?? SENHA)
+  }
+
+  test("cadastro com e-mail já cadastrado mostra a mensagem do backend", async ({ page }) => {
+    await preencherCadastro(page, { email: credenciais("a").email })
+    await page.getByRole("button", { name: "Criar conta" }).click()
+
+    await expect(page.getByText("Já existe um registro com esse valor único")).toBeVisible()
+    await expect(page).toHaveURL(/\/cadastro$/)
+  })
+
+  test("cadastro com e-mail inválido avisa no campo e não envia", async ({ page }) => {
+    const envios = registrarEnvios(page, "POST", /\/api\/usuarios$/)
+    await preencherCadastro(page, { email: "fulano@semdominio" })
+    await expect(page.getByText("Digite um e-mail válido")).toBeVisible() // aviso ao sair do campo
+
+    await page.getByRole("button", { name: "Criar conta" }).click()
+    await expect(page.getByText("Digite um e-mail válido")).toHaveCount(2) // aviso do campo + erro do formulário
+    await expect(page).toHaveURL(/\/cadastro$/)
+    expect(envios).toHaveLength(0)
+  })
+
+  test("cadastro com telefone inválido avisa no campo e não envia", async ({ page }) => {
+    const envios = registrarEnvios(page, "POST", /\/api\/usuarios$/)
+    await preencherCadastro(page, { telefone: "1199" })
+    await expect(page.getByText("Digite um telefone válido, com DDD")).toBeVisible()
+
+    await page.getByRole("button", { name: "Criar conta" }).click()
+    await expect(page.getByText("Digite um telefone válido, com DDD")).toHaveCount(2)
+    expect(envios).toHaveLength(0)
+  })
+
+  test("senha fraca marca os requisitos que faltam no checklist e não envia", async ({ page }) => {
+    const envios = registrarEnvios(page, "POST", /\/api\/usuarios$/)
+    await preencherCadastro(page, { senha: "abc" })
+
+    const requisito = (texto: string) => page.getByRole("listitem").filter({ hasText: texto })
+    await expect(requisito("Uma letra minúscula")).toContainText("✓")
+    for (const faltando of ["Pelo menos 8 caracteres", "Uma letra maiúscula", "Um número", "Um caractere especial"]) {
+      await expect(requisito(faltando)).toContainText("○")
+    }
+
+    await page.getByRole("button", { name: "Criar conta" }).click()
+    await expect(page.getByText("A senha não atende a todos os requisitos")).toBeVisible()
+    expect(envios).toHaveLength(0)
+  })
+
+  test("senhas diferentes avisam que não coincidem e não envia", async ({ page }) => {
+    const envios = registrarEnvios(page, "POST", /\/api\/usuarios$/)
+    await preencherCadastro(page, { senha: SENHA, confirmar: "Outra@12345" })
+    await expect(page.getByText("As senhas não coincidem")).toBeVisible()
+
+    await page.getByRole("button", { name: "Criar conta" }).click()
+    await expect(page.getByText("As senhas não coincidem")).toHaveCount(2)
+    expect(envios).toHaveLength(0)
+  })
+
+  test("login com e-mail inexistente mostra a mensagem de erro", async ({ page }) => {
+    await page.goto("/login")
+    await page.getByPlaceholder("Digite seu e-mail").fill(`${nomeUnico("inexistente").replace(" ", "-")}@rephub.test`)
+    await page.getByPlaceholder("Digite sua senha").fill(SENHA)
+    await page.getByRole("button", { name: "Entrar" }).click()
+
+    await expect(page.getByText("E-mail ou senha inválidos")).toBeVisible()
+    await expect(page).toHaveURL(/\/login$/)
+  })
+})
+
+test.describe("novo pedido", () => {
+  const cardDoPedido = (page: Page, cliente: string) => page.getByTestId("pedido-card").filter({ hasText: cliente })
+
+  // Abre o modal com tudo válido; cada teste estraga só o campo que quer validar
+  async function abrirNovoPedidoPreenchido(page: Page, marcaNome: string, cliente: string) {
+    await page.goto("/pedidos")
+    await page.getByPlaceholder("Buscar por cliente ou marca...").fill(cliente)
+    await page.getByRole("button", { name: "Novo Pedido" }).click()
+    await page.getByLabel("Cliente").fill(cliente)
+    await page.getByLabel("Estado").selectOption("SP")
+    await page.getByLabel("Cidade").selectOption("Campinas")
+    await page.getByLabel("Marca").selectOption({ label: marcaNome })
+    await page.getByLabel("Quantidade de Pares").fill("10")
+    await page.getByLabel("Valor Total").fill("1000")
+    await page.getByLabel(/^Comissão %/).fill("5")
+  }
+
+  test("sem marca não envia", async ({ page }) => {
+    const marca = await criarMarca("a", nomeUnico("Marca"))
+    const cliente = nomeUnico("Cliente")
+    const envios = registrarEnvios(page, "POST", /\/api\/pedidos$/)
+    await abrirNovoPedidoPreenchido(page, marca.nome, cliente)
+    await page.getByLabel("Marca").selectOption("")
+
+    await page.getByRole("button", { name: "Cadastrar Pedido" }).click()
+    expect(await invalidoNoNavegador(page.getByLabel("Marca"))).toBe(true)
+    await expect(page.getByRole("heading", { name: "Novo Pedido" })).toBeVisible()
+    expect(envios).toHaveLength(0)
+  })
+
+  test("sem estado e cidade não envia", async ({ page }) => {
+    const marca = await criarMarca("a", nomeUnico("Marca"))
+    const cliente = nomeUnico("Cliente")
+    const envios = registrarEnvios(page, "POST", /\/api\/pedidos$/)
+    await abrirNovoPedidoPreenchido(page, marca.nome, cliente)
+    await page.getByLabel("Estado").selectOption("")
+    await expect(page.getByLabel("Cidade")).toBeDisabled() // sem estado, a cidade nem pode ser escolhida
+
+    await page.getByRole("button", { name: "Cadastrar Pedido" }).click()
+    expect(await invalidoNoNavegador(page.getByLabel("Estado"))).toBe(true)
+    expect(envios).toHaveLength(0)
+  })
+
+  test("quantidade zerada e valor negativo não enviam", async ({ page }) => {
+    const marca = await criarMarca("a", nomeUnico("Marca"))
+    const cliente = nomeUnico("Cliente")
+    const envios = registrarEnvios(page, "POST", /\/api\/pedidos$/)
+    await abrirNovoPedidoPreenchido(page, marca.nome, cliente)
+    await page.getByLabel("Quantidade de Pares").fill("0")
+    await page.getByLabel("Valor Total").fill("-50")
+
+    await page.getByRole("button", { name: "Cadastrar Pedido" }).click()
+    expect(await invalidoNoNavegador(page.getByLabel("Quantidade de Pares"))).toBe(true)
+    expect(await invalidoNoNavegador(page.getByLabel("Valor Total"))).toBe(true)
+    expect(envios).toHaveLength(0)
+  })
+
+  test("valor total zerado mostra a mensagem do backend e não salva", async ({ page }) => {
+    const marca = await criarMarca("a", nomeUnico("Marca"))
+    const cliente = nomeUnico("Cliente")
+    await abrirNovoPedidoPreenchido(page, marca.nome, cliente)
+    await page.getByLabel("Valor Total").fill("0") // o campo aceita 0 (min=0): quem barra é o backend
+
+    await page.getByRole("button", { name: "Cadastrar Pedido" }).click()
+    await expect(page.getByText("O valor total deve ser maior que zero").first()).toBeVisible()
+    await expect(page.getByRole("heading", { name: "Novo Pedido" })).toBeVisible()
+    await expect(cardDoPedido(page, cliente)).toHaveCount(0)
+  })
+
+  test("comissão acima de 100% mostra a mensagem do backend e não salva", async ({ page }) => {
+    const marca = await criarMarca("a", nomeUnico("Marca"))
+    const cliente = nomeUnico("Cliente")
+    await abrirNovoPedidoPreenchido(page, marca.nome, cliente)
+    await page.getByLabel(/^Comissão %/).fill("150")
+
+    await page.getByRole("button", { name: "Cadastrar Pedido" }).click()
+    await expect(page.getByText("A comissão não pode passar de 100%").first()).toBeVisible()
+    await expect(cardDoPedido(page, cliente)).toHaveCount(0)
+  })
+
+  test("preposto sem percentual e com percentual acima de 100 não enviam", async ({ page }) => {
+    const marca = await criarMarca("a", nomeUnico("Marca"))
+    const preposto = await criarPreposto("a", nomeUnico("Preposto"))
+    const cliente = nomeUnico("Cliente")
+    const envios = registrarEnvios(page, "POST", /\/api\/pedidos$/)
+    await abrirNovoPedidoPreenchido(page, marca.nome, cliente)
+    await page.getByLabel(/^Preposto/).selectOption({ label: preposto.nome })
+    const percentual = page.getByLabel(/^Comissão do preposto/)
+
+    await page.getByRole("button", { name: "Cadastrar Pedido" }).click()
+    expect(await invalidoNoNavegador(percentual)).toBe(true) // vazio
+
+    await percentual.fill("150")
+    await page.getByRole("button", { name: "Cadastrar Pedido" }).click()
+    expect(await invalidoNoNavegador(percentual)).toBe(true) // max=100
+    await expect(page.getByRole("heading", { name: "Novo Pedido" })).toBeVisible()
+    expect(envios).toHaveLength(0)
+  })
+})
+
+test("editar pedido com dados inválidos não salva", async ({ page }) => {
+  const marca = await criarMarca("a", nomeUnico("Marca"))
+  const cliente = nomeUnico("Cliente")
+  await criarPedido("a", marca.id, cliente) // R$ 1.000,00
+  await page.goto("/pedidos")
+  await page.getByPlaceholder("Buscar por cliente ou marca...").fill(cliente)
+  const card = page.getByTestId("pedido-card").filter({ hasText: cliente })
+  const envios = registrarEnvios(page, "PUT", /\/api\/pedidos\/[^/]+$/)
+
+  await card.getByRole("button", { name: "Editar pedido" }).click()
+  await page.getByLabel("Cliente").fill("")
+  await page.getByRole("button", { name: "Salvar Alterações" }).click()
+  expect(await invalidoNoNavegador(page.getByLabel("Cliente"))).toBe(true)
+  expect(envios).toHaveLength(0)
+
+  // Valor zerado passa pelo navegador e é recusado pelo backend
+  await page.getByLabel("Cliente").fill(cliente)
+  await page.getByLabel("Valor Total").fill("0")
+  await page.getByRole("button", { name: "Salvar Alterações" }).click()
+  await expect(page.getByText("O valor total deve ser maior que zero").first()).toBeVisible()
+
+  await page.getByRole("button", { name: "Cancelar" }).click()
+  await expect(card).toContainText("R$ 1.000,00") // continua com o valor original
+})
+
+test.describe("nova viagem", () => {
+  async function tentarCadastrar(page: Page, titulo: string, data: string) {
+    const envios = registrarEnvios(page, "POST", /\/api\/viagens$/)
+    await page.goto("/viagens/nova")
+    await page.getByLabel("Título ou descrição").fill(titulo)
+    await page.getByLabel("Data de início").fill(data)
+    await page.getByRole("button", { name: "Cadastrar viagem" }).click()
+    return envios
+  }
+
+  test("título vazio e sem data mostram as mensagens e não enviam", async ({ page }) => {
+    const envios = await tentarCadastrar(page, "   ", "")
+    await expect(page.getByText("O título é obrigatório")).toBeVisible()
+    await expect(page.getByText("A data de início é obrigatória")).toBeVisible()
+    await expect(page.getByLabel("Título ou descrição")).toHaveAttribute("aria-invalid", "true")
+    await expect(page).toHaveURL(/\/viagens\/nova$/)
+    expect(envios).toHaveLength(0)
+  })
+
+  test("título com mais de 120 caracteres não envia", async ({ page }) => {
+    const envios = await tentarCadastrar(page, "T".repeat(121), "2026-01-10")
+    await expect(page.getByText("O título deve ter no máximo 120 caracteres")).toBeVisible()
+    expect(envios).toHaveLength(0)
+  })
+
+  test("data fora do intervalo aceito é inválida e não envia", async ({ page }) => {
+    const envios = await tentarCadastrar(page, nomeUnico("Viagem"), "1999-12-31")
+    await expect(page.getByText("Informe uma data válida")).toBeVisible()
+    expect(envios).toHaveLength(0)
+  })
+})
+
+test.describe("preposto", () => {
+  async function abrirNovoPreposto(page: Page) {
+    await page.goto("/prepostos")
+    await page.getByRole("button", { name: "Novo preposto" }).click()
+  }
+
+  test("nome vazio mostra a mensagem e não envia", async ({ page }) => {
+    const envios = registrarEnvios(page, "POST", /\/api\/prepostos$/)
+    await abrirNovoPreposto(page)
+    await page.getByLabel("Nome").fill("   ")
+    await page.getByRole("button", { name: "Cadastrar preposto" }).click()
+
+    await expect(page.getByText("O nome é obrigatório")).toBeVisible()
+    await expect(page.getByLabel("Nome")).toHaveAttribute("aria-invalid", "true")
+    expect(envios).toHaveLength(0)
+  })
+
+  test("data de fim antes do início mostra a mensagem e não envia", async ({ page }) => {
+    const envios = registrarEnvios(page, "POST", /\/api\/prepostos$/)
+    await abrirNovoPreposto(page)
+    await page.getByLabel("Nome").fill(nomeUnico("Preposto"))
+    await page.getByLabel("Data de início").fill("2026-03-10")
+    await page.getByLabel(/^Data de fim/).fill("2026-03-01")
+    await page.getByRole("button", { name: "Cadastrar preposto" }).click()
+
+    await expect(page.getByText("A data de fim não pode ser anterior à data de início")).toBeVisible()
+    expect(envios).toHaveLength(0)
+  })
+})
+
+test("marca: Adicionar fica desabilitado com o nome vazio ou só com espaços", async ({ page }) => {
+  await page.goto("/marcas")
+  const adicionar = page.getByRole("button", { name: "Adicionar" })
+  await expect(adicionar).toBeDisabled()
+
+  await page.getByPlaceholder("Nome da marca").fill("   ")
+  await expect(adicionar).toBeDisabled()
+
+  await page.getByPlaceholder("Nome da marca").fill(nomeUnico("Marca"))
+  await expect(adicionar).toBeEnabled()
+})
