@@ -54,6 +54,10 @@ export async function alterarSenha(senhaAtual: string, novaSenha: string): Promi
   if (!response.ok) {
     await lancarErroApi(response, "Não foi possível alterar a senha")
   }
+
+  // A troca invalida os tokens antigos; o backend devolve um par novo para esta sessão
+  const data: { token: string; refreshToken: string } = await response.json()
+  updateToken(data.token, data.refreshToken)
 }
 
 // Exclui a conta do usuário logado, exigindo a senha como confirmação.

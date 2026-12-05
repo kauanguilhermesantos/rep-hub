@@ -1,6 +1,8 @@
 package com.rephub.services;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -18,6 +20,12 @@ import lombok.AllArgsConstructor;
 public class UsuarioService {
     private UsuarioRepository usuarioRepository;
     private PasswordEncoder passwordEncoder;
+    private RefreshTokenService refreshTokenService;
+
+    // shortcut: truncado ao segundo (precisão do iat), então um token emitido no mesmo segundo da troca ainda vale
+    private static Instant agoraEmSegundos() {
+        return Instant.now().truncatedTo(ChronoUnit.SECONDS);
+    }
 
     public Usuario findByEmail(String email) {
         return usuarioRepository.findByEmail(email).orElse(null);
@@ -26,6 +34,8 @@ public class UsuarioService {
     public Usuario createUsuario(Usuario usuario) {
         usuario.setSenha(passwordEncoder.encode(usuario.getSenha()));
         usuario.setDataCadastro(LocalDateTime.now());
+        // Se o e-mail pertencia a uma conta excluída, os tokens dela não valem para esta
+        usuario.setTokensValidosDesde(agoraEmSegundos());
         return usuarioRepository.save(usuario);
     }
 
@@ -80,7 +90,9 @@ public class UsuarioService {
         }
 
         usuario.setSenha(passwordEncoder.encode(novaSenha));
+        usuario.setTokensValidosDesde(agoraEmSegundos());
         usuarioRepository.save(usuario);
+        refreshTokenService.revogarTodosDoUsuario(usuario.getId());
     }
 
     /**
@@ -96,6 +108,7 @@ public class UsuarioService {
             throw new SenhaInvalidaException("Senha incorreta");
         }
 
+        refreshTokenService.revogarTodosDoUsuario(usuario.getId());
         usuarioRepository.delete(usuario);
     }
 }

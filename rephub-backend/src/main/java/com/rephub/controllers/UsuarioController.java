@@ -17,10 +17,12 @@ import com.rephub.dto.AtualizarPerfilRequest;
 import com.rephub.dto.AtualizarPerfilResponse;
 import com.rephub.dto.CriarUsuarioRequest;
 import com.rephub.dto.ExcluirContaRequest;
+import com.rephub.dto.RefreshTokenResponse;
 import com.rephub.exceptions.SenhaInvalidaException;
 import com.rephub.models.Usuario;
 import com.rephub.security.CustomUserDetailsService;
 import com.rephub.security.JwtService;
+import com.rephub.services.RefreshTokenService;
 import com.rephub.services.UsuarioService;
 
 import jakarta.validation.Valid;
@@ -34,6 +36,7 @@ public class UsuarioController {
     private final UsuarioService usuarioService;
     private final JwtService jwtService;
     private final CustomUserDetailsService userDetailsService;
+    private final RefreshTokenService refreshTokenService;
 
     @GetMapping("/me")
     public ResponseEntity<Usuario> getMe(Authentication authentication) {
@@ -77,7 +80,10 @@ public class UsuarioController {
         } catch (SenhaInvalidaException e) {
             return ResponseEntity.status(400).body(e.getMessage());
         }
-        return ResponseEntity.noContent().build();
+        // Os tokens antigos (inclusive o desta sessão) foram invalidados; esta sessão segue com tokens novos
+        Usuario usuario = usuarioService.findByEmail(authentication.getName());
+        String token = jwtService.generateToken(userDetailsService.paraUserDetails(usuario));
+        return ResponseEntity.ok(new RefreshTokenResponse(token, refreshTokenService.gerarToken(usuario.getId())));
     }
 
     @DeleteMapping("/me")

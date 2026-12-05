@@ -1,5 +1,7 @@
 package com.rephub.security;
 
+import com.rephub.models.Usuario;
+import com.rephub.repositories.UsuarioRepository;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
@@ -17,6 +19,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.Date;
 
 @Component
 @RequiredArgsConstructor
@@ -24,6 +27,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
     private final CustomUserDetailsService userDetailsService;
+    private final UsuarioRepository usuarioRepository;
 
     @Override
     protected void doFilterInternal(
@@ -45,7 +49,17 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             String email = jwtService.extractUsername(token);
 
             if (email != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-                UserDetails userDetails = userDetailsService.loadUserByUsername(email);
+                Usuario usuario = usuarioRepository.findByEmail(email)
+                        .orElseThrow(() -> new UsernameNotFoundException("Usuário não encontrado"));
+
+                // iat tem precisão de segundos, por isso tokensValidosDesde é gravado truncado
+                if (usuario.getTokensValidosDesde() != null
+                        && jwtService.extractIssuedAt(token).before(Date.from(usuario.getTokensValidosDesde()))) {
+                    responderNaoAutorizado(response, "Token inválido");
+                    return;
+                }
+
+                UserDetails userDetails = userDetailsService.paraUserDetails(usuario);
 
                 if (jwtService.isTokenValid(token, userDetails)) {
                     UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(

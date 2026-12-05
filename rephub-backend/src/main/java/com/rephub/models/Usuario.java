@@ -1,5 +1,6 @@
 package com.rephub.models;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Data;
 
@@ -7,6 +8,7 @@ import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 
 @Data // Anotação para gerar getters, setters, equals, hashCode e toString
@@ -30,4 +32,8 @@ public class Usuario {
     private String cargo;
     private LocalDateTime dataCadastro;
     private LocalDateTime ultimoAcesso;
+
+    // Access tokens emitidos antes deste instante são recusados (troca de senha, conta recriada)
+    @JsonIgnore
+    private Instant tokensValidosDesde;
 }
