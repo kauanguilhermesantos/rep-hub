@@ -50,7 +50,6 @@ test.describe("editar perfil", () => {
   })
 
   test("o cabeçalho mostra o nome novo logo após salvar, sem recarregar a página", async ({ page }) => {
-    test.fail(true, "BUG: o UsuarioLayout busca o nome uma vez só (getMe no mount); depois de salvar o perfil o cabeçalho continua com o nome antigo até recarregar a página")
     await abrirPerfilComoNovo(page)
     const nome = nomeUnico("Fulano")
 
