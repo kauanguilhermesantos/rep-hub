@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { MapPin } from 'lucide-react'
 import { ESTADOS, listarCidades } from '@/lib/localidades'
 
@@ -29,6 +29,7 @@ export default function SeletorEstadoCidade({
   erroEstado,
   erroCidade,
 }: SeletorEstadoCidadeProps) {
+  const id = useId() // o seletor aparece em vários formulários: ids únicos por instância
   const [cidades, setCidades] = useState<string[]>([])
   const [carregando, setCarregando] = useState(false)
   const [erroCarregamento, setErroCarregamento] = useState(false)
@@ -69,7 +70,7 @@ export default function SeletorEstadoCidade({
   return (
     <>
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
+        <label htmlFor={`${id}-estado`} className="block text-sm font-medium text-gray-700 mb-2">
           <div className="flex items-center gap-1">
             <MapPin size={16} />
             <span>Estado</span>
@@ -77,6 +78,7 @@ export default function SeletorEstadoCidade({
           </div>
         </label>
         <select
+          id={`${id}-estado`}
           value={estado}
           onChange={(e) => onChange(e.target.value, '')}
           required={obrigatorio}
@@ -93,7 +95,7 @@ export default function SeletorEstadoCidade({
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
+        <label htmlFor={`${id}-cidade`} className="block text-sm font-medium text-gray-700 mb-2">
           <div className="flex items-center gap-1">
             <MapPin size={16} />
             <span>Cidade</span>
@@ -101,6 +103,7 @@ export default function SeletorEstadoCidade({
           </div>
         </label>
         <select
+          id={`${id}-cidade`}
           value={cidade}
           onChange={(e) => onChange(estado, e.target.value)}
           required={obrigatorio}

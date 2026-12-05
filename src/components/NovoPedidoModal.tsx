@@ -116,13 +116,14 @@ export default function NovoPedidoModal({ isOpen, onClose, onSave, marcas }: Nov
 
         <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label htmlFor="novo-pedido-data" className="block text-sm font-medium text-gray-700 mb-2">
               <div className="flex items-center gap-1">
                 <Calendar size={16} />
                 <span>Data do Pedido <span className="text-red-500">*</span></span>
               </div>
             </label>
             <input
+              id="novo-pedido-data"
               type="date"
               value={data}
               onChange={(e) => setData(e.target.value)}
@@ -140,13 +141,14 @@ export default function NovoPedidoModal({ isOpen, onClose, onSave, marcas }: Nov
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label htmlFor="novo-pedido-cliente" className="block text-sm font-medium text-gray-700 mb-2">
               <div className="flex items-center gap-1">
                 <User size={16} />
                 <span>Cliente <span className="text-red-500">*</span></span>
               </div>
             </label>
             <input
+              id="novo-pedido-cliente"
               type="text"
               value={cliente}
               onChange={(e) => setCliente(e.target.value)}
@@ -176,13 +178,14 @@ export default function NovoPedidoModal({ isOpen, onClose, onSave, marcas }: Nov
           />
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label htmlFor="novo-pedido-marca" className="block text-sm font-medium text-gray-700 mb-2">
               <div className="flex items-center gap-1">
                 <Tag size={16} />
                 <span>Marca <span className="text-red-500">*</span></span>
               </div>
             </label>
             <select
+              id="novo-pedido-marca"
               value={marcaId}
               onChange={(e) => setMarcaId(e.target.value)}
               required
@@ -219,13 +222,14 @@ export default function NovoPedidoModal({ isOpen, onClose, onSave, marcas }: Nov
           />
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label htmlFor="novo-pedido-quantidade" className="block text-sm font-medium text-gray-700 mb-2">
               <div className="flex items-center gap-1">
                 <Package size={16} />
                 <span>Quantidade de Pares <span className="text-red-500">*</span></span>
               </div>
             </label>
             <input
+              id="novo-pedido-quantidade"
               type="number"
               value={quantidade}
               onChange={(e) => setQuantidade(e.target.value)}
@@ -245,13 +249,14 @@ export default function NovoPedidoModal({ isOpen, onClose, onSave, marcas }: Nov
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label htmlFor="novo-pedido-valor" className="block text-sm font-medium text-gray-700 mb-2">
                 <div className="flex items-center gap-1">
                   <DollarSign size={16} />
                   <span>Valor Total <span className="text-red-500">*</span></span>
                 </div>
               </label>
               <input
+                id="novo-pedido-valor"
                 type="number"
                 value={valorTotal}
                 onChange={(e) => setValorTotal(e.target.value)}
@@ -270,13 +275,14 @@ export default function NovoPedidoModal({ isOpen, onClose, onSave, marcas }: Nov
               )}
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label htmlFor="novo-pedido-comissao" className="block text-sm font-medium text-gray-700 mb-2">
                 <div className="flex items-center gap-1">
                   <Percent size={16} />
                   <span>Comissão % <span className="text-red-500">*</span></span>
                 </div>
               </label>
               <input
+                id="novo-pedido-comissao"
                 type="number"
                 value={comissaoPercentual}
                 onChange={(e) => setComissaoPercentual(e.target.value)}
@@ -306,10 +312,11 @@ export default function NovoPedidoModal({ isOpen, onClose, onSave, marcas }: Nov
           )}
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label htmlFor="novo-pedido-condicao" className="block text-sm font-medium text-gray-700 mb-2">
               Condição de Pagamento <span className="text-xs font-normal text-gray-400">(opcional)</span>
             </label>
             <input
+              id="novo-pedido-condicao"
               type="text"
               value={condicaoPagamento}
               onChange={(e) => setCondicaoPagamento(e.target.value)}
