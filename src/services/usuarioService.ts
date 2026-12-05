@@ -2,6 +2,8 @@ import { authFetch, updateToken, logout } from "@/lib/Auth"
 import { lancarErroApi } from "@/lib/ApiError"
 import { Usuario } from "@/types/usuario"
 
+export const EVENTO_USUARIO_ATUALIZADO = "rephub:usuario-atualizado"
+
 // Busca os dados do usuário atualmente logado
 export async function getMe(): Promise<Usuario> {
   const response = await authFetch("/api/usuarios/me")
@@ -40,6 +42,9 @@ export async function updateMe(payload: AtualizarPerfilPayload): Promise<Usuario
   if (data.token) {
     updateToken(data.token)
   }
+
+  // Avisa o cabeçalho (UsuarioLayout), que buscou o usuário só ao montar
+  window.dispatchEvent(new CustomEvent<Usuario>(EVENTO_USUARIO_ATUALIZADO, { detail: data.usuario }))
 
   return data.usuario
 }

@@ -18,7 +18,7 @@ import {
   ChevronRight
 } from 'lucide-react'
 import { logout } from '@/lib/Auth'
-import { getMe } from '@/services/usuarioService'
+import { getMe, EVENTO_USUARIO_ATUALIZADO } from '@/services/usuarioService'
 import { primeiroEUltimoNome, iniciais } from '@/lib/formatoNome'
 import { Usuario } from '@/types/usuario'
 import NotificacoesViewport from '@/components/NotificacoesViewport'
@@ -45,6 +45,10 @@ export default function UsuarioLayout({ children }: { children: React.ReactNode 
         // Falha silenciosa aqui: se o token tiver expirado, o middleware
         // já vai redirecionar pro /login na próxima navegação
       })
+
+    const aoAtualizar = (e: Event) => setUsuario((e as CustomEvent<Usuario>).detail)
+    window.addEventListener(EVENTO_USUARIO_ATUALIZADO, aoAtualizar)
+    return () => window.removeEventListener(EVENTO_USUARIO_ATUALIZADO, aoAtualizar)
   }, [])
 
   const navigation = [
