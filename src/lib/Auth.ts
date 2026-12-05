@@ -104,6 +104,13 @@ export function isAuthenticated(): boolean {
 // tomarem 401 ao mesmo tempo — todas esperam a mesma renovação em andamento.
 let renovacaoEmAndamento: Promise<string | null> | null = null
 
+// Sessão sem como renovar: limpa tudo e manda para o login, em vez de deixar
+// a tela parada com erro de carregamento
+function encerrarSessao() {
+  logout()
+  window.location.href = "/login"
+}
+
 async function tentarRenovarToken(): Promise<string | null> {
   if (renovacaoEmAndamento) {
     return renovacaoEmAndamento
@@ -111,7 +118,10 @@ async function tentarRenovarToken(): Promise<string | null> {
 
   renovacaoEmAndamento = (async () => {
     const refreshToken = getRefreshToken()
-    if (!refreshToken) return null
+    if (!refreshToken) {
+      encerrarSessao()
+      return null
+    }
 
     try {
       const response = await fetch(`${API_URL}/api/auth/refresh`, {
@@ -122,7 +132,7 @@ async function tentarRenovarToken(): Promise<string | null> {
 
       if (!response.ok) {
         // Refresh token também inválido/expirado — não tem mais como renovar
-        logout()
+        encerrarSessao()
         return null
       }
 
@@ -130,7 +140,7 @@ async function tentarRenovarToken(): Promise<string | null> {
       updateToken(data.token, data.refreshToken)
       return data.token
     } catch {
-      return null
+      return null // falha de rede: mantém a sessão, pode ser só a internet
     }
   })()
 
