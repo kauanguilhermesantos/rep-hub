@@ -4,7 +4,6 @@ import {
 } from "./apoio"
 
 // Fluxos longos (preparo pela API + várias telas) contra o Atlas: 45s não bastam quando o backend está sob carga
-test.describe.configure({ timeout: 90_000 })
 
 // POST na API como o dono do token (usuário A via credenciais("a").token, ou um descartável)
 async function postarComo<T = { id: string }>(token: string, url: string, corpo?: unknown): Promise<T> {

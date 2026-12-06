@@ -16,6 +16,8 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
+  // O backend fala com o Atlas pela internet: com 4+ testes simultâneos as respostas atrasam e testes falham por tempo
+  workers: 2,
   timeout: 45_000,
   expect: { timeout: 10_000 }, // o backend fala com o Atlas: respostas podem levar alguns segundos
   reporter: [["list"], ["html", { open: "never" }]],

@@ -27,7 +27,6 @@ const criarCategoria = (api: APIRequestContext, nome: string) =>
   postar<{ id: string; nome: string }>(api, "/api/categorias-despesa", { nome })
 
 // Com várias suítes rodando contra o mesmo ambiente, os fluxos mais longos passam dos 45s padrão
-test.describe.configure({ timeout: 120_000 })
 
 // O modal não tem role="dialog": os campos são achados pelo rótulo (só um modal fica aberto por vez)
 const campo = {

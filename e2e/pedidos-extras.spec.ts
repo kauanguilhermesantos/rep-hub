@@ -14,7 +14,6 @@ import {
 
 const tokenA = () => credenciais("a").token
 // Cada teste prepara vários dados pela API (Atlas): com o ambiente ocupado, 45s não bastam
-test.describe.configure({ timeout: 90_000 })
 const hojeBr = () => hojeIso().split("-").reverse().join("/")
 
 // O modal não tem role="dialog": é o bloco com os títulos do modal que NÃO contém o card do pedido
@@ -217,7 +216,6 @@ test.describe("totais e paginação (usuário descartável)", () => {
   })
 
   test("paginação navega entre as páginas de pedidos", async ({ page }) => {
-    test.setTimeout(150_000) // 12 pedidos criados pela API (Atlas)
     const usuario = await criarUsuarioNovo()
     const marca = await novaMarca(usuario.token, nomeUnico("Marca"))
     // Cliente 00 é o mais recente; a lista vem do mais novo para o mais antigo, 10 por página

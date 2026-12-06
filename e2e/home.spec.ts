@@ -3,7 +3,6 @@ import { nomeUnico } from "./apoio"
 import { test, expect, postarComo, pedidoComo, valorDoCard, diasAtras, dataBr } from "./apoio-relatorios"
 
 test.use({ storageState: { cookies: [], origins: [] } })
-test.describe.configure({ timeout: 150_000 }) // cada teste cria conta e dados pela API, que está lenta com outros testes em paralelo
 
 // Blocos sem rótulo acessível: o menor <div> que contém os dois textos (sem depender de classes CSS)
 const menorBloco = (page: Page, ...textos: string[]) =>

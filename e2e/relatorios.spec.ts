@@ -3,7 +3,6 @@ import { nomeUnico } from "./apoio"
 import { test, expect, postarComo, pedidoComo, valorDoCard, diasAtras } from "./apoio-relatorios"
 
 test.use({ storageState: { cookies: [], origins: [] } })
-test.describe.configure({ timeout: 150_000 }) // cada teste cria conta e dados pela API, que está lenta com outros testes em paralelo
 
 const marca = (token: string) => postarComo<{ id: string; nome: string }>(token, "/api/marcas", { nome: nomeUnico("Marca") })
 

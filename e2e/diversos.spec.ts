@@ -3,7 +3,6 @@ import { cardDaMarca, novaMarca, novaViagem, novoPedido, valorDoResumo } from ".
 
 const tokenA = () => credenciais("a").token
 // Cada teste prepara vários dados pela API (Atlas): com o ambiente ocupado, 45s não bastam
-test.describe.configure({ timeout: 90_000 })
 
 test.describe("excluir marca", () => {
   test("exclui a marca após confirmar no modal", async ({ page }) => {
