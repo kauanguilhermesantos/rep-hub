@@ -8,6 +8,7 @@ import java.util.stream.Collectors;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 
+import com.rephub.exceptions.RegraNegocioException;
 import com.rephub.models.Marca;
 import com.rephub.models.Pedido;
 import com.rephub.models.Usuario;
@@ -72,6 +73,8 @@ public class MarcaService {
             marca.setUsuario(usuario);
         }
 
+        garantirNomeDisponivel(marca.getUsuario() == null ? null : marca.getUsuario().getId(), marca.getNome(), null);
+
         if (marca.getDataCadastro() == null) {
             marca.setDataCadastro(LocalDateTime.now());
         }
@@ -95,6 +98,8 @@ public class MarcaService {
             return null;
         }
 
+        garantirNomeDisponivel(usuarioId, marca.getNome(), existingMarca.getId());
+
         marca.setDataCadastro(existingMarca.getDataCadastro());
         marca.setUsuario(existingMarca.getUsuario());
         if (marca.getTotalPedidos() == null) {
@@ -114,6 +119,20 @@ public class MarcaService {
         }
         marca.setAtiva(ativa);
         return marcaRepository.save(marca);
+    }
+
+    // Compara como as categorias: sem acentos, maiúsculas ou espaços extras ("  Nike " == "nike"); inativas contam.
+    // shortcut: sem índice único, duas requisições simultâneas com o mesmo nome passam; criar índice se virar problema
+    private void garantirNomeDisponivel(String usuarioId, String nome, String idIgnorado) {
+        if (usuarioId == null || nome == null) return;
+        String normalizado = CategoriaDespesaService.normalizar(nome);
+        boolean existe = marcaRepository.findByUsuario_Id(usuarioId).stream()
+                .anyMatch(m -> !m.getId().equals(idIgnorado)
+                        && m.getNome() != null
+                        && CategoriaDespesaService.normalizar(m.getNome()).equals(normalizado));
+        if (existe) {
+            throw new RegraNegocioException("Você já tem uma marca com esse nome");
+        }
     }
 
     public Marca deleteMarca(String id, String usuarioId) {
