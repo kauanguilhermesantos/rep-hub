@@ -21,6 +21,7 @@ import PedidoRecenteCard from '@/components/PedidoRecenteCard'
 import { RelatorioGeral, MarcaRelatorio } from '@/types/relatorio'
 import { Pedido } from '@/app/(app)/pedidos/page'
 import { buscarRelatorio } from '@/services/relatorioService'
+import { dataIsoLocal, hojeIso } from '@/lib/formatoHora'
 import { listarPedidosRecentes } from '@/services/pedidoService'
 
 interface MarcaComVisual {
@@ -33,14 +34,10 @@ interface MarcaComVisual {
 
 const CORES = ['blue', 'green', 'yellow', 'purple', 'pink', 'indigo', 'red', 'teal']
 
-function isoHoje(): string {
-  return new Date().toISOString().split('T')[0]
-}
-
 function isoDiasAtras(dias: number): string {
   const data = new Date()
   data.setDate(data.getDate() - dias)
-  return data.toISOString().split('T')[0]
+  return dataIsoLocal(data)
 }
 
 // Ordena as marcas por volume, mostra as 4 maiores individualmente e
@@ -85,7 +82,7 @@ export default function Home() {
   // Dashboard mostra os últimos 30 dias, como o texto da tela já indicava
   useEffect(() => {
     Promise.all([
-      buscarRelatorio(isoDiasAtras(30), isoHoje()),
+      buscarRelatorio(isoDiasAtras(30), hojeIso()),
       listarPedidosRecentes(5),
     ])
       .then(([relatorio, recentes]) => {

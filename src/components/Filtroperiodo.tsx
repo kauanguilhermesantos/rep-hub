@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { Calendar } from 'lucide-react'
+import { dataIsoLocal } from '@/lib/formatoHora'
 
 export interface PeriodoSelecionado {
   inicio?: string
@@ -12,24 +13,20 @@ interface FiltroPeriodoProps {
   onChange: (periodo: PeriodoSelecionado) => void
 }
 
-function formatarISO(data: Date): string {
-  return data.toISOString().split('T')[0]
-}
-
 function diasAtras(dias: number): string {
   const data = new Date()
   data.setDate(data.getDate() - dias)
-  return formatarISO(data)
+  return dataIsoLocal(data)
 }
 
 function inicioDoMes(): string {
   const data = new Date()
-  return formatarISO(new Date(data.getFullYear(), data.getMonth(), 1))
+  return dataIsoLocal(new Date(data.getFullYear(), data.getMonth(), 1))
 }
 
 function inicioDoAno(): string {
   const data = new Date()
-  return formatarISO(new Date(data.getFullYear(), 0, 1))
+  return dataIsoLocal(new Date(data.getFullYear(), 0, 1))
 }
 
 const PRESETS: { label: string; inicio: () => string | undefined }[] = [
@@ -52,7 +49,7 @@ export default function FiltroPeriodo({ onChange }: FiltroPeriodoProps) {
     setDataFimCustom('')
 
     const inicio = preset.inicio()
-    onChange({ inicio, fim: inicio ? formatarISO(new Date()) : undefined })
+    onChange({ inicio, fim: inicio ? dataIsoLocal(new Date()) : undefined })
   }
 
   function aplicarCustom() {
