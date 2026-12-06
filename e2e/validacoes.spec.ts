@@ -88,6 +88,19 @@ test.describe("cadastro e login", () => {
     await expect(page.getByText("E-mail ou senha inválidos")).toBeVisible()
     await expect(page).toHaveURL(/\/login$/)
   })
+
+  test("login vazio e com e-mail inválido mostra as mensagens nos campos e não envia", async ({ page }) => {
+    const envios = registrarEnvios(page, "POST", /\/api\/auth\/login$/)
+    await page.goto("/login")
+    await page.getByRole("button", { name: "Entrar" }).click()
+    await expect(page.getByText("O e-mail é obrigatório")).toBeVisible()
+    await expect(page.getByText("A senha é obrigatória")).toBeVisible()
+
+    await page.getByPlaceholder("Digite seu e-mail").fill("sem-arroba")
+    await page.getByRole("button", { name: "Entrar" }).click()
+    await expect(page.getByText("Digite um e-mail válido")).toBeVisible()
+    expect(envios).toHaveLength(0)
+  })
 })
 
 test.describe("novo pedido", () => {
