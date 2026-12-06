@@ -251,7 +251,7 @@ test.describe("despesas da viagem (usuário A)", () => {
     await expect(padrao.getByRole("button")).toHaveCount(0)
 
     // Some também do select do formulário de despesa
-    await page.getByRole("button", { name: "Fechar", exact: true }).click()
+    await page.getByRole("button", { name: "Fechar", exact: true }).last().click() // o do rodapé (o X do topo também se chama "Fechar")
     await secaoDespesas(page).getByRole("button", { name: "Adicionar despesa" }).click()
     await expect(campo.categoria(page).getByRole("option", { name: `${nome} nova` })).toHaveCount(0)
   })
@@ -267,7 +267,7 @@ test.describe("despesas da viagem (usuário A)", () => {
     await page.getByLabel("Nova categoria", { exact: true }).fill(nome)
     await page.getByRole("button", { name: "Adicionar", exact: true }).click()
     await expect(itemCategoria(page, nome)).toBeVisible()
-    await page.getByRole("button", { name: "Fechar", exact: true }).click()
+    await page.getByRole("button", { name: "Fechar", exact: true }).last().click() // o do rodapé (o X do topo também se chama "Fechar")
 
     await secaoDespesas(page).getByRole("button", { name: "Adicionar despesa" }).click()
     await campo.categoria(page).selectOption({ label: nome })
@@ -283,7 +283,7 @@ test.describe("despesas da viagem (usuário A)", () => {
     await page.getByRole("textbox", { name: "Nome da categoria" }).fill(`${nome} renomeada`)
     await page.getByRole("button", { name: "Salvar nome da categoria" }).click()
     await expect(itemCategoria(page, `${nome} renomeada`)).toBeVisible()
-    await page.getByRole("button", { name: "Fechar", exact: true }).click()
+    await page.getByRole("button", { name: "Fechar", exact: true }).last().click() // o do rodapé (o X do topo também se chama "Fechar")
     await expect(itemDespesa(page, descricao)).toContainText(`${nome} renomeada`)
     await resumo(page).getByLabel("Agrupar por").selectOption("CATEGORIA")
     await expect(resumo(page).getByRole("row").filter({ hasText: `${nome} renomeada` })).toBeVisible()
