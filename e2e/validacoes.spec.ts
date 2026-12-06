@@ -33,7 +33,7 @@ test.describe("cadastro e login", () => {
     await preencherCadastro(page, { email: credenciais("a").email })
     await page.getByRole("button", { name: "Criar conta" }).click()
 
-    await expect(page.getByText("Já existe um registro com esse valor único")).toBeVisible()
+    await expect(page.getByText("Já existe uma conta com esse e-mail")).toBeVisible()
     await expect(page).toHaveURL(/\/cadastro$/)
   })
 
