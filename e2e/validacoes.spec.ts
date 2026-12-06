@@ -1,4 +1,4 @@
-import type { Locator, Page } from "@playwright/test"
+import type { Page } from "@playwright/test"
 import { test, expect, credenciais, criarMarca, criarPedido, criarPreposto, nomeUnico, SENHA } from "./apoio"
 
 // Guarda as requisições de um método/caminho da API, para provar que o formulário inválido não enviou nada
@@ -9,10 +9,6 @@ function registrarEnvios(page: Page, metodo: string, caminho: RegExp) {
   })
   return enviados
 }
-
-// Campo barrado pela validação nativa do navegador (required, min, max): o envio nem chega a acontecer
-const invalidoNoNavegador = (campo: Locator) =>
-  campo.evaluate((el) => !(el as HTMLInputElement | HTMLSelectElement).validity.valid)
 
 test.describe("cadastro e login", () => {
   test.use({ storageState: { cookies: [], origins: [] } })
@@ -95,8 +91,6 @@ test.describe("cadastro e login", () => {
 })
 
 test.describe("novo pedido", () => {
-  const cardDoPedido = (page: Page, cliente: string) => page.getByTestId("pedido-card").filter({ hasText: cliente })
-
   // Abre o modal com tudo válido; cada teste estraga só o campo que quer validar
   async function abrirNovoPedidoPreenchido(page: Page, marcaNome: string, cliente: string) {
     await page.goto("/pedidos")
@@ -119,7 +113,8 @@ test.describe("novo pedido", () => {
     await page.getByLabel("Marca").selectOption("")
 
     await page.getByRole("button", { name: "Cadastrar Pedido" }).click()
-    expect(await invalidoNoNavegador(page.getByLabel("Marca"))).toBe(true)
+    // "Selecione uma marca" também é o texto da opção vazia: procura só a mensagem de erro
+    await expect(page.locator("p").filter({ hasText: "Selecione uma marca" })).toBeVisible()
     await expect(page.getByRole("heading", { name: "Novo Pedido" })).toBeVisible()
     expect(envios).toHaveLength(0)
   })
@@ -133,7 +128,8 @@ test.describe("novo pedido", () => {
     await expect(page.getByLabel("Cidade")).toBeDisabled() // sem estado, a cidade nem pode ser escolhida
 
     await page.getByRole("button", { name: "Cadastrar Pedido" }).click()
-    expect(await invalidoNoNavegador(page.getByLabel("Estado"))).toBe(true)
+    await expect(page.getByText("O estado é obrigatório")).toBeVisible()
+    await expect(page.getByText("A cidade é obrigatória")).toBeVisible()
     expect(envios).toHaveLength(0)
   })
 
@@ -146,32 +142,34 @@ test.describe("novo pedido", () => {
     await page.getByLabel("Valor Total").fill("-50")
 
     await page.getByRole("button", { name: "Cadastrar Pedido" }).click()
-    expect(await invalidoNoNavegador(page.getByLabel("Quantidade de Pares"))).toBe(true)
-    expect(await invalidoNoNavegador(page.getByLabel("Valor Total"))).toBe(true)
+    await expect(page.getByText("A quantidade de pares deve ser maior que zero")).toBeVisible()
+    await expect(page.getByText("O valor total deve ser maior que zero")).toBeVisible()
     expect(envios).toHaveLength(0)
   })
 
-  test("valor total zerado mostra a mensagem do backend e não salva", async ({ page }) => {
+  test("valor total zerado mostra a mensagem e não envia", async ({ page }) => {
     const marca = await criarMarca("a", nomeUnico("Marca"))
     const cliente = nomeUnico("Cliente")
+    const envios = registrarEnvios(page, "POST", /\/api\/pedidos$/)
     await abrirNovoPedidoPreenchido(page, marca.nome, cliente)
-    await page.getByLabel("Valor Total").fill("0") // o campo aceita 0 (min=0): quem barra é o backend
+    await page.getByLabel("Valor Total").fill("0")
 
     await page.getByRole("button", { name: "Cadastrar Pedido" }).click()
     await expect(page.getByText("O valor total deve ser maior que zero").first()).toBeVisible()
     await expect(page.getByRole("heading", { name: "Novo Pedido" })).toBeVisible()
-    await expect(cardDoPedido(page, cliente)).toHaveCount(0)
+    expect(envios).toHaveLength(0)
   })
 
-  test("comissão acima de 100% mostra a mensagem do backend e não salva", async ({ page }) => {
+  test("comissão acima de 100% mostra a mensagem e não envia", async ({ page }) => {
     const marca = await criarMarca("a", nomeUnico("Marca"))
     const cliente = nomeUnico("Cliente")
+    const envios = registrarEnvios(page, "POST", /\/api\/pedidos$/)
     await abrirNovoPedidoPreenchido(page, marca.nome, cliente)
     await page.getByLabel(/^Comissão %/).fill("150")
 
     await page.getByRole("button", { name: "Cadastrar Pedido" }).click()
-    await expect(page.getByText("A comissão não pode passar de 100%").first()).toBeVisible()
-    await expect(cardDoPedido(page, cliente)).toHaveCount(0)
+    await expect(page.getByText("A comissão não pode passar de 100%")).toBeVisible()
+    expect(envios).toHaveLength(0)
   })
 
   test("preposto sem percentual e com percentual acima de 100 não enviam", async ({ page }) => {
@@ -184,11 +182,12 @@ test.describe("novo pedido", () => {
     const percentual = page.getByLabel(/^Comissão do preposto/)
 
     await page.getByRole("button", { name: "Cadastrar Pedido" }).click()
-    expect(await invalidoNoNavegador(percentual)).toBe(true) // vazio
+    await expect(page.getByText("Informe a comissão do preposto")).toBeVisible() // vazio
+    await expect(percentual).toHaveAttribute("aria-invalid", "true")
 
     await percentual.fill("150")
     await page.getByRole("button", { name: "Cadastrar Pedido" }).click()
-    expect(await invalidoNoNavegador(percentual)).toBe(true) // max=100
+    await expect(page.getByText("A comissão do preposto não pode passar de 100%")).toBeVisible()
     await expect(page.getByRole("heading", { name: "Novo Pedido" })).toBeVisible()
     expect(envios).toHaveLength(0)
   })
@@ -206,10 +205,10 @@ test("editar pedido com dados inválidos não salva", async ({ page }) => {
   await card.getByRole("button", { name: "Editar pedido" }).click()
   await page.getByLabel("Cliente").fill("")
   await page.getByRole("button", { name: "Salvar Alterações" }).click()
-  expect(await invalidoNoNavegador(page.getByLabel("Cliente"))).toBe(true)
+  await expect(page.getByText("O cliente é obrigatório")).toBeVisible()
   expect(envios).toHaveLength(0)
 
-  // Valor zerado passa pelo navegador e é recusado pelo backend
+  // Valor zerado também é barrado antes de enviar
   await page.getByLabel("Cliente").fill(cliente)
   await page.getByLabel("Valor Total").fill("0")
   await page.getByRole("button", { name: "Salvar Alterações" }).click()
