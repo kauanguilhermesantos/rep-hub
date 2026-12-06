@@ -62,10 +62,10 @@ export default function TelaLogin() {
         <form className="space-y-6" onSubmit={handleSubmit} noValidate>
           {/* Campo E-mail */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label htmlFor="login-email" className="block text-sm font-medium text-gray-700 mb-2">
               E-mail
             </label>
-            <input
+            <input id="login-email"
               type="email"
               placeholder="Digite seu e-mail"
               value={email}
@@ -85,14 +85,14 @@ export default function TelaLogin() {
           {/* Campo Senha */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <label className="block text-sm font-medium text-gray-700">
+              <label htmlFor="login-senha" className="block text-sm font-medium text-gray-700">
                 Senha
               </label>
               <Link href="/esqueci-senha" className="text-xs text-blue-500 hover:text-blue-600 font-medium">
                 Esqueci minha senha
               </Link>
             </div>
-            <SenhaInput
+            <SenhaInput id="login-senha"
               placeholder="Digite sua senha"
               value={senha}
               onChange={setSenha}

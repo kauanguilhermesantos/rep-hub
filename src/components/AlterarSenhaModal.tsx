@@ -87,11 +87,11 @@ export default function AlterarSenhaModal({
           <form onSubmit={handleSubmit} noValidate className="space-y-4">
         {/* Senha atual */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
+          <label htmlFor="senha-atual" className="block text-sm font-medium text-gray-700 mb-1">
             Senha atual
           </label>
 
-          <SenhaInput
+          <SenhaInput id="senha-atual"
             value={senhaAtual}
             onChange={setSenhaAtual}
             required
@@ -104,12 +104,12 @@ export default function AlterarSenhaModal({
 
         {/* Nova senha */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
+          <label htmlFor="nova-senha" className="block text-sm font-medium text-gray-700 mb-1">
             Nova senha
           </label>
 
           <div onFocus={() => setMostrarRequisitos(true)}>
-            <SenhaInput
+            <SenhaInput id="nova-senha"
               value={novaSenha}
               onChange={setNovaSenha}
               required
@@ -144,11 +144,11 @@ export default function AlterarSenhaModal({
 
         {/* Confirmar nova senha */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
+          <label htmlFor="confirmar-nova-senha" className="block text-sm font-medium text-gray-700 mb-1">
             Confirmar nova senha
           </label>
 
-          <SenhaInput
+          <SenhaInput id="confirmar-nova-senha"
             value={confirmarNovaSenha}
             onChange={setConfirmarNovaSenha}
             required

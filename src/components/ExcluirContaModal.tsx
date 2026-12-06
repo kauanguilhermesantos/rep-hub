@@ -69,10 +69,10 @@ export default function ExcluirContaModal({ isOpen, onClose }: ExcluirContaModal
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
+          <label htmlFor="excluir-senha" className="block text-sm font-medium text-gray-700 mb-1">
             Digite sua senha para confirmar
           </label>
-          <input
+          <input id="excluir-senha"
             type="password"
             value={senha}
             onChange={(e) => setSenha(e.target.value)}
@@ -86,10 +86,10 @@ export default function ExcluirContaModal({ isOpen, onClose }: ExcluirContaModal
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
+          <label htmlFor="excluir-confirmacao" className="block text-sm font-medium text-gray-700 mb-1">
             Digite <strong>{FRASE_CONFIRMACAO}</strong> para confirmar
           </label>
-          <input
+          <input id="excluir-confirmacao"
             type="text"
             value={confirmacao}
             onChange={(e) => setConfirmacao(e.target.value)}

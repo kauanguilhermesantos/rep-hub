@@ -284,7 +284,7 @@ export default function PerfilPage() {
             <div className="space-y-5">
               {/* Nome Completo */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label htmlFor="perfil-nome" className="block text-sm font-medium text-gray-700 mb-2">
                   <div className="flex items-center gap-1">
                     <User size={16} />
                     <span>Nome Completo</span>
@@ -292,7 +292,7 @@ export default function PerfilPage() {
                 </label>
                 {isEditing ? (
                   <>
-                    <input
+                    <input id="perfil-nome"
                       type="text"
                       name="nomeCompleto"
                       value={formData.nomeCompleto}
@@ -311,7 +311,7 @@ export default function PerfilPage() {
 
               {/* Email */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label htmlFor="perfil-email" className="block text-sm font-medium text-gray-700 mb-2">
                   <div className="flex items-center gap-1">
                     <Mail size={16} />
                     <span>E-mail</span>
@@ -319,7 +319,7 @@ export default function PerfilPage() {
                 </label>
                 {isEditing ? (
                   <>
-                    <input
+                    <input id="perfil-email"
                       type="email"
                       name="email"
                       value={formData.email}
@@ -338,7 +338,7 @@ export default function PerfilPage() {
 
               {/* Telefone */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label htmlFor="perfil-telefone" className="block text-sm font-medium text-gray-700 mb-2">
                   <div className="flex items-center gap-1">
                     <Phone size={16} />
                     <span>Telefone</span>
@@ -346,7 +346,7 @@ export default function PerfilPage() {
                 </label>
                 {isEditing ? (
                   <>
-                    <input
+                    <input id="perfil-telefone"
                       type="tel"
                       name="telefone"
                       value={formData.telefone}
@@ -366,9 +366,9 @@ export default function PerfilPage() {
 
               {/* Cargo (somente leitura) */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <p className="block text-sm font-medium text-gray-700 mb-2">
                   Cargo
-                </label>
+                </p>
                 <p className="text-gray-800 py-2 bg-gray-50 rounded-lg px-4">
                   {usuario.cargo || 'Não definido'}
                 </p>

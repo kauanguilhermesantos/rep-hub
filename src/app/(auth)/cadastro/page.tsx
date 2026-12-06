@@ -90,10 +90,10 @@ export default function TelaCadastro() {
         <form className="space-y-6" onSubmit={handleSubmit} noValidate>
           {/* Campo Nome completo */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label htmlFor="cadastro-nome" className="block text-sm font-medium text-gray-700 mb-2">
               Nome completo
             </label>
-            <input
+            <input id="cadastro-nome"
               type="text"
               placeholder="Digite seu nome completo"
               value={nomeCompleto}
@@ -105,10 +105,10 @@ export default function TelaCadastro() {
 
           {/* Campo E-mail */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label htmlFor="cadastro-email" className="block text-sm font-medium text-gray-700 mb-2">
               E-mail
             </label>
-            <input
+            <input id="cadastro-email"
               type="email"
               placeholder="Digite seu e-mail"
               value={email}
@@ -128,10 +128,10 @@ export default function TelaCadastro() {
 
           {/* Campo Telefone */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label htmlFor="cadastro-telefone" className="block text-sm font-medium text-gray-700 mb-2">
               Telefone
             </label>
-            <input
+            <input id="cadastro-telefone"
               type="tel"
               placeholder="(00) 00000-0000"
               value={telefone}
@@ -151,11 +151,11 @@ export default function TelaCadastro() {
 
           {/* Campo Senha */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label htmlFor="cadastro-senha" className="block text-sm font-medium text-gray-700 mb-2">
               Senha
             </label>
             <div onFocus={() => setMostrarRequisitosSenha(true)}>
-              <SenhaInput
+              <SenhaInput id="cadastro-senha"
                 value={senha}
                 onChange={setSenha}
                 placeholder="Digite sua senha"
@@ -188,10 +188,10 @@ export default function TelaCadastro() {
 
           {/* Campo Confirmar Senha */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label htmlFor="cadastro-confirmar-senha" className="block text-sm font-medium text-gray-700 mb-2">
               Confirmar senha
             </label>
-            <SenhaInput
+            <SenhaInput id="cadastro-confirmar-senha"
               value={confirmarSenha}
               onChange={setConfirmarSenha}
               placeholder="Digite sua senha novamente"

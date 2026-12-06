@@ -84,6 +84,7 @@ export default function FiltroPeriodo({ onChange }: FiltroPeriodoProps) {
       <div className="flex flex-wrap items-center gap-2 lg:ml-auto">
         <input
           type="date"
+          aria-label="Data inicial"
           value={dataInicioCustom}
           onChange={(e) => setDataInicioCustom(e.target.value)}
           className="min-w-0 flex-1 sm:flex-none px-3 py-1.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
@@ -91,6 +92,7 @@ export default function FiltroPeriodo({ onChange }: FiltroPeriodoProps) {
         <span className="text-gray-400 text-sm">até</span>
         <input
           type="date"
+          aria-label="Data final"
           value={dataFimCustom}
           onChange={(e) => setDataFimCustom(e.target.value)}
           className="min-w-0 flex-1 sm:flex-none px-3 py-1.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
