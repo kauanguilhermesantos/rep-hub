@@ -27,4 +27,9 @@ public class CriarUsuarioRequest {
     @NotBlank(message = "O telefone é obrigatório")
     @Size(min = 8, max = 20, message = "Telefone inválido")
     private String telefone;
+
+    // E-mail sempre em minúsculas: evita contas duplicadas por diferença de maiúsculas
+    public void setEmail(String email) {
+        this.email = email == null ? null : email.trim().toLowerCase();
+    }
 }
