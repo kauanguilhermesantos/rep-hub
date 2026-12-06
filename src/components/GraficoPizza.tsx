@@ -1,6 +1,7 @@
 'use client'
 
 import { DadosGrafico } from '@/types/relatorio'
+import { VALOR_OCULTO } from '@/lib/useOcultarValores'
 import { useEffect, useState } from 'react'
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recharts'
 
@@ -8,9 +9,10 @@ interface GraficoPizzaProps {
   dados: DadosGrafico[]
   titulo: string
   valorFormatado?: (value: number) => string
+  oculto?: boolean
 }
 
-export default function GraficoPizza({ dados, titulo, valorFormatado }: GraficoPizzaProps) {
+export default function GraficoPizza({ dados, titulo, valorFormatado, oculto = false }: GraficoPizzaProps) {
   // Em telas pequenas os rótulos dentro do gráfico não cabem; a legenda e o tooltip bastam
   const [telaPequena, setTelaPequena] = useState(false)
   useEffect(() => {
@@ -36,6 +38,7 @@ export default function GraficoPizza({ dados, titulo, valorFormatado }: GraficoP
   }
 
   const formatTooltip = (value: any, name: any, item: any) => {
+    if (oculto) return VALOR_OCULTO
     if (!value) return value
     if (valorFormatado) {
       return valorFormatado(value)

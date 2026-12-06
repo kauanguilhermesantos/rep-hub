@@ -140,16 +140,19 @@ export default function RelatoriosPage() {
           {/* Gráficos */}
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6">
             <GraficoPizza 
+              oculto={oculto}
               dados={dadosGraficoPares} 
               titulo="Pares por Marca" 
               valorFormatado={(value) => `${value} pares`}
             />
             <GraficoPizza 
+              oculto={oculto}
               dados={dadosGraficoPedidos} 
               titulo="Pedidos por Marca"
               valorFormatado={(value) => `${value} pedidos`}
             />
             <GraficoPizza 
+              oculto={oculto}
               dados={dadosGraficoComissao} 
               titulo="Comissões por Marca"
               valorFormatado={(value) => formatCurrency(value)}
@@ -161,6 +164,7 @@ export default function RelatoriosPage() {
             marcas={dados.vendasPorMarca}
             marcaSelecionada={marcaSelecionada}
             onMarcaChange={setMarcaSelecionada}
+            oculto={oculto}
           />
         </>
       )}

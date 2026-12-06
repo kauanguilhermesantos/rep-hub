@@ -3,18 +3,23 @@
 import { useState } from 'react'
 import { MarcaRelatorio } from '@/types/relatorio'
 import { Search, ChevronDown, ChevronUp } from 'lucide-react'
+import { VALOR_OCULTO } from '@/lib/useOcultarValores'
 
 interface TabelaRelatorioMarcasProps {
   marcas: MarcaRelatorio[]
   marcaSelecionada: string
   onMarcaChange: (marca: string) => void
+  oculto?: boolean
 }
 
 export default function TabelaRelatorioMarcas({ 
   marcas, 
   marcaSelecionada, 
-  onMarcaChange 
+  onMarcaChange,
+  oculto = false
 }: TabelaRelatorioMarcasProps) {
+  const v = (texto: string | number) => (oculto ? VALOR_OCULTO : texto)
+
   const [ordenacao, setOrdenacao] = useState<{
     coluna: keyof MarcaRelatorio | null
     direcao: 'asc' | 'desc'
@@ -142,10 +147,10 @@ export default function TabelaRelatorioMarcas({
                 }`}
               >
                 <td className="py-3 px-3 sm:px-4 whitespace-nowrap font-medium text-gray-800">{marca.nome}</td>
-                <td className="py-3 px-3 sm:px-4 whitespace-nowrap text-right text-gray-600">{marca.totalPedidos}</td>
-                <td className="py-3 px-3 sm:px-4 whitespace-nowrap text-right text-gray-600">{marca.totalPares}</td>
-                <td className="py-3 px-3 sm:px-4 whitespace-nowrap text-right text-gray-600">{formatCurrency(marca.valorTotalVendas)}</td>
-                <td className="py-3 px-3 sm:px-4 whitespace-nowrap text-right text-green-600 font-medium">{formatCurrency(marca.valorTotalComissao)}</td>
+                <td className="py-3 px-3 sm:px-4 whitespace-nowrap text-right text-gray-600">{v(marca.totalPedidos)}</td>
+                <td className="py-3 px-3 sm:px-4 whitespace-nowrap text-right text-gray-600">{v(marca.totalPares)}</td>
+                <td className="py-3 px-3 sm:px-4 whitespace-nowrap text-right text-gray-600">{v(formatCurrency(marca.valorTotalVendas))}</td>
+                <td className="py-3 px-3 sm:px-4 whitespace-nowrap text-right text-green-600 font-medium">{v(formatCurrency(marca.valorTotalComissao))}</td>
               </tr>
             ))}
           </tbody>
@@ -154,10 +159,10 @@ export default function TabelaRelatorioMarcas({
           <tfoot>
             <tr className="bg-gray-100 font-semibold">
               <td className="py-4 px-3 sm:px-4 whitespace-nowrap text-gray-800">Total</td>
-              <td className="py-4 px-3 sm:px-4 whitespace-nowrap text-right text-gray-800">{totais.totalPedidos}</td>
-              <td className="py-4 px-3 sm:px-4 whitespace-nowrap text-right text-gray-800">{totais.totalPares}</td>
-              <td className="py-4 px-3 sm:px-4 whitespace-nowrap text-right text-gray-800">{formatCurrency(totais.valorTotalVendas)}</td>
-              <td className="py-4 px-3 sm:px-4 whitespace-nowrap text-right text-green-700">{formatCurrency(totais.valorTotalComissao)}</td>
+              <td className="py-4 px-3 sm:px-4 whitespace-nowrap text-right text-gray-800">{v(totais.totalPedidos)}</td>
+              <td className="py-4 px-3 sm:px-4 whitespace-nowrap text-right text-gray-800">{v(totais.totalPares)}</td>
+              <td className="py-4 px-3 sm:px-4 whitespace-nowrap text-right text-gray-800">{v(formatCurrency(totais.valorTotalVendas))}</td>
+              <td className="py-4 px-3 sm:px-4 whitespace-nowrap text-right text-green-700">{v(formatCurrency(totais.valorTotalComissao))}</td>
             </tr>
           </tfoot>
         </table>
