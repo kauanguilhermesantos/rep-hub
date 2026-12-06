@@ -21,6 +21,7 @@ export default function AlterarSenhaModal({
   const [confirmarNovaSenha, setConfirmarNovaSenha] = useState("")
   const [mostrarRequisitos, setMostrarRequisitos] = useState(false)
   const [erro, setErro] = useState("")
+  const [erros, setErros] = useState<Record<string, string>>({})
   const [salvando, setSalvando] = useState(false)
 
   const novaSenhaValida = isPasswordValid(novaSenha)
@@ -32,6 +33,7 @@ export default function AlterarSenhaModal({
     setNovaSenha("")
     setConfirmarNovaSenha("")
     setErro("")
+    setErros({})
     setMostrarRequisitos(false)
     onClose()
   }
@@ -39,6 +41,13 @@ export default function AlterarSenhaModal({
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     setErro("")
+
+    const novos: Record<string, string> = {}
+    if (!senhaAtual) novos.senhaAtual = "Informe a senha atual"
+    if (!novaSenha) novos.novaSenha = "Informe a nova senha"
+    if (!confirmarNovaSenha) novos.confirmar = "Confirme a nova senha"
+    setErros(novos)
+    if (Object.keys(novos).length > 0) return
 
     if (!novaSenhaValida) {
       setErro("A nova senha não atende a todos os requisitos")
@@ -75,7 +84,7 @@ export default function AlterarSenhaModal({
     <Modal isOpen={isOpen} onClose={onClose} title="Alterar senha">
       {isOpen && (
         <div>
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
         {/* Senha atual */}
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -86,9 +95,11 @@ export default function AlterarSenhaModal({
             value={senhaAtual}
             onChange={setSenhaAtual}
             required
+            temErro={!!erros.senhaAtual}
             autoComplete="current-password"
             className="px-4 py-2.5"
           />
+          {erros.senhaAtual && <p className="text-xs text-red-600 mt-1">{erros.senhaAtual}</p>}
         </div>
 
         {/* Nova senha */}
@@ -102,10 +113,12 @@ export default function AlterarSenhaModal({
               value={novaSenha}
               onChange={setNovaSenha}
               required
+              temErro={!!erros.novaSenha}
               autoComplete="new-password"
               className="px-4 py-2.5"
             />
           </div>
+          {erros.novaSenha && <p className="text-xs text-red-600 mt-1">{erros.novaSenha}</p>}
 
           {/* Checklist de requisitos */}
           {mostrarRequisitos && (
@@ -141,7 +154,7 @@ export default function AlterarSenhaModal({
             required
             autoComplete="new-password"
             temErro={
-              confirmarNovaSenha.length > 0 && !senhasCoincidem
+              !!erros.confirmar || (confirmarNovaSenha.length > 0 && !senhasCoincidem)
             }
             className="px-4 py-2.5"
           />
@@ -151,6 +164,7 @@ export default function AlterarSenhaModal({
               As senhas não coincidem
             </p>
           )}
+          {erros.confirmar && <p className="text-xs text-red-600 mt-1">{erros.confirmar}</p>}
         </div>
 
         {/* Mensagem de erro */}

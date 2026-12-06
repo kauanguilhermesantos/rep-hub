@@ -18,6 +18,7 @@ export default function ExcluirContaModal({ isOpen, onClose }: ExcluirContaModal
   const [senha, setSenha] = useState("")
   const [confirmacao, setConfirmacao] = useState("")
   const [erro, setErro] = useState("")
+  const [erroSenha, setErroSenha] = useState("")
   const [excluindo, setExcluindo] = useState(false)
 
   const confirmacaoValida = confirmacao === FRASE_CONFIRMACAO
@@ -26,12 +27,19 @@ export default function ExcluirContaModal({ isOpen, onClose }: ExcluirContaModal
     setSenha("")
     setConfirmacao("")
     setErro("")
+    setErroSenha("")
     onClose()
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setErro("")
+    setErroSenha("")
+
+    if (!senha) {
+      setErroSenha("Digite sua senha")
+      return
+    }
 
     if (!confirmacaoValida) {
       setErro(`Digite "${FRASE_CONFIRMACAO}" para confirmar`)
@@ -51,7 +59,7 @@ export default function ExcluirContaModal({ isOpen, onClose }: ExcluirContaModal
 
   return (
     <Modal isOpen={isOpen} onClose={fecharEResetar} title="Excluir conta">
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <div className="p-3 bg-red-50 text-red-700 rounded-lg flex items-start gap-2 text-sm">
           <AlertTriangle size={18} className="flex-shrink-0 mt-0.5" />
           <span>
@@ -69,8 +77,12 @@ export default function ExcluirContaModal({ isOpen, onClose }: ExcluirContaModal
             value={senha}
             onChange={(e) => setSenha(e.target.value)}
             required
-            className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none"
+            aria-invalid={!!erroSenha}
+            className={`w-full px-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none ${
+              erroSenha ? "border-red-400" : "border-gray-300"
+            }`}
           />
+          {erroSenha && <p className="text-xs text-red-600 mt-1">{erroSenha}</p>}
         </div>
 
         <div>

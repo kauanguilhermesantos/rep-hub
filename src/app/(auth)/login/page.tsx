@@ -7,6 +7,7 @@ import { ApiError } from "@/lib/ApiError"
 import "@/app/globals.css"
 import Link from "next/link"
 import SenhaInput from "@/components/SenhaInput"
+import { isValidEmail } from "@/lib/validation"
 
 export default function TelaLogin() {
   const router = useRouter()
@@ -20,6 +21,16 @@ export default function TelaLogin() {
     event.preventDefault()
     setErro("")
     setFieldErrors({})
+
+    const erros: Record<string, string> = {}
+    if (!email.trim()) erros.email = "O e-mail é obrigatório"
+    else if (!isValidEmail(email)) erros.email = "Digite um e-mail válido"
+    if (!senha) erros.senha = "A senha é obrigatória"
+    if (Object.keys(erros).length > 0) {
+      setFieldErrors(erros)
+      return
+    }
+
     setCarregando(true)
 
     try {
@@ -48,7 +59,7 @@ export default function TelaLogin() {
         </div>
 
         {/* Formulário */}
-        <form className="space-y-6" onSubmit={handleSubmit}>
+        <form className="space-y-6" onSubmit={handleSubmit} noValidate>
           {/* Campo E-mail */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">

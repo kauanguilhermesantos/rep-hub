@@ -25,6 +25,7 @@ import AlterarSenhaModal from '@/components/AlterarSenhaModal'
 import ExcluirContaModal from '@/components/ExcluirContaModal'
 import { getMe, updateMe } from '@/services/usuarioService'
 import { ApiError } from '@/lib/ApiError'
+import { isValidEmail, isValidTelefone } from '@/lib/validation'
 import { formatarData, formatarDataHora } from '@/lib/formatoHora'
 
 export default function PerfilPage() {
@@ -80,9 +81,17 @@ export default function PerfilPage() {
     e.preventDefault()
     if (!formData) return
 
-    setIsSaving(true)
     setMensagem(null)
-    setFieldErrors({})
+    const erros: Record<string, string> = {}
+    if (!formData.nomeCompleto?.trim()) erros.nomeCompleto = 'O nome completo é obrigatório'
+    if (!formData.email?.trim()) erros.email = 'O e-mail é obrigatório'
+    else if (!isValidEmail(formData.email)) erros.email = 'Digite um e-mail válido'
+    if (!formData.telefone?.trim()) erros.telefone = 'O telefone é obrigatório'
+    else if (!isValidTelefone(formData.telefone)) erros.telefone = 'Digite um telefone válido, com DDD'
+    setFieldErrors(erros)
+    if (Object.keys(erros).length > 0) return
+
+    setIsSaving(true)
 
     try {
       const usuarioAtualizado = await updateMe({
@@ -229,7 +238,7 @@ export default function PerfilPage() {
           )}
 
           {/* Formulário de Informações Pessoais */}
-          <form onSubmit={handleSubmit} className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 sm:p-6">
+          <form onSubmit={handleSubmit} noValidate className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
               <h3 className="text-lg font-semibold text-gray-800">Informações Pessoais</h3>
               {!isEditing ? (
