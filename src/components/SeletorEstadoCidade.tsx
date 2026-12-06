@@ -83,6 +83,8 @@ export default function SeletorEstadoCidade({
           onChange={(e) => onChange(e.target.value, '')}
           required={obrigatorio}
           className={selectClass(erroEstado)}
+          aria-describedby={erroEstado ? `${id}-estado-erro` : undefined}
+          aria-invalid={!!erroEstado}
         >
           <option value="">Selecione o estado</option>
           {ESTADOS.map((e) => (
@@ -91,7 +93,7 @@ export default function SeletorEstadoCidade({
             </option>
           ))}
         </select>
-        {erroEstado && <p className="text-xs text-red-600 mt-1">{erroEstado}</p>}
+        {erroEstado && <p id={`${id}-estado-erro`} className="text-xs text-red-600 mt-1">{erroEstado}</p>}
       </div>
 
       <div>
@@ -109,6 +111,8 @@ export default function SeletorEstadoCidade({
           required={obrigatorio}
           disabled={!estado || carregando}
           className={selectClass(erroCidade)}
+          aria-describedby={[(erroCidade) && `${id}-cidade-erro`, (erroCarregamento) && `${id}-cidade-erro2`].filter(Boolean).join(' ') || undefined}
+          aria-invalid={!!erroCidade || !!erroCarregamento}
         >
           <option value="">
             {!estado ? 'Selecione o estado primeiro' : carregando ? 'Carregando cidades...' : 'Selecione a cidade'}
@@ -119,9 +123,9 @@ export default function SeletorEstadoCidade({
             </option>
           ))}
         </select>
-        {erroCidade && <p className="text-xs text-red-600 mt-1">{erroCidade}</p>}
+        {erroCidade && <p id={`${id}-cidade-erro`} className="text-xs text-red-600 mt-1">{erroCidade}</p>}
         {erroCarregamento && (
-          <p className="text-xs text-red-600 mt-1">
+          <p id={`${id}-cidade-erro2`} className="text-xs text-red-600 mt-1">
             Não foi possível carregar as cidades.{' '}
             <button type="button" className="underline" onClick={() => setTentativa((t) => t + 1)}>
               Tentar novamente

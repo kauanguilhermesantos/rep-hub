@@ -299,9 +299,11 @@ export default function PerfilPage() {
                       onChange={handleChange}
                       className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
                       required
+                      aria-describedby={fieldErrors.nomeCompleto ? 'perfil-nome-erro' : undefined}
+                      aria-invalid={!!fieldErrors.nomeCompleto}
                     />
                     {fieldErrors.nomeCompleto && (
-                      <p className="text-xs text-red-600 mt-1">{fieldErrors.nomeCompleto}</p>
+                      <p id="perfil-nome-erro" className="text-xs text-red-600 mt-1">{fieldErrors.nomeCompleto}</p>
                     )}
                   </>
                 ) : (
@@ -326,9 +328,11 @@ export default function PerfilPage() {
                       onChange={handleChange}
                       className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
                       required
+                      aria-describedby={fieldErrors.email ? 'perfil-email-erro' : undefined}
+                      aria-invalid={!!fieldErrors.email}
                     />
                     {fieldErrors.email && (
-                      <p className="text-xs text-red-600 mt-1">{fieldErrors.email}</p>
+                      <p id="perfil-email-erro" className="text-xs text-red-600 mt-1">{fieldErrors.email}</p>
                     )}
                   </>
                 ) : (
@@ -354,9 +358,11 @@ export default function PerfilPage() {
                       placeholder="(11) 99999-9999"
                       className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
                       required
+                      aria-describedby={fieldErrors.telefone ? 'perfil-telefone-erro' : undefined}
+                      aria-invalid={!!fieldErrors.telefone}
                     />
                     {fieldErrors.telefone && (
-                      <p className="text-xs text-red-600 mt-1">{fieldErrors.telefone}</p>
+                      <p id="perfil-telefone-erro" className="text-xs text-red-600 mt-1">{fieldErrors.telefone}</p>
                     )}
                   </>
                 ) : (

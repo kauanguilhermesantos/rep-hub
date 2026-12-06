@@ -81,8 +81,9 @@ export default function ExcluirContaModal({ isOpen, onClose }: ExcluirContaModal
             className={`w-full px-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none ${
               erroSenha ? "border-red-400" : "border-gray-300"
             }`}
+            aria-describedby={erroSenha ? 'excluir-senha-erro' : undefined}
           />
-          {erroSenha && <p className="text-xs text-red-600 mt-1">{erroSenha}</p>}
+          {erroSenha && <p id="excluir-senha-erro" className="text-xs text-red-600 mt-1">{erroSenha}</p>}
         </div>
 
         <div>

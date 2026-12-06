@@ -120,9 +120,11 @@ export default function TelaCadastro() {
                   ? "border-red-400 focus:ring-red-400 focus:border-red-400"
                   : "border-gray-300 focus:ring-blue-500 focus:border-blue-500"
               }`}
+              aria-describedby={emailTocado && !emailValido ? 'cadastro-email-erro' : undefined}
+              aria-invalid={!!(emailTocado && !emailValido)}
             />
             {emailTocado && !emailValido && (
-              <p className="text-xs text-red-600 mt-1">Digite um e-mail válido</p>
+              <p id="cadastro-email-erro" className="text-xs text-red-600 mt-1">Digite um e-mail válido</p>
             )}
           </div>
 
@@ -143,9 +145,11 @@ export default function TelaCadastro() {
                   ? "border-red-400 focus:ring-red-400 focus:border-red-400"
                   : "border-gray-300 focus:ring-blue-500 focus:border-blue-500"
               }`}
+              aria-describedby={telefoneTocado && !telefoneValido ? 'cadastro-telefone-erro' : undefined}
+              aria-invalid={!!(telefoneTocado && !telefoneValido)}
             />
             {telefoneTocado && !telefoneValido && (
-              <p className="text-xs text-red-600 mt-1">Digite um telefone válido, com DDD</p>
+              <p id="cadastro-telefone-erro" className="text-xs text-red-600 mt-1">Digite um telefone válido, com DDD</p>
             )}
           </div>
 
@@ -198,9 +202,10 @@ export default function TelaCadastro() {
               required
               autoComplete="new-password"
               className="px-4 py-3"
+              aria-describedby={confirmarSenha.length > 0 && !senhasCoincidem ? 'cadastro-confirmar-senha-erro' : undefined}
             />
             {confirmarSenha.length > 0 && !senhasCoincidem && (
-              <p className="text-xs text-red-600 mt-1">As senhas não coincidem</p>
+              <p id="cadastro-confirmar-senha-erro" className="text-xs text-red-600 mt-1">As senhas não coincidem</p>
             )}
           </div>
 

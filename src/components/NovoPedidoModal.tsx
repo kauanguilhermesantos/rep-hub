@@ -134,9 +134,11 @@ export default function NovoPedidoModal({ isOpen, onClose, onSave, marcas }: Nov
                   ? "border-red-400 focus:ring-red-400 focus:border-red-400"
                   : "border-gray-300 focus:ring-blue-500 focus:border-blue-500"
               }`}
+              aria-describedby={fieldErrors.data ? 'novo-pedido-data-erro' : undefined}
+              aria-invalid={!!fieldErrors.data}
             />
             {fieldErrors.data && (
-              <p className="text-xs text-red-600 mt-1">{fieldErrors.data}</p>
+              <p id="novo-pedido-data-erro" className="text-xs text-red-600 mt-1">{fieldErrors.data}</p>
             )}
           </div>
 
@@ -159,9 +161,11 @@ export default function NovoPedidoModal({ isOpen, onClose, onSave, marcas }: Nov
                   : "border-gray-300 focus:ring-blue-500 focus:border-blue-500"
               }`}
               placeholder="Nome do cliente"
+              aria-describedby={fieldErrors.cliente ? 'novo-pedido-cliente-erro' : undefined}
+              aria-invalid={!!fieldErrors.cliente}
             />
             {fieldErrors.cliente && (
-              <p className="text-xs text-red-600 mt-1">{fieldErrors.cliente}</p>
+              <p id="novo-pedido-cliente-erro" className="text-xs text-red-600 mt-1">{fieldErrors.cliente}</p>
             )}
           </div>
 
@@ -194,6 +198,8 @@ export default function NovoPedidoModal({ isOpen, onClose, onSave, marcas }: Nov
                   ? "border-red-400 focus:ring-red-400 focus:border-red-400"
                   : "border-gray-300 focus:ring-blue-500 focus:border-blue-500"
               }`}
+              aria-describedby={fieldErrors['marca.id'] ? 'novo-pedido-marca-erro' : undefined}
+              aria-invalid={!!fieldErrors['marca.id']}
             >
               <option value="">Selecione uma marca</option>
               {marcas.map(marca => (
@@ -201,7 +207,7 @@ export default function NovoPedidoModal({ isOpen, onClose, onSave, marcas }: Nov
               ))}
             </select>
             {fieldErrors['marca.id'] && (
-              <p className="text-xs text-red-600 mt-1">{fieldErrors['marca.id']}</p>
+              <p id="novo-pedido-marca-erro" className="text-xs text-red-600 mt-1">{fieldErrors['marca.id']}</p>
             )}
             {marcas.length === 0 && (
               <p className="text-xs text-amber-600 mt-1">
@@ -241,9 +247,11 @@ export default function NovoPedidoModal({ isOpen, onClose, onSave, marcas }: Nov
                   : "border-gray-300 focus:ring-blue-500 focus:border-blue-500"
               }`}
               placeholder="Ex: 20"
+              aria-describedby={fieldErrors.quantPares ? 'novo-pedido-quantidade-erro' : undefined}
+              aria-invalid={!!fieldErrors.quantPares}
             />
             {fieldErrors.quantPares && (
-              <p className="text-xs text-red-600 mt-1">{fieldErrors.quantPares}</p>
+              <p id="novo-pedido-quantidade-erro" className="text-xs text-red-600 mt-1">{fieldErrors.quantPares}</p>
             )}
           </div>
 
@@ -269,9 +277,11 @@ export default function NovoPedidoModal({ isOpen, onClose, onSave, marcas }: Nov
                     : "border-gray-300 focus:ring-blue-500 focus:border-blue-500"
                 }`}
                 placeholder="R$ 0,00"
+                aria-describedby={fieldErrors.valorTotal ? 'novo-pedido-valor-erro' : undefined}
+                aria-invalid={!!fieldErrors.valorTotal}
               />
               {fieldErrors.valorTotal && (
-                <p className="text-xs text-red-600 mt-1">{fieldErrors.valorTotal}</p>
+                <p id="novo-pedido-valor-erro" className="text-xs text-red-600 mt-1">{fieldErrors.valorTotal}</p>
               )}
             </div>
             <div>
@@ -295,9 +305,11 @@ export default function NovoPedidoModal({ isOpen, onClose, onSave, marcas }: Nov
                     : "border-gray-300 focus:ring-blue-500 focus:border-blue-500"
                 }`}
                 placeholder="Ex: 3,50"
+                aria-describedby={fieldErrors.comissaoPercentual ? 'novo-pedido-comissao-erro' : undefined}
+                aria-invalid={!!fieldErrors.comissaoPercentual}
               />
               {fieldErrors.comissaoPercentual && (
-                <p className="text-xs text-red-600 mt-1">{fieldErrors.comissaoPercentual}</p>
+                <p id="novo-pedido-comissao-erro" className="text-xs text-red-600 mt-1">{fieldErrors.comissaoPercentual}</p>
               )}
             </div>
           </div>
@@ -326,9 +338,11 @@ export default function NovoPedidoModal({ isOpen, onClose, onSave, marcas }: Nov
                   : "border-gray-300 focus:ring-blue-500 focus:border-blue-500"
               }`}
               placeholder="Ex: 30 dias, à vista, 30/60 dias"
+              aria-describedby={fieldErrors.condicaoPagamento ? 'novo-pedido-condicao-erro' : undefined}
+              aria-invalid={!!fieldErrors.condicaoPagamento}
             />
             {fieldErrors.condicaoPagamento && (
-              <p className="text-xs text-red-600 mt-1">{fieldErrors.condicaoPagamento}</p>
+              <p id="novo-pedido-condicao-erro" className="text-xs text-red-600 mt-1">{fieldErrors.condicaoPagamento}</p>
             )}
           </div>
 

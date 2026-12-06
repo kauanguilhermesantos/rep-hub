@@ -68,10 +68,11 @@ export const EditModal = ({
 
         <form onSubmit={handleSubmit} className="p-4 sm:p-6">
           <div className="mb-4">
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label htmlFor="editar-marca-nome" className="block text-sm font-medium text-gray-700 mb-2">
               Nome da Marca
             </label>
             <input
+              id="editar-marca-nome"
               type="text"
               value={nome}
               onChange={(e) => setNome(e.target.value)}
@@ -82,9 +83,11 @@ export const EditModal = ({
               }`}
               placeholder="Digite o nome da marca"
               autoFocus
+              aria-describedby={fieldErrors.nome ? 'editar-marca-nome-erro' : undefined}
+              aria-invalid={!!fieldErrors.nome}
             />
             {fieldErrors.nome && (
-              <p className="text-xs text-red-600 mt-1">{fieldErrors.nome}</p>
+              <p id="editar-marca-nome-erro" className="text-xs text-red-600 mt-1">{fieldErrors.nome}</p>
             )}
           </div>
 

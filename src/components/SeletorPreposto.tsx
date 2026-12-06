@@ -63,6 +63,7 @@ export default function SeletorPreposto({
           onChange={(e) => onChange(e.target.value)}
           aria-invalid={!!erro}
           className={inputClass(erro)}
+          aria-describedby={[(erro) && 'pedido-preposto-erro', (erroCarga) && 'pedido-preposto-erro2'].filter(Boolean).join(' ') || undefined}
         >
           <option value="">{carregando ? 'Carregando prepostos…' : 'Sem preposto'}</option>
           {/* Também durante a carga, para o select não "perder" o valor já vinculado */}
@@ -75,8 +76,8 @@ export default function SeletorPreposto({
             <option key={p.id} value={p.id}>{p.nome}</option>
           ))}
         </select>
-        {erro && <p className="text-xs text-red-600 mt-1">{erro}</p>}
-        {erroCarga && <p className="text-xs text-red-600 mt-1">{erroCarga}</p>}
+        {erro && <p id="pedido-preposto-erro" className="text-xs text-red-600 mt-1">{erro}</p>}
+        {erroCarga && <p id="pedido-preposto-erro2" className="text-xs text-red-600 mt-1">{erroCarga}</p>}
       </div>
 
       {value && (
@@ -98,11 +99,11 @@ export default function SeletorPreposto({
               max="100"
               step="0.01"
               aria-invalid={!!erroPercentual}
-              aria-describedby="pedido-preposto-aviso"
+              aria-describedby={erroPercentual ? 'pedido-preposto-percentual-erro pedido-preposto-aviso' : 'pedido-preposto-aviso'}
               className={inputClass(erroPercentual)}
               placeholder="Ex: 3 (% do valor do pedido)"
             />
-            {erroPercentual && <p className="text-xs text-red-600 mt-1">{erroPercentual}</p>}
+            {erroPercentual && <p id="pedido-preposto-percentual-erro" className="text-xs text-red-600 mt-1">{erroPercentual}</p>}
           </div>
 
           <div id="pedido-preposto-aviso" className="text-xs bg-blue-50 border border-blue-100 rounded-lg p-3 space-y-1">

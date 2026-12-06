@@ -5,6 +5,7 @@ import { Eye, EyeOff } from "lucide-react"
 
 interface SenhaInputProps {
   id?: string
+  "aria-describedby"?: string
   value: string
   onChange: (valor: string) => void
   placeholder?: string
@@ -17,6 +18,7 @@ interface SenhaInputProps {
 // Campo de senha com botão de "olhinho" para mostrar/ocultar o texto
 export default function SenhaInput({
   id,
+  "aria-describedby": ariaDescribedBy,
   value,
   onChange,
   placeholder,
@@ -31,6 +33,8 @@ export default function SenhaInput({
     <div className="relative">
       <input
         id={id}
+        aria-invalid={temErro}
+        aria-describedby={ariaDescribedBy}
         type={visivel ? "text" : "password"}
         placeholder={placeholder}
         value={value}

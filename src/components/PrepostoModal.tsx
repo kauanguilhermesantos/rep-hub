@@ -117,8 +117,9 @@ export default function PrepostoModal({ isOpen, onClose, preposto, onSalvo }: Pr
             aria-invalid={!!erros.nome}
             placeholder="Ex.: João da Silva"
             className={inputClass(erros.nome)}
+            aria-describedby={erros.nome ? 'prep-nome-erro' : undefined}
           />
-          {erros.nome && <p className="text-xs text-red-600 mt-1">{erros.nome}</p>}
+          {erros.nome && <p id="prep-nome-erro" className="text-xs text-red-600 mt-1">{erros.nome}</p>}
         </div>
 
         <div>
@@ -133,8 +134,9 @@ export default function PrepostoModal({ isOpen, onClose, preposto, onSalvo }: Pr
             aria-invalid={!!erros.contato}
             placeholder="Telefone ou e-mail"
             className={inputClass(erros.contato)}
+            aria-describedby={erros.contato ? 'prep-contato-erro' : undefined}
           />
-          {erros.contato && <p className="text-xs text-red-600 mt-1">{erros.contato}</p>}
+          {erros.contato && <p id="prep-contato-erro" className="text-xs text-red-600 mt-1">{erros.contato}</p>}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -150,8 +152,9 @@ export default function PrepostoModal({ isOpen, onClose, preposto, onSalvo }: Pr
               required
               aria-invalid={!!erros.dataInicio}
               className={inputClass(erros.dataInicio)}
+              aria-describedby={erros.dataInicio ? 'prep-inicio-erro' : undefined}
             />
-            {erros.dataInicio && <p className="text-xs text-red-600 mt-1">{erros.dataInicio}</p>}
+            {erros.dataInicio && <p id="prep-inicio-erro" className="text-xs text-red-600 mt-1">{erros.dataInicio}</p>}
           </div>
 
           <div>
@@ -166,8 +169,9 @@ export default function PrepostoModal({ isOpen, onClose, preposto, onSalvo }: Pr
               onChange={(e) => setDataFim(e.target.value)}
               aria-invalid={!!erros.dataFim}
               className={inputClass(erros.dataFim)}
+              aria-describedby={erros.dataFim ? 'prep-fim-erro' : undefined}
             />
-            {erros.dataFim && <p className="text-xs text-red-600 mt-1">{erros.dataFim}</p>}
+            {erros.dataFim && <p id="prep-fim-erro" className="text-xs text-red-600 mt-1">{erros.dataFim}</p>}
           </div>
         </div>
 

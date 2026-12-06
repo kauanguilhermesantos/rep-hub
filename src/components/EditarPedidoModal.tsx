@@ -134,9 +134,11 @@ export default function EditarPedidoModal({ isOpen, onClose, onSave, pedido, mar
                   ? "border-red-400 focus:ring-red-400 focus:border-red-400"
                   : "border-gray-300 focus:ring-blue-500 focus:border-blue-500"
               }`}
+              aria-describedby={fieldErrors.data ? 'editar-pedido-data-erro' : undefined}
+              aria-invalid={!!fieldErrors.data}
             />
             {fieldErrors.data && (
-              <p className="text-xs text-red-600 mt-1">{fieldErrors.data}</p>
+              <p id="editar-pedido-data-erro" className="text-xs text-red-600 mt-1">{fieldErrors.data}</p>
             )}
           </div>
 
@@ -158,9 +160,11 @@ export default function EditarPedidoModal({ isOpen, onClose, onSave, pedido, mar
                   ? "border-red-400 focus:ring-red-400 focus:border-red-400"
                   : "border-gray-300 focus:ring-blue-500 focus:border-blue-500"
               }`}
+              aria-describedby={fieldErrors.cliente ? 'editar-pedido-cliente-erro' : undefined}
+              aria-invalid={!!fieldErrors.cliente}
             />
             {fieldErrors.cliente && (
-              <p className="text-xs text-red-600 mt-1">{fieldErrors.cliente}</p>
+              <p id="editar-pedido-cliente-erro" className="text-xs text-red-600 mt-1">{fieldErrors.cliente}</p>
             )}
           </div>
 
@@ -192,6 +196,8 @@ export default function EditarPedidoModal({ isOpen, onClose, onSave, pedido, mar
                   ? "border-red-400 focus:ring-red-400 focus:border-red-400"
                   : "border-gray-300 focus:ring-blue-500 focus:border-blue-500"
               }`}
+              aria-describedby={fieldErrors['marca.id'] ? 'editar-pedido-marca-erro' : undefined}
+              aria-invalid={!!fieldErrors['marca.id']}
             >
               <option value="">Selecione uma marca</option>
               {marcas.map(marca => (
@@ -199,7 +205,7 @@ export default function EditarPedidoModal({ isOpen, onClose, onSave, pedido, mar
               ))}
             </select>
             {fieldErrors['marca.id'] && (
-              <p className="text-xs text-red-600 mt-1">{fieldErrors['marca.id']}</p>
+              <p id="editar-pedido-marca-erro" className="text-xs text-red-600 mt-1">{fieldErrors['marca.id']}</p>
             )}
           </div>
 
@@ -234,9 +240,11 @@ export default function EditarPedidoModal({ isOpen, onClose, onSave, pedido, mar
                   ? "border-red-400 focus:ring-red-400 focus:border-red-400"
                   : "border-gray-300 focus:ring-blue-500 focus:border-blue-500"
               }`}
+              aria-describedby={fieldErrors.quantPares ? 'editar-pedido-quantidade-erro' : undefined}
+              aria-invalid={!!fieldErrors.quantPares}
             />
             {fieldErrors.quantPares && (
-              <p className="text-xs text-red-600 mt-1">{fieldErrors.quantPares}</p>
+              <p id="editar-pedido-quantidade-erro" className="text-xs text-red-600 mt-1">{fieldErrors.quantPares}</p>
             )}
           </div>
 
@@ -261,9 +269,11 @@ export default function EditarPedidoModal({ isOpen, onClose, onSave, pedido, mar
                     ? "border-red-400 focus:ring-red-400 focus:border-red-400"
                     : "border-gray-300 focus:ring-blue-500 focus:border-blue-500"
                 }`}
+                aria-describedby={fieldErrors.valorTotal ? 'editar-pedido-valor-erro' : undefined}
+                aria-invalid={!!fieldErrors.valorTotal}
               />
               {fieldErrors.valorTotal && (
-                <p className="text-xs text-red-600 mt-1">{fieldErrors.valorTotal}</p>
+                <p id="editar-pedido-valor-erro" className="text-xs text-red-600 mt-1">{fieldErrors.valorTotal}</p>
               )}
             </div>
             <div>
@@ -286,9 +296,11 @@ export default function EditarPedidoModal({ isOpen, onClose, onSave, pedido, mar
                     ? "border-red-400 focus:ring-red-400 focus:border-red-400"
                     : "border-gray-300 focus:ring-blue-500 focus:border-blue-500"
                 }`}
+                aria-describedby={fieldErrors.comissaoPercentual ? 'editar-pedido-comissao-erro' : undefined}
+                aria-invalid={!!fieldErrors.comissaoPercentual}
               />
               {fieldErrors.comissaoPercentual && (
-                <p className="text-xs text-red-600 mt-1">{fieldErrors.comissaoPercentual}</p>
+                <p id="editar-pedido-comissao-erro" className="text-xs text-red-600 mt-1">{fieldErrors.comissaoPercentual}</p>
               )}
             </div>
           </div>
@@ -316,9 +328,11 @@ export default function EditarPedidoModal({ isOpen, onClose, onSave, pedido, mar
                   ? "border-red-400 focus:ring-red-400 focus:border-red-400"
                   : "border-gray-300 focus:ring-blue-500 focus:border-blue-500"
               }`}
+              aria-describedby={fieldErrors.condicaoPagamento ? 'editar-pedido-condicao-erro' : undefined}
+              aria-invalid={!!fieldErrors.condicaoPagamento}
             />
             {fieldErrors.condicaoPagamento && (
-              <p className="text-xs text-red-600 mt-1">{fieldErrors.condicaoPagamento}</p>
+              <p id="editar-pedido-condicao-erro" className="text-xs text-red-600 mt-1">{fieldErrors.condicaoPagamento}</p>
             )}
           </div>
 

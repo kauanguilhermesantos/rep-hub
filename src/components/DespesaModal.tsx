@@ -186,6 +186,7 @@ export default function DespesaModal({ isOpen, onClose, despesa, onSave }: Despe
             disabled={carregandoCategorias && categorias.length === 0}
             aria-invalid={!!erros.categoria}
             className={inputClass(erros.categoria)}
+            aria-describedby={[(erros.categoria) && 'desp-categoria-erro', (erroCategorias) && 'desp-categoria-erro2'].filter(Boolean).join(' ') || undefined}
           >
             <option value="">{carregandoCategorias && categorias.length === 0 ? 'Carregando categorias…' : 'Selecione a categoria'}</option>
             {/* Despesa antiga cuja categoria não existe mais: mantém a seleção atual visível */}
@@ -208,9 +209,9 @@ export default function DespesaModal({ isOpen, onClose, despesa, onSave }: Despe
             )}
             <option value={NOVA_CATEGORIA}>+ Nova categoria…</option>
           </select>
-          {erros.categoria && <p className="text-xs text-red-600 mt-1">{erros.categoria}</p>}
+          {erros.categoria && <p id="desp-categoria-erro" className="text-xs text-red-600 mt-1">{erros.categoria}</p>}
           {erroCategorias && (
-            <p className="text-xs text-red-600 mt-1">
+            <p id="desp-categoria-erro2" className="text-xs text-red-600 mt-1">
               {erroCategorias}{' '}
               <button type="button" className="underline" onClick={carregarCategorias}>Tentar novamente</button>
             </p>
@@ -267,8 +268,9 @@ export default function DespesaModal({ isOpen, onClose, despesa, onSave }: Despe
             aria-invalid={!!erros.descricao}
             placeholder="Ex.: Almoço com cliente"
             className={inputClass(erros.descricao)}
+            aria-describedby={erros.descricao ? 'desp-descricao-erro' : undefined}
           />
-          {erros.descricao && <p className="text-xs text-red-600 mt-1">{erros.descricao}</p>}
+          {erros.descricao && <p id="desp-descricao-erro" className="text-xs text-red-600 mt-1">{erros.descricao}</p>}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -286,8 +288,9 @@ export default function DespesaModal({ isOpen, onClose, despesa, onSave }: Despe
               aria-invalid={!!erros.valor}
               placeholder="0,00"
               className={inputClass(erros.valor)}
+              aria-describedby={erros.valor ? 'desp-valor-erro' : undefined}
             />
-            {erros.valor && <p className="text-xs text-red-600 mt-1">{erros.valor}</p>}
+            {erros.valor && <p id="desp-valor-erro" className="text-xs text-red-600 mt-1">{erros.valor}</p>}
           </div>
 
           <div>
@@ -303,8 +306,9 @@ export default function DespesaModal({ isOpen, onClose, despesa, onSave }: Despe
               required
               aria-invalid={!!erros.data}
               className={inputClass(erros.data)}
+              aria-describedby={erros.data ? 'desp-data-erro' : undefined}
             />
-            {erros.data && <p className="text-xs text-red-600 mt-1">{erros.data}</p>}
+            {erros.data && <p id="desp-data-erro" className="text-xs text-red-600 mt-1">{erros.data}</p>}
           </div>
         </div>
 
@@ -319,13 +323,14 @@ export default function DespesaModal({ isOpen, onClose, despesa, onSave }: Despe
             required
             aria-invalid={!!erros.formaPagamento}
             className={inputClass(erros.formaPagamento)}
+            aria-describedby={erros.formaPagamento ? 'desp-forma-pagamento-erro' : undefined}
           >
             <option value="">Selecione a forma de pagamento</option>
             {Object.entries(FORMAS_PAGAMENTO).map(([valor, rotulo]) => (
               <option key={valor} value={valor}>{rotulo}</option>
             ))}
           </select>
-          {erros.formaPagamento && <p className="text-xs text-red-600 mt-1">{erros.formaPagamento}</p>}
+          {erros.formaPagamento && <p id="desp-forma-pagamento-erro" className="text-xs text-red-600 mt-1">{erros.formaPagamento}</p>}
         </div>
 
         <div>
@@ -339,8 +344,9 @@ export default function DespesaModal({ isOpen, onClose, despesa, onSave }: Despe
             onChange={(e) => setObservacoes(e.target.value)}
             aria-invalid={!!erros.observacoes}
             className={inputClass(erros.observacoes)}
+            aria-describedby={erros.observacoes ? 'desp-obs-erro' : undefined}
           />
-          {erros.observacoes && <p className="text-xs text-red-600 mt-1">{erros.observacoes}</p>}
+          {erros.observacoes && <p id="desp-obs-erro" className="text-xs text-red-600 mt-1">{erros.observacoes}</p>}
         </div>
 
         <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 pt-2">

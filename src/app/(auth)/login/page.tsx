@@ -76,9 +76,11 @@ export default function TelaLogin() {
                   ? "border-red-400 focus:ring-red-400 focus:border-red-400"
                   : "border-gray-300 focus:ring-blue-500 focus:border-blue-500"
               }`}
+              aria-describedby={fieldErrors.email ? 'login-email-erro' : undefined}
+              aria-invalid={!!fieldErrors.email}
             />
             {fieldErrors.email && (
-              <p className="text-xs text-red-600 mt-1">{fieldErrors.email}</p>
+              <p id="login-email-erro" className="text-xs text-red-600 mt-1">{fieldErrors.email}</p>
             )}
           </div>
 
@@ -99,9 +101,10 @@ export default function TelaLogin() {
               required
               temErro={!!fieldErrors.senha}
               autoComplete="current-password"
+              aria-describedby={fieldErrors.senha ? 'login-senha-erro' : undefined}
             />
             {fieldErrors.senha && (
-              <p className="text-xs text-red-600 mt-1">{fieldErrors.senha}</p>
+              <p id="login-senha-erro" className="text-xs text-red-600 mt-1">{fieldErrors.senha}</p>
             )}
           </div>
 

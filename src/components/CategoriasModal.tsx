@@ -152,6 +152,7 @@ export default function CategoriasModal({ isOpen, onClose }: CategoriasModalProp
               aria-invalid={!!erroNovo}
               placeholder="Ex.: Pedágio"
               className={inputClass(erroNovo)}
+              aria-describedby={erroNovo ? 'nova-categoria-erro' : undefined}
             />
             <button
               type="button"
@@ -163,7 +164,7 @@ export default function CategoriasModal({ isOpen, onClose }: CategoriasModalProp
               Adicionar
             </button>
           </div>
-          {erroNovo && <p role="alert" className="text-xs text-red-600 mt-1">{erroNovo}</p>}
+          {erroNovo && <p id="nova-categoria-erro" role="alert" className="text-xs text-red-600 mt-1">{erroNovo}</p>}
         </div>
 
         {carregando && categorias.length === 0 ? (

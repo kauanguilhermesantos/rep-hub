@@ -98,8 +98,9 @@ export default function AlterarSenhaModal({
             temErro={!!erros.senhaAtual}
             autoComplete="current-password"
             className="px-4 py-2.5"
+            aria-describedby={erros.senhaAtual ? 'senha-atual-erro' : undefined}
           />
-          {erros.senhaAtual && <p className="text-xs text-red-600 mt-1">{erros.senhaAtual}</p>}
+          {erros.senhaAtual && <p id="senha-atual-erro" className="text-xs text-red-600 mt-1">{erros.senhaAtual}</p>}
         </div>
 
         {/* Nova senha */}
@@ -116,9 +117,10 @@ export default function AlterarSenhaModal({
               temErro={!!erros.novaSenha}
               autoComplete="new-password"
               className="px-4 py-2.5"
+              aria-describedby={erros.novaSenha ? 'nova-senha-erro' : undefined}
             />
           </div>
-          {erros.novaSenha && <p className="text-xs text-red-600 mt-1">{erros.novaSenha}</p>}
+          {erros.novaSenha && <p id="nova-senha-erro" className="text-xs text-red-600 mt-1">{erros.novaSenha}</p>}
 
           {/* Checklist de requisitos */}
           {mostrarRequisitos && (
@@ -157,14 +159,15 @@ export default function AlterarSenhaModal({
               !!erros.confirmar || (confirmarNovaSenha.length > 0 && !senhasCoincidem)
             }
             className="px-4 py-2.5"
+            aria-describedby={[(confirmarNovaSenha.length > 0 && !senhasCoincidem) && 'confirmar-nova-senha-erro', (erros.confirmar) && 'confirmar-nova-senha-erro2'].filter(Boolean).join(' ') || undefined}
           />
 
           {confirmarNovaSenha.length > 0 && !senhasCoincidem && (
-            <p className="text-xs text-red-600 mt-1">
+            <p id="confirmar-nova-senha-erro" className="text-xs text-red-600 mt-1">
               As senhas não coincidem
             </p>
           )}
-          {erros.confirmar && <p className="text-xs text-red-600 mt-1">{erros.confirmar}</p>}
+          {erros.confirmar && <p id="confirmar-nova-senha-erro2" className="text-xs text-red-600 mt-1">{erros.confirmar}</p>}
         </div>
 
         {/* Mensagem de erro */}
