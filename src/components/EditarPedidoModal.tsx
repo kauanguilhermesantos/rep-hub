@@ -8,6 +8,7 @@ import { Marca } from '@/components/MarcaCard'
 import { Pedido } from '@/app/(app)/pedidos/page'
 import { PedidoFormPayload } from '@/services/pedidoService'
 import { ApiError } from '@/lib/ApiError'
+import { validarPedido } from '@/lib/validacaoPedido'
 import { hojeIso } from '@/lib/formatoHora'
 
 interface EditarPedidoModalProps {
@@ -64,13 +65,12 @@ export default function EditarPedidoModal({ isOpen, onClose, onSave, pedido, mar
     setErro('')
     setFieldErrors({})
 
-    if (!marcaId) {
-      setFieldErrors({ 'marca.id': 'Selecione uma marca' })
-      return
-    }
-
-    if (prepostoId && !percentualPreposto.trim()) {
-      setFieldErrors({ comissaoPrepostoPercentual: 'Informe a comissão do preposto' })
+    const erros = validarPedido(
+      { data, cliente, estado, cidade, marcaId, quantidade, valorTotal, comissaoPercentual, prepostoId, percentualPreposto },
+      { exigirLocal: false }
+    )
+    if (Object.keys(erros).length > 0) {
+      setFieldErrors(erros)
       return
     }
 
@@ -114,7 +114,7 @@ export default function EditarPedidoModal({ isOpen, onClose, onSave, pedido, mar
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4">
+        <form onSubmit={handleSubmit} noValidate className="p-4 sm:p-6 space-y-4">
           <div>
             <label htmlFor="editar-pedido-data" className="block text-sm font-medium text-gray-700 mb-2">
               <div className="flex items-center gap-1">
