@@ -103,11 +103,11 @@ export default function NovoPedidoModal({ isOpen, onClose, onSave, marcas }: Nov
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-xl max-w-md w-full animate-fade-in max-h-[90vh] overflow-y-auto">
+      <div role="dialog" aria-modal="true" aria-labelledby="novo-pedido-titulo" className="bg-white rounded-xl max-w-md w-full animate-fade-in max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between p-4 sm:p-6 border-b border-gray-100">
           <div className="flex items-center gap-2">
             <Package className="text-blue-600" size={24} />
-            <h3 className="text-lg font-semibold text-gray-800">Novo Pedido</h3>
+            <h3 id="novo-pedido-titulo" className="text-lg font-semibold text-gray-800">Novo Pedido</h3>
           </div>
           <button onClick={fechar} className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
             <X size={20} className="text-gray-500" />

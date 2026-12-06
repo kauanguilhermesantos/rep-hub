@@ -36,7 +36,7 @@ export default function VisualizarPedidoModal({ isOpen, onClose, pedido }: Visua
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 animate-fade-in">
-      <div className="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto animate-slide-up">
+      <div role="dialog" aria-modal="true" aria-labelledby="visualizar-pedido-titulo" className="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto animate-slide-up">
         {/* Cabeçalho */}
         <div className="flex items-center justify-between gap-2 p-4 sm:p-6 border-b border-gray-100 sticky top-0 bg-white z-10">
           <div className="flex items-center gap-3 min-w-0">
@@ -44,7 +44,7 @@ export default function VisualizarPedidoModal({ isOpen, onClose, pedido }: Visua
               {pedido.marcaNome.charAt(0).toUpperCase()}
             </div>
             <div className="min-w-0">
-              <h3 className="text-lg font-semibold text-gray-800">Detalhes do Pedido</h3>
+              <h3 id="visualizar-pedido-titulo" className="text-lg font-semibold text-gray-800">Detalhes do Pedido</h3>
               <p className="text-sm text-gray-500 truncate">ID: {pedido.id}</p>
             </div>
           </div>

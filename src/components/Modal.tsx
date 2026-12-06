@@ -1,7 +1,7 @@
 "use client"
 
 import { X } from "lucide-react"
-import { ReactNode } from "react"
+import { ReactNode, useId } from "react"
 
 interface ModalProps {
   isOpen: boolean
@@ -13,6 +13,7 @@ interface ModalProps {
 }
 
 export default function Modal({ isOpen, onClose, title, children, larguraMaxima = "max-w-md" }: ModalProps) {
+  const tituloId = useId()
   if (!isOpen) return null
 
   return (
@@ -21,11 +22,14 @@ export default function Modal({ isOpen, onClose, title, children, larguraMaxima 
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={tituloId}
         className={`bg-white rounded-2xl shadow-xl w-full ${larguraMaxima} p-4 sm:p-6 max-h-[90vh] overflow-y-auto`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-6">
-          <h3 className="text-lg font-semibold text-gray-800 min-w-0 wrap-break-word      ">{title}</h3>
+          <h3 id={tituloId} className="text-lg font-semibold text-gray-800 min-w-0 wrap-break-word">{title}</h3>
           <button
             onClick={onClose}
             className="text-gray-400 hover:text-gray-600 transition-colors"
