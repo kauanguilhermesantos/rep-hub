@@ -109,8 +109,8 @@ export default function EditarPedidoModal({ isOpen, onClose, onSave, pedido, mar
             <Package className="text-blue-600" size={24} />
             <h3 id="editar-pedido-titulo" className="text-lg font-semibold text-gray-800">Editar Pedido</h3>
           </div>
-          <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
-            <X size={20} className="text-gray-500" />
+          <button onClick={onClose} aria-label="Fechar" className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+            <X size={20} className="text-gray-500" aria-hidden="true" />
           </button>
         </div>
 

@@ -32,9 +32,10 @@ export default function Modal({ isOpen, onClose, title, children, larguraMaxima 
           <h3 id={tituloId} className="text-lg font-semibold text-gray-800 min-w-0 wrap-break-word">{title}</h3>
           <button
             onClick={onClose}
+            aria-label="Fechar"
             className="text-gray-400 hover:text-gray-600 transition-colors"
           >
-            <X size={20} />
+            <X size={20} aria-hidden="true" />
           </button>
         </div>
         {children}

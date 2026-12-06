@@ -109,8 +109,8 @@ export default function NovoPedidoModal({ isOpen, onClose, onSave, marcas }: Nov
             <Package className="text-blue-600" size={24} />
             <h3 id="novo-pedido-titulo" className="text-lg font-semibold text-gray-800">Novo Pedido</h3>
           </div>
-          <button onClick={fechar} className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
-            <X size={20} className="text-gray-500" />
+          <button onClick={fechar} aria-label="Fechar" className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
+            <X size={20} className="text-gray-500" aria-hidden="true" />
           </button>
         </div>
 

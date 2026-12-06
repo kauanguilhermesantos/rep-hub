@@ -59,9 +59,10 @@ export const EditModal = ({
           <h3 id="editar-marca-titulo" className="text-lg font-semibold text-gray-800">Editar Marca</h3>
           <button
             onClick={onClose}
+            aria-label="Fechar"
             className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
           >
-            <X size={20} className="text-gray-500" />
+            <X size={20} className="text-gray-500" aria-hidden="true" />
           </button>
         </div>
 
@@ -132,9 +133,10 @@ export const DeleteModal = ({
                     <h3 id="excluir-marca-titulo" className="text-lg font-semibold text-gray-800">Excluir Marca</h3>
                     <button
                         onClick={onClose}
+                        aria-label="Fechar"
                         className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
                     >
-                        <X size={20} className="text-gray-500" />
+                        <X size={20} className="text-gray-500" aria-hidden="true" />
                     </button>
                 </div>
                 <div className="p-4 sm:p-6">

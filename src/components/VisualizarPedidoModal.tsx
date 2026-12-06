@@ -50,10 +50,11 @@ export default function VisualizarPedidoModal({ isOpen, onClose, pedido }: Visua
           </div>
           <button
             onClick={onClose}
+            aria-label="Fechar"
             className="p-2 shrink-0 hover:bg-gray-100 rounded-lg transition-colors"
             title="Fechar"
           >
-            <X size={20} className="text-gray-500" />
+            <X size={20} className="text-gray-500" aria-hidden="true" />
           </button>
         </div>
         
