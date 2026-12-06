@@ -97,13 +97,17 @@ public class UsuarioController {
     }
 
     @PostMapping
-    public ResponseEntity<Usuario> createUsuario(@Valid @RequestBody CriarUsuarioRequest request) {
+    public ResponseEntity<?> createUsuario(@Valid @RequestBody CriarUsuarioRequest request) {
         Usuario usuario = new Usuario();
         usuario.setNomeCompleto(request.getNomeCompleto());
         usuario.setEmail(request.getEmail());
         usuario.setSenha(request.getSenha());
         usuario.setTelefone(request.getTelefone());
 
-        return ResponseEntity.ok(usuarioService.createUsuario(usuario));
+        try {
+            return ResponseEntity.ok(usuarioService.createUsuario(usuario));
+        } catch (DuplicateKeyException e) {
+            return ResponseEntity.status(409).body("Já existe uma conta com esse e-mail");
+        }
     }
 }
