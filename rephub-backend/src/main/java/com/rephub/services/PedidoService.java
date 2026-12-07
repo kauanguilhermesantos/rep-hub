@@ -1,13 +1,19 @@
 package com.rephub.services;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -22,6 +28,7 @@ import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Service;
 
 import com.rephub.dto.PaginaPedidosResponse;
+import com.rephub.dto.RelatorioPrepostosResponse;
 import com.rephub.dto.ResumoPedidosResponse;
 import com.rephub.dto.ResumoPrepostoResponse;
 import com.rephub.exceptions.CampoInvalidoException;
@@ -50,6 +57,8 @@ public class PedidoService {
     private MongoTemplate mongoTemplate;
 
     public static final int TAMANHO_MAXIMO_PAGINA = 10;
+    // Até este tamanho de período o gráfico do relatório de prepostos é por dia; acima, por mês
+    static final int DIAS_MAXIMOS_SERIE_DIARIA = 62;
 
     /**
      * Uma página dos pedidos do usuário, do mais recente para o mais antigo. Dono, período e
@@ -78,16 +87,132 @@ public class PedidoService {
 
     /** Totais de todos os pedidos do preposto, com a comissão dele e o 1/12 dessa comissão. */
     public ResumoPrepostoResponse resumirPreposto(String usuarioId, String prepostoId) {
-        Query query = new Query(criteriosDoPreposto(usuarioId, prepostoId));
-        query.fields().include("quantPares", "valorTotal", "valorComissao", "comissaoPrepostoPercentual");
+        return totalizar(buscarParaTotais(criteriosDoPreposto(usuarioId, prepostoId)));
+    }
 
+    /**
+     * Relatório de prepostos: totais por preposto e total geral dos pedidos do filtro.
+     * prepostoId vazio = todos os prepostos (só pedidos com preposto). Ver criteriosDoRelatorio.
+     */
+    public RelatorioPrepostosResponse relatorioPrepostos(String usuarioId, String prepostoId, LocalDate inicio,
+                                                         LocalDate fim) {
+        List<Pedido> pedidos = buscarParaTotais(criteriosDoRelatorio(usuarioId, prepostoId, inicio, fim));
+        Map<String, List<Pedido>> porPreposto = pedidos.stream().collect(Collectors.groupingBy(Pedido::getPrepostoId));
+
+        Map<String, Preposto> prepostos = new HashMap<>();
+        prepostoRepository.findAllById(porPreposto.keySet()).forEach(p -> prepostos.put(p.getId(), p));
+
+        List<RelatorioPrepostosResponse.Linha> linhas = porPreposto.entrySet().stream()
+                .map(e -> {
+                    Preposto p = prepostos.get(e.getKey());
+                    return new RelatorioPrepostosResponse.Linha(e.getKey(),
+                            p != null ? p.getNome() : "Preposto removido", p != null && p.isAtivo(),
+                            totalizar(e.getValue()));
+                })
+                .sorted(Comparator.comparing(RelatorioPrepostosResponse.Linha::nome, String.CASE_INSENSITIVE_ORDER))
+                .toList();
+
+        RelatorioPrepostosResponse.Granularidade granularidade = granularidade(inicio, fim);
+        return new RelatorioPrepostosResponse(linhas, totalizar(pedidos), granularidade,
+                serie(pedidos, granularidade, inicio, fim));
+    }
+
+    // Sem período = por ano; até ~2 meses = por dia; mais que isso = por mês
+    private RelatorioPrepostosResponse.Granularidade granularidade(LocalDate inicio, LocalDate fim) {
+        if (inicio == null) {
+            return RelatorioPrepostosResponse.Granularidade.ANO;
+        }
+        return ChronoUnit.DAYS.between(inicio, fim) < DIAS_MAXIMOS_SERIE_DIARIA
+                ? RelatorioPrepostosResponse.Granularidade.DIA
+                : RelatorioPrepostosResponse.Granularidade.MES;
+    }
+
+    // Um ponto por dia/mês/ano do período, somado com totalizar (a soma dos pontos bate com o total geral).
+    // periodo em ISO: 2026-11-03, 2026-11 ou 2026; períodos sem pedidos vêm zerados.
+    private List<RelatorioPrepostosResponse.Ponto> serie(List<Pedido> pedidos,
+                                                         RelatorioPrepostosResponse.Granularidade granularidade,
+                                                         LocalDate inicio, LocalDate fim) {
+        TreeMap<String, List<Pedido>> porPeriodo = pedidos.stream()
+                .filter(p -> p.getDataCadastro() != null)
+                .collect(Collectors.groupingBy(p -> chavePeriodo(p.getDataCadastro().toLocalDate(), granularidade),
+                        TreeMap::new, Collectors.toList()));
+
+        List<String> periodos = new ArrayList<>();
+        switch (granularidade) {
+            case DIA -> inicio.datesUntil(fim.plusDays(1)).forEach(d -> periodos.add(d.toString()));
+            case MES -> {
+                for (YearMonth m = YearMonth.from(inicio); !m.isAfter(YearMonth.from(fim)); m = m.plusMonths(1)) {
+                    periodos.add(m.toString());
+                }
+            }
+            case ANO -> {
+                if (!porPeriodo.isEmpty()) {
+                    int primeiro = Integer.parseInt(porPeriodo.firstKey());
+                    int ultimo = Integer.parseInt(porPeriodo.lastKey());
+                    for (int a = primeiro; a <= ultimo; a++) {
+                        periodos.add(String.valueOf(a));
+                    }
+                }
+            }
+        }
+
+        return periodos.stream().map(periodo -> {
+            ResumoPrepostoResponse t = totalizar(porPeriodo.getOrDefault(periodo, List.of()));
+            return new RelatorioPrepostosResponse.Ponto(periodo, t.getValorTotalVendas(), t.getValorTotalComissaoPreposto());
+        }).toList();
+    }
+
+    private String chavePeriodo(LocalDate data, RelatorioPrepostosResponse.Granularidade granularidade) {
+        return switch (granularidade) {
+            case DIA -> data.toString();
+            case MES -> YearMonth.from(data).toString();
+            case ANO -> String.valueOf(data.getYear());
+        };
+    }
+
+    /** Pedidos do relatório de prepostos, paginados, no mesmo filtro dos totais. */
+    public PaginaPedidosResponse listarDoRelatorioPrepostos(String usuarioId, String prepostoId, LocalDate inicio,
+                                                            LocalDate fim, int page, int size) {
+        Criteria filtro = criteriosDoRelatorio(usuarioId, prepostoId, inicio, fim);
+        return paginar(filtro, filtro, page, size);
+    }
+
+    /**
+     * Filtros do relatório de prepostos, combinados (E):
+     * - prepostoId: um preposto do usuário (404 se não for dele); vazio = qualquer pedido com preposto;
+     * - inicio/fim (datas, inclusive): os dois juntos, fim >= inicio (senão 400); sem nenhum = todo o período.
+     */
+    private Criteria criteriosDoRelatorio(String usuarioId, String prepostoId, LocalDate inicio, LocalDate fim) {
+        if ((inicio == null) != (fim == null)) {
+            throw new CampoInvalidoException(inicio == null ? "inicio" : "fim", "Informe o início e o fim do período");
+        }
+        if (inicio != null && fim.isBefore(inicio)) {
+            throw new CampoInvalidoException("fim", "O fim do período deve ser igual ou depois do início");
+        }
+        Criteria criterios = prepostoId == null || prepostoId.isBlank()
+                ? Criteria.where("usuario.id").is(usuarioId).and("prepostoId").ne(null)
+                : criteriosDoPreposto(usuarioId, prepostoId);
+        if (inicio != null) {
+            criterios = criterios.and("dataCadastro").gte(inicio.atStartOfDay()).lt(fim.plusDays(1).atStartOfDay());
+        }
+        return criterios;
+    }
+
+    // Só os campos que entram nos totais
+    private List<Pedido> buscarParaTotais(Criteria criterios) {
+        Query query = new Query(criterios);
+        query.fields().include("quantPares", "valorTotal", "valorComissao", "prepostoId", "comissaoPrepostoPercentual",
+                "dataCadastro");
+        return mongoTemplate.find(query, Pedido.class);
+    }
+
+    // Em memória (não $group): a comissão do preposto é arredondada por pedido, igual ao exibido em cada um
+    private ResumoPrepostoResponse totalizar(List<Pedido> pedidos) {
         long pares = 0;
         double vendas = 0;
         double comissao = 0;
         BigDecimal comissaoPreposto = BigDecimal.ZERO.setScale(2);
-        List<Pedido> doPreposto = mongoTemplate.find(query, Pedido.class);
-        // Em memória (não $group): a comissão do preposto é arredondada por pedido, igual ao exibido em cada um
-        for (Pedido p : doPreposto) {
+        for (Pedido p : pedidos) {
             pares += p.getQuantPares() != null ? p.getQuantPares() : 0;
             vendas += p.getValorTotal() != null ? p.getValorTotal() : 0;
             comissao += p.getValorComissao() != null ? p.getValorComissao() : 0;
@@ -95,7 +220,7 @@ public class PedidoService {
         }
 
         return ResumoPrepostoResponse.builder()
-                .totalPedidos(doPreposto.size())
+                .totalPedidos(pedidos.size())
                 .totalPares(pares)
                 .valorTotalVendas(Dinheiro.deDouble(vendas))
                 .valorTotalComissao(Dinheiro.deDouble(comissao))

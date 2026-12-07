@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -15,8 +16,11 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.rephub.dto.RelatorioDespesasResponse;
 import com.rephub.dto.RelatorioDespesasResponse.Agrupamento;
+import com.rephub.dto.PaginaPedidosResponse;
 import com.rephub.dto.RelatorioGeralResponse;
+import com.rephub.dto.RelatorioPrepostosResponse;
 import com.rephub.models.Usuario;
+import com.rephub.services.PedidoService;
 import com.rephub.services.RelatorioService;
 import com.rephub.services.UsuarioService;
 
@@ -28,6 +32,7 @@ import lombok.AllArgsConstructor;
 public class RelatorioController {
     private final RelatorioService relatorioService;
     private final UsuarioService usuarioService;
+    private final PedidoService pedidoService;
 
     // inicio/fim no formato yyyy-MM-dd (ex: 2026-01-31). Se omitidos, retorna tudo.
     @GetMapping
@@ -56,5 +61,39 @@ public class RelatorioController {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Usuário não autenticado");
         }
         return ResponseEntity.ok(relatorioService.despesasAgrupadas(usuario.getId(), viagemId, agruparPor));
+    }
+
+    // Totais por preposto, total geral e série do gráfico. Filtros opcionais e combinados: prepostoId
+    // (vazio = todos) e inicio/fim (yyyy-MM-dd, os dois juntos). Preposto de outro usuário dá 404.
+    @GetMapping("/prepostos")
+    public ResponseEntity<RelatorioPrepostosResponse> prepostos(
+            Authentication authentication,
+            @RequestParam(required = false) String prepostoId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate inicio,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fim
+    ) {
+        return ResponseEntity.ok(pedidoService.relatorioPrepostos(usuarioId(authentication), prepostoId, inicio, fim));
+    }
+
+    // Pedidos do relatório de prepostos, paginados (mais recente primeiro), com os mesmos filtros
+    @GetMapping("/prepostos/pedidos")
+    public ResponseEntity<PaginaPedidosResponse> pedidosDosPrepostos(
+            Authentication authentication,
+            @RequestParam(required = false) String prepostoId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate inicio,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fim,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size
+    ) {
+        return ResponseEntity.ok(pedidoService.listarDoRelatorioPrepostos(
+                usuarioId(authentication), prepostoId, inicio, fim, page, size));
+    }
+
+    private String usuarioId(Authentication authentication) {
+        Usuario usuario = authentication == null ? null : usuarioService.findByEmail(authentication.getName());
+        if (usuario == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Usuário não autenticado");
+        }
+        return usuario.getId();
     }
 }
