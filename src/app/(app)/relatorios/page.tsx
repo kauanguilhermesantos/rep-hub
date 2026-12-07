@@ -16,10 +16,18 @@ import BotaoOcultarValores from '@/components/BotaoOcultarValores'
 import { useOcultarValores } from '@/lib/useOcultarValores'
 import FiltroPeriodo, { PeriodoSelecionado } from '@/components/Filtroperiodo'
 import { buscarRelatorio } from '@/services/relatorioService'
+import RelatorioPrepostos from '@/components/RelatorioPrepostos'
+
+const ABAS = [
+  { id: 'marcas', rotulo: 'Vendas por marca' },
+  { id: 'prepostos', rotulo: 'Prepostos' },
+] as const
+type Aba = (typeof ABAS)[number]['id']
 
 export default function RelatoriosPage() {
   const [marcaSelecionada, setMarcaSelecionada] = useState('todas')
   const { oculto, alternar } = useOcultarValores()
+  const [aba, setAba] = useState<Aba>('marcas')
 
   const [dados, setDados] = useState<RelatorioGeral | null>(null)
   const [carregando, setCarregando] = useState(true)
@@ -89,6 +97,39 @@ export default function RelatoriosPage() {
         <BotaoOcultarValores oculto={oculto} onClick={alternar} />
       </div>
 
+      <div role="tablist" aria-label="Tipo de relatório" className="flex gap-1 border-b border-gray-200">
+        {ABAS.map((a, i) => (
+          <button
+            key={a.id}
+            type="button"
+            role="tab"
+            id={`aba-${a.id}`}
+            aria-controls={`painel-${a.id}`}
+            aria-selected={aba === a.id}
+            tabIndex={aba === a.id ? 0 : -1}
+            onClick={() => setAba(a.id)}
+            onKeyDown={(e) => {
+              // Setas trocam de aba (padrão WAI-ARIA de tabs)
+              if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
+              const proxima = ABAS[(i + (e.key === 'ArrowRight' ? 1 : ABAS.length - 1)) % ABAS.length]
+              setAba(proxima.id)
+              document.getElementById(`aba-${proxima.id}`)?.focus()
+            }}
+            className={`px-4 py-2 -mb-px border-b-2 text-sm font-medium transition-colors ${
+              aba === a.id ? 'border-blue-600 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700'
+            }`}
+          >
+            {a.rotulo}
+          </button>
+        ))}
+      </div>
+
+      {/* As duas abas ficam montadas (só escondidas) para não perder filtros e dados ao alternar */}
+      <div role="tabpanel" id="painel-prepostos" aria-labelledby="aba-prepostos" hidden={aba !== 'prepostos'}>
+        <RelatorioPrepostos oculto={oculto} />
+      </div>
+
+      <div role="tabpanel" id="painel-marcas" aria-labelledby="aba-marcas" hidden={aba !== 'marcas'} className="space-y-8">
       {/* Filtro de período */}
       <FiltroPeriodo onChange={handlePeriodoChange} />
 
@@ -168,6 +209,7 @@ export default function RelatoriosPage() {
           />
         </>
       )}
+      </div>
     </div>
   )
 }
