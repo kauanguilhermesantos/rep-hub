@@ -1,3 +1,5 @@
+import type { ResumoPreposto } from "@/services/prepostoService"
+
 export interface MarcaRelatorio {
   id: string
   nome: string
@@ -35,4 +37,28 @@ export interface RelatorioDespesas {
   totalDespesas: number
   quantidadeDespesas: number
   grupos: GrupoDespesas[] // maior valor primeiro
+}
+
+// GET /api/relatorios/prepostos
+export interface LinhaRelatorioPreposto {
+  prepostoId: string
+  nome: string
+  ativo: boolean
+  totais: ResumoPreposto
+}
+
+// Segue o tamanho do período: até ~2 meses = por dia; maior = por mês; sem período = por ano
+export type GranularidadeSerie = 'DIA' | 'MES' | 'ANO'
+
+export interface PontoSerie {
+  periodo: string // ISO: 2026-11-03 (DIA), 2026-11 (MES) ou 2026 (ANO); sem pedidos vem zerado
+  valorTotalVendas: number
+  valorTotalComissaoPreposto: number
+}
+
+export interface RelatorioPrepostos {
+  prepostos: LinhaRelatorioPreposto[] // só quem tem pedidos no filtro, por nome
+  total: ResumoPreposto
+  granularidade: GranularidadeSerie
+  serie: PontoSerie[]
 }

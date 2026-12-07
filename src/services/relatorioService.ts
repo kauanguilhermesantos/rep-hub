@@ -1,6 +1,7 @@
 import { authFetch } from "@/lib/Auth"
 import { lancarErroApi } from "@/lib/ApiError"
-import { AgrupamentoDespesas, RelatorioDespesas, RelatorioGeral } from "@/types/relatorio"
+import { AgrupamentoDespesas, RelatorioDespesas, RelatorioGeral, RelatorioPrepostos } from "@/types/relatorio"
+import { FiltroRelatorioPrepostos, paramsRelatorioPrepostos } from "@/services/pedidoService"
 
 // Os tipos do backend batem exatamente com RelatorioGeral/MarcaRelatorio,
 // então não é necessário nenhum mapeamento aqui.
@@ -24,6 +25,15 @@ export async function buscarDespesasAgrupadas(viagemId: string, agruparPor: Agru
   const response = await authFetch(`/api/relatorios/despesas?${params.toString()}`)
   if (!response.ok) {
     await lancarErroApi(response, "Não foi possível carregar o relatório de despesas")
+  }
+  return response.json()
+}
+
+// Totais por preposto e total geral do filtro (comissão do preposto arredondada por pedido, no servidor)
+export async function buscarRelatorioPrepostos(filtro: FiltroRelatorioPrepostos): Promise<RelatorioPrepostos> {
+  const response = await authFetch(`/api/relatorios/prepostos?${paramsRelatorioPrepostos(filtro).toString()}`)
+  if (!response.ok) {
+    await lancarErroApi(response, "Não foi possível carregar o relatório de prepostos")
   }
   return response.json()
 }

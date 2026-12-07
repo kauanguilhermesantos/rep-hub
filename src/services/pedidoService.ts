@@ -167,6 +167,43 @@ export async function listarPedidosDoPreposto(prepostoId: string, pagina: number
   }
 }
 
+// Filtros do relatório de prepostos (combinados); inicio/fim em yyyy-MM-dd, inclusive, sempre juntos
+export interface FiltroRelatorioPrepostos {
+  prepostoId?: string // vazio = todos os prepostos
+  inicio?: string
+  fim?: string
+}
+
+export function paramsRelatorioPrepostos(f: FiltroRelatorioPrepostos): URLSearchParams {
+  const params = new URLSearchParams()
+  if (f.prepostoId) params.set('prepostoId', f.prepostoId)
+  if (f.inicio && f.fim) {
+    params.set('inicio', f.inicio)
+    params.set('fim', f.fim)
+  }
+  return params
+}
+
+// Pedidos com preposto do filtro do relatório, paginados no backend (mais recente primeiro)
+export async function listarPedidosDoRelatorioPrepostos(filtro: FiltroRelatorioPrepostos, pagina: number, tamanho = 10): Promise<PaginaPedidos> {
+  const params = paramsRelatorioPrepostos(filtro)
+  params.set('page', String(Math.max(pagina - 1, 0)))
+  params.set('size', String(tamanho))
+  const response = await authFetch(`/api/relatorios/prepostos/pedidos?${params.toString()}`)
+  if (!response.ok) {
+    await lancarErroApi(response, "Não foi possível carregar os pedidos do relatório")
+  }
+  const data: PaginaPedidosApi = await response.json()
+  return {
+    pedidos: data.content.map(mapPedido),
+    pagina: data.page + 1,
+    tamanho: data.size,
+    totalItens: data.totalElements,
+    totalPaginas: data.totalPages,
+    resumo: data.resumo,
+  }
+}
+
 // Últimos pedidos do usuário logado, já ordenados pelo backend (mais recente primeiro)
 export async function listarPedidosRecentes(limite = 5): Promise<Pedido[]> {
   const response = await authFetch(`/api/pedidos/recentes?limit=${limite}`)
