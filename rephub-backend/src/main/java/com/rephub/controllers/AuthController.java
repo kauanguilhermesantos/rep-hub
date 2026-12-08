@@ -10,8 +10,10 @@ import com.rephub.models.Usuario;
 import com.rephub.repositories.UsuarioRepository;
 import com.rephub.security.CustomUserDetailsService;
 import com.rephub.security.JwtService;
+import com.rephub.services.LimiteTentativasService;
 import com.rephub.services.RefreshTokenService;
 import com.rephub.services.UsuarioService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -35,16 +37,23 @@ public class AuthController {
     private final UsuarioRepository usuarioRepository;
     private final UsuarioService usuarioService;
     private final RefreshTokenService refreshTokenService;
+    private final LimiteTentativasService limiteTentativas;
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request) {
+    public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request, HttpServletRequest http) {
+        // Por IP freia quem testa muitas contas; por e-mail protege a conta mesmo trocando de IP
+        String chaveEmail = "login-email:" + request.getEmail();
+        limiteTentativas.consumir("login-ip:" + http.getRemoteAddr(), limiteTentativas.loginPorIp);
+        limiteTentativas.verificarBloqueio(chaveEmail);
         try {
             authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(request.getEmail(), request.getSenha())
             );
         } catch (AuthenticationException e) {
+            limiteTentativas.registrarFalha(chaveEmail, limiteTentativas.loginPorEmail);
             return ResponseEntity.status(401).body("E-mail ou senha inválidos");
         }
+        limiteTentativas.limpar(chaveEmail);
 
         UserDetails userDetails = userDetailsService.loadUserByUsername(request.getEmail());
         String token = jwtService.generateToken(userDetails);

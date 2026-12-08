@@ -22,9 +22,11 @@ import com.rephub.exceptions.SenhaInvalidaException;
 import com.rephub.models.Usuario;
 import com.rephub.security.CustomUserDetailsService;
 import com.rephub.security.JwtService;
+import com.rephub.services.LimiteTentativasService;
 import com.rephub.services.RefreshTokenService;
 import com.rephub.services.UsuarioService;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 
@@ -37,6 +39,7 @@ public class UsuarioController {
     private final JwtService jwtService;
     private final CustomUserDetailsService userDetailsService;
     private final RefreshTokenService refreshTokenService;
+    private final LimiteTentativasService limiteTentativas;
 
     @GetMapping("/me")
     public ResponseEntity<Usuario> getMe(Authentication authentication) {
@@ -97,7 +100,8 @@ public class UsuarioController {
     }
 
     @PostMapping
-    public ResponseEntity<?> createUsuario(@Valid @RequestBody CriarUsuarioRequest request) {
+    public ResponseEntity<?> createUsuario(@Valid @RequestBody CriarUsuarioRequest request, HttpServletRequest http) {
+        limiteTentativas.consumir("cadastro-ip:" + http.getRemoteAddr(), limiteTentativas.cadastroPorIp);
         Usuario usuario = new Usuario();
         usuario.setNomeCompleto(request.getNomeCompleto());
         usuario.setEmail(request.getEmail());

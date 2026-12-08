@@ -29,3 +29,7 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       SPRING_MONGODB_DATABASE: rephub_test
       CORS_ALLOWED_ORIGINS: http://localhost:3001
+      # Os E2E criam dezenas de usuários e logins do mesmo IP: o limite de tentativas não pode barrar
+      LIMITE_LOGIN_IP: 100000
+      LIMITE_LOGIN_EMAIL: 100000
+      LIMITE_CADASTRO_IP: 100000
