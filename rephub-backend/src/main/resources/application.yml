@@ -20,3 +20,23 @@ limite-tentativas:
   login-ip: ${LIMITE_LOGIN_IP:20}
   login-email: ${LIMITE_LOGIN_EMAIL:5}
   cadastro-ip: ${LIMITE_CADASTRO_IP:5}
+  recuperacao-ip: ${LIMITE_RECUPERACAO_IP:10}
+  recuperacao-email: ${LIMITE_RECUPERACAO_EMAIL:3}
+
+# E-mail (redefinição de senha). Em desenvolvimento o padrão é o Mailpit do docker compose (http://localhost:8025)
+spring.mail:
+  host: ${SMTP_HOST:localhost}
+  port: ${SMTP_PORT:1025}
+  username: ${SMTP_USERNAME:}
+  password: ${SMTP_PASSWORD:}
+  properties:
+    mail.smtp.auth: ${SMTP_AUTH:false}
+    mail.smtp.starttls.enable: ${SMTP_STARTTLS:false}
+    mail.smtp.connectiontimeout: 10000
+    mail.smtp.timeout: 10000
+    mail.smtp.writetimeout: 10000
+
+app:
+  # Base dos links enviados por e-mail (nunca montada a partir da requisição)
+  frontend-url: ${FRONTEND_URL:http://localhost:3000}
+  email-remetente: ${EMAIL_REMETENTE:RepHub <nao-responda@rephub.local>}

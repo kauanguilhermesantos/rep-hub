@@ -1,6 +1,9 @@
 package com.rephub.controllers;
 
+import com.rephub.dto.EsqueciSenhaRequest;
 import com.rephub.dto.LoginRequest;
+import com.rephub.dto.RedefinirSenhaRequest;
+import com.rephub.services.RecuperacaoSenhaService;
 import com.rephub.dto.LoginResponse;
 import com.rephub.dto.RefreshTokenRequest;
 import com.rephub.dto.RefreshTokenResponse;
@@ -38,6 +41,7 @@ public class AuthController {
     private final UsuarioService usuarioService;
     private final RefreshTokenService refreshTokenService;
     private final LimiteTentativasService limiteTentativas;
+    private final RecuperacaoSenhaService recuperacaoSenhaService;
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request, HttpServletRequest http) {
@@ -88,6 +92,22 @@ public class AuthController {
         String novoRefreshToken = refreshTokenService.gerarToken(usuario.getId());
 
         return ResponseEntity.ok(new RefreshTokenResponse(novoAccessToken, novoRefreshToken));
+    }
+
+    // Sempre a mesma resposta, exista ou não a conta: não dá para descobrir quais e-mails têm cadastro
+    @PostMapping("/esqueci-senha")
+    public ResponseEntity<String> esqueciSenha(@Valid @RequestBody EsqueciSenhaRequest request, HttpServletRequest http) {
+        limiteTentativas.consumir("esqueci-ip:" + http.getRemoteAddr(), limiteTentativas.recuperacaoPorIp);
+        limiteTentativas.consumir("esqueci-email:" + request.getEmail(), limiteTentativas.recuperacaoPorEmail);
+        recuperacaoSenhaService.solicitar(request.getEmail());
+        return ResponseEntity.ok("Se esse e-mail estiver cadastrado, enviamos um link para redefinir a senha.");
+    }
+
+    @PostMapping("/redefinir-senha")
+    public ResponseEntity<String> redefinirSenha(@Valid @RequestBody RedefinirSenhaRequest request, HttpServletRequest http) {
+        limiteTentativas.consumir("redefinir-ip:" + http.getRemoteAddr(), limiteTentativas.recuperacaoPorIp);
+        recuperacaoSenhaService.redefinir(request.getToken(), request.getNovaSenha());
+        return ResponseEntity.ok("Senha alterada");
     }
 
     // Revoga o refresh token no servidor (logout de verdade, não só client-side).

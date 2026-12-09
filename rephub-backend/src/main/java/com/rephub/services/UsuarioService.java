@@ -89,6 +89,11 @@ public class UsuarioService {
             throw new SenhaInvalidaException("A nova senha deve ter pelo menos 8 caracteres");
         }
 
+        trocarSenha(usuario, novaSenha);
+    }
+
+    // Grava a senha nova e derruba as sessões abertas (troca logada e redefinição por e-mail)
+    public void trocarSenha(Usuario usuario, String novaSenha) {
         usuario.setSenha(passwordEncoder.encode(novaSenha));
         usuario.setTokensValidosDesde(agoraEmSegundos());
         usuarioRepository.save(usuario);

@@ -34,20 +34,27 @@ public class LimiteTentativasService {
     public final Limite loginPorIp;
     public final Limite loginPorEmail;
     public final Limite cadastroPorIp;
+    // Esqueci/redefinir senha: por IP nas duas rotas, por e-mail só no pedido (evita encher a caixa de alguém)
+    public final Limite recuperacaoPorIp;
+    public final Limite recuperacaoPorEmail;
 
     @Autowired
     public LimiteTentativasService(
             @Value("${limite-tentativas.login-ip}") int loginIp,
             @Value("${limite-tentativas.login-email}") int loginEmail,
-            @Value("${limite-tentativas.cadastro-ip}") int cadastroIp) {
-        this(Clock.systemUTC(), loginIp, loginEmail, cadastroIp);
+            @Value("${limite-tentativas.cadastro-ip}") int cadastroIp,
+            @Value("${limite-tentativas.recuperacao-ip}") int recuperacaoIp,
+            @Value("${limite-tentativas.recuperacao-email}") int recuperacaoEmail) {
+        this(Clock.systemUTC(), loginIp, loginEmail, cadastroIp, recuperacaoIp, recuperacaoEmail);
     }
 
-    LimiteTentativasService(Clock relogio, int loginIp, int loginEmail, int cadastroIp) {
+    LimiteTentativasService(Clock relogio, int loginIp, int loginEmail, int cadastroIp, int recuperacaoIp, int recuperacaoEmail) {
         this.relogio = relogio;
         this.loginPorIp = new Limite(loginIp, Duration.ofMinutes(15), Duration.ofMinutes(15));
         this.loginPorEmail = new Limite(loginEmail, Duration.ofMinutes(15), Duration.ofMinutes(15));
         this.cadastroPorIp = new Limite(cadastroIp, Duration.ofHours(1), Duration.ofHours(1));
+        this.recuperacaoPorIp = new Limite(recuperacaoIp, Duration.ofMinutes(15), Duration.ofMinutes(15));
+        this.recuperacaoPorEmail = new Limite(recuperacaoEmail, Duration.ofHours(1), Duration.ofHours(1));
     }
 
     // Conta a tentativa e barra a partir da (maximo + 1)ª dentro da janela
