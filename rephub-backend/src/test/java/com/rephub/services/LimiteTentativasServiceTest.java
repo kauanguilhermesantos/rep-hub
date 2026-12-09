@@ -21,7 +21,7 @@ class LimiteTentativasServiceTest {
         @Override public Clock withZone(java.time.ZoneId zone) { return this; }
         @Override public Instant instant() { return agora; }
     };
-    private final LimiteTentativasService service = new LimiteTentativasService(relogio, 3, 3, 3);
+    private final LimiteTentativasService service = new LimiteTentativasService(relogio, 3, 3, 3, 3, 3);
     private final LimiteTentativasService.Limite limite = service.loginPorIp; // 3 em 15 min, bloqueio de 15 min
 
     @Test
