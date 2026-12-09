@@ -22,3 +22,21 @@ services:
     environment:
       MONGO_URI: ${MONGO_URI}
       JWT_SECRET: ${JWT_SECRET}
+      # Sem SMTP_HOST no .env, os e-mails vão para o Mailpit (veja em http://localhost:8025)
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_AUTH: ${SMTP_AUTH:-false}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-false}
+      EMAIL_REMETENTE: ${EMAIL_REMETENTE:-RepHub <nao-responda@rephub.local>}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
+    depends_on:
+      - mailpit
+
+  # Caixa de e-mail falsa de desenvolvimento: recebe tudo e não entrega de verdade
+  mailpit:
+    image: axllent/mailpit
+    container_name: rephub-mailpit
+    ports:
+      - "8025:8025"

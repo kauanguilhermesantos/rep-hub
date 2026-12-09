@@ -33,3 +33,16 @@ services:
       LIMITE_LOGIN_IP: 100000
       LIMITE_LOGIN_EMAIL: 100000
       LIMITE_CADASTRO_IP: 100000
+      LIMITE_RECUPERACAO_IP: 100000
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
+      FRONTEND_URL: http://localhost:3001
+    depends_on:
+      - mailpit
+
+  # Os E2E leem o link de redefinição de senha pela API do Mailpit (http://localhost:8026)
+  mailpit:
+    image: axllent/mailpit
+    container_name: rephub-test-mailpit
+    ports:
+      - "8026:8025"
