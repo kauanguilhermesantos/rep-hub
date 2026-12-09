@@ -71,6 +71,29 @@ export async function login(email: string, senha: string): Promise<LoginResponse
   return data
 }
 
+// Resposta sempre igual, exista ou não a conta
+export async function solicitarRedefinicaoSenha(email: string) {
+  const response = await fetch(`${API_URL}/api/auth/esqueci-senha`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email }),
+  })
+  if (!response.ok) {
+    await lancarErroApi(response, "Não foi possível enviar o pedido")
+  }
+}
+
+export async function redefinirSenha(token: string, novaSenha: string) {
+  const response = await fetch(`${API_URL}/api/auth/redefinir-senha`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token, novaSenha }),
+  })
+  if (!response.ok) {
+    await lancarErroApi(response, "Não foi possível redefinir a senha")
+  }
+}
+
 // Revoga o refresh token no backend (best-effort) e limpa tudo localmente
 export function logout() {
   const refreshToken = getRefreshToken()

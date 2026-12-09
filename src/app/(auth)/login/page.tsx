@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { login } from "@/lib/Auth"
 import { ApiError } from "@/lib/ApiError"
@@ -16,6 +16,14 @@ export default function TelaLogin() {
   const [erro, setErro] = useState("")
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [carregando, setCarregando] = useState(false)
+  const [aviso, setAviso] = useState("")
+
+  // Vindo da tela de redefinir senha (lido no cliente para não exigir Suspense do useSearchParams)
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).has("senhaAlterada")) {
+      setAviso("Senha alterada. Entre com a nova senha.")
+    }
+  }, [])
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
@@ -57,6 +65,12 @@ export default function TelaLogin() {
             Gerenciamento de vendas para representantes comerciais
           </p>
         </div>
+
+        {aviso && (
+          <p role="status" className="text-sm text-green-700 bg-green-50 border border-green-200 rounded-lg p-3 text-center mb-6">
+            {aviso}
+          </p>
+        )}
 
         {/* Formulário */}
         <form className="space-y-6" onSubmit={handleSubmit} noValidate>
