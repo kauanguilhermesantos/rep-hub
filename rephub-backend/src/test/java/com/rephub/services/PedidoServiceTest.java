@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -221,6 +222,108 @@ class PedidoServiceTest {
         // E o outro usuário não enxerga o histórico de um preposto que não é dele
         assertThatThrownBy(() -> service.resumirPreposto(deOutroUsuario.getUsuarioId(), ativo.getId()))
                 .isInstanceOf(RecursoNaoEncontradoException.class);
+    }
+
+    @Test
+    void relatorioDePrepostosSomaPorPrepostoEBateComOTotalGeral() {
+        // Ana: 1000 × 10% = 100.00 e 333.30 × 2.5% = 8.33; Carla (inativa hoje, vendeu antes): 500 × 4% = 20.00
+        service.createPedido(noDia(comValores(pedido(ativo.getId(), "10.00"), 1000.0, 100.0), 2026, 11, 3));
+        service.createPedido(noDia(comValores(pedido(ativo.getId(), "2.50"), 333.3, 33.33), 2026, 11, 30));
+        Pedido daCarla = noDia(comValores(pedido(inativo.getId(), "4.00"), 500.0, 50.0), 2026, 11, 10);
+        daCarla.setPrepostoId(null); // grava direto: inativo não pode ser vinculado por createPedido
+        daCarla = service.createPedido(daCarla);
+        daCarla.setPrepostoId(inativo.getId());
+        daCarla.setComissaoPrepostoPercentual(new BigDecimal("4.00"));
+        pedidos.save(daCarla);
+        service.createPedido(noDia(comValores(pedido(null, null), 300.0, 30.0), 2026, 11, 5)); // sem preposto: fora
+
+        var relatorio = service.relatorioPrepostos(dono.getId(), null, NOV_INICIO, NOV_FIM);
+
+        assertThat(relatorio.prepostos()).extracting(l -> l.nome()).containsExactly("Ana", "Carla");
+        assertThat(relatorio.prepostos().get(0).totais().getValorTotalComissaoPreposto()).isEqualTo("108.33");
+        assertThat(relatorio.prepostos().get(1).ativo()).isFalse();
+        assertThat(relatorio.prepostos().get(1).totais().getValorTotalComissaoPreposto()).isEqualTo("20.00");
+        assertThat(relatorio.total().getTotalPedidos()).isEqualTo(3);
+        assertThat(relatorio.total().getValorTotalVendas()).isEqualTo("1833.30");
+        assertThat(relatorio.total().getValorTotalComissaoPreposto()).isEqualTo("128.33");
+        assertThat(relatorio.total().getUmDozeAvos()).isEqualTo("10.69"); // 128.33 / 12 = 10.694
+    }
+
+    @Test
+    void relatorioDePrepostosFiltraPorMesAnoEPreposto() {
+        service.createPedido(noDia(comValores(pedido(ativo.getId(), "10.00"), 1000.0, 100.0), 2026, 10, 31));
+        service.createPedido(noDia(comValores(pedido(ativo.getId(), "10.00"), 2000.0, 200.0), 2026, 11, 1));
+        service.createPedido(noDia(comValores(pedido(ativo.getId(), "10.00"), 4000.0, 400.0), 2025, 11, 15));
+        service.createPedido(noDia(comValores(pedido(outroAtivo.getId(), "10.00"), 8000.0, 800.0), 2026, 11, 20));
+
+        assertThat(service.relatorioPrepostos(dono.getId(), ativo.getId(), NOV_INICIO, NOV_FIM).total()
+                .getValorTotalVendas()).isEqualTo("2000.00");
+        assertThat(service.relatorioPrepostos(dono.getId(), ativo.getId(), ANO_INICIO, ANO_FIM).total()
+                .getValorTotalVendas()).isEqualTo("3000.00");
+        assertThat(service.relatorioPrepostos(dono.getId(), null, NOV_INICIO, NOV_FIM).total()
+                .getValorTotalVendas()).isEqualTo("10000.00");
+        assertThat(service.relatorioPrepostos(dono.getId(), null, null, null).total()
+                .getTotalPedidos()).isEqualTo(4);
+
+        // Série do gráfico segue o tamanho do período: ano = 12 meses; mês = cada dia; sem período = por ano
+        var doAno = service.relatorioPrepostos(dono.getId(), ativo.getId(), ANO_INICIO, ANO_FIM);
+        assertThat(doAno.serie()).hasSize(12);
+        assertThat(doAno.serie().get(9).valorTotalComissaoPreposto()).isEqualTo("100.00");  // outubro
+        assertThat(doAno.serie().get(10).valorTotalComissaoPreposto()).isEqualTo("200.00"); // novembro
+        assertThat(doAno.serie().get(0).valorTotalComissaoPreposto()).isEqualTo("0.00");
+        var doMes = service.relatorioPrepostos(dono.getId(), null, NOV_INICIO, NOV_FIM);
+        assertThat(doMes.serie()).hasSize(30);
+        assertThat(doMes.serie().get(0).valorTotalComissaoPreposto()).isEqualTo("200.00");  // dia 1
+        assertThat(doMes.serie().get(19).valorTotalComissaoPreposto()).isEqualTo("800.00"); // dia 20
+        assertThat(doMes.serie().get(0).periodo()).isEqualTo("2026-11-01");
+        assertThat(doAno.serie().get(10).periodo()).isEqualTo("2026-11");
+        // Período personalizado: até 62 dias é por dia (cruzando o mês), acima disso por mês
+        var quinzena = service.relatorioPrepostos(dono.getId(), null, LocalDate.of(2026, 10, 25), LocalDate.of(2026, 11, 5));
+        assertThat(quinzena.granularidade()).hasToString("DIA");
+        assertThat(quinzena.serie()).hasSize(12);
+        assertThat(quinzena.total().getValorTotalVendas()).isEqualTo("3000.00"); // 31/10 + 01/11, fim inclusive
+        assertThat(service.relatorioPrepostos(dono.getId(), null, LocalDate.of(2026, 9, 1), LocalDate.of(2026, 11, 30))
+                .granularidade()).hasToString("MES");
+        var deTodos = service.relatorioPrepostos(dono.getId(), null, null, null);
+        assertThat(deTodos.granularidade()).hasToString("ANO");
+        assertThat(deTodos.serie()).extracting(p -> p.periodo()).containsExactly("2025", "2026");
+
+        var pagina = service.listarDoRelatorioPrepostos(dono.getId(), ativo.getId(), ANO_INICIO, ANO_FIM, 0, 10);
+        assertThat(pagina.getTotalElements()).isEqualTo(2);
+        assertThat(pagina.getContent()).extracting(Pedido::getValorTotal).containsExactly(2000.0, 1000.0);
+    }
+
+    @Test
+    void relatorioDePrepostosSemPedidosVoltaZerado() {
+        var relatorio = service.relatorioPrepostos(dono.getId(), ativo.getId(), LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31));
+
+        assertThat(relatorio.prepostos()).isEmpty();
+        assertThat(relatorio.serie()).hasSize(31).allMatch(p -> p.valorTotalComissaoPreposto().signum() == 0);
+        assertThat(relatorio.total().getTotalPedidos()).isZero();
+        assertThat(relatorio.total().getValorTotalComissaoPreposto()).isEqualTo("0.00");
+        assertThat(relatorio.total().getUmDozeAvos()).isEqualTo("0.00");
+    }
+
+    @Test
+    void relatorioDePrepostosDeOutroUsuarioDa404EPeriodoInvalidoDa400() {
+        assertThatThrownBy(() -> service.relatorioPrepostos(dono.getId(), deOutroUsuario.getId(), null, null))
+                .isInstanceOf(RecursoNaoEncontradoException.class);
+        assertThatThrownBy(() -> service.listarDoRelatorioPrepostos(dono.getId(), deOutroUsuario.getId(), null, null, 0, 10))
+                .isInstanceOf(RecursoNaoEncontradoException.class);
+        assertThatThrownBy(() -> service.relatorioPrepostos(dono.getId(), null, NOV_FIM, NOV_INICIO))
+                .isInstanceOf(CampoInvalidoException.class);
+        assertThatThrownBy(() -> service.relatorioPrepostos(dono.getId(), null, NOV_INICIO, null))
+                .isInstanceOf(CampoInvalidoException.class);
+    }
+
+    private static final LocalDate NOV_INICIO = LocalDate.of(2026, 11, 1);
+    private static final LocalDate NOV_FIM = LocalDate.of(2026, 11, 30);
+    private static final LocalDate ANO_INICIO = LocalDate.of(2026, 1, 1);
+    private static final LocalDate ANO_FIM = LocalDate.of(2026, 12, 31);
+
+    private Pedido noDia(Pedido p, int ano, int mes, int dia) {
+        p.setDataCadastro(LocalDateTime.of(ano, mes, dia, 12, 0));
+        return p;
     }
 
     private Pedido comValores(Pedido p, double valorTotal, double valorComissao) {
