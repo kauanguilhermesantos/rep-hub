@@ -1,0 +1,48 @@
+/* Animações da landing page. Desligadas quando o usuário prefere menos movimento. */
+@keyframes subir { from { opacity: 0; transform: translateY(24px) } to { opacity: 1; transform: none } }
+.entrar { animation: subir .8s cubic-bezier(.2,.7,.2,1) both }
+.d1 { animation-delay: .1s } .d2 { animation-delay: .2s } .d3 { animation-delay: .3s } .d4 { animation-delay: .45s }
+
+@keyframes flutuar { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-10px) } }
+.flutua { animation: flutuar 6s ease-in-out infinite }
+
+@keyframes aparecer { from { opacity: 0; transform: translateY(10px) } to { opacity: 1; transform: none } }
+.tela { animation: aparecer .45s ease-out both }
+@keyframes crescer { from { transform: scaleX(0) } to { transform: scaleX(1) } }
+.barra { transform-origin: left center; animation: crescer .9s cubic-bezier(.2,.7,.2,1) .15s both }
+
+/* Troca de tela no celular: a nova entra deslizando da direita, como navegação de app */
+@keyframes entrarDireita { from { opacity: 0; transform: translateX(28px) } to { opacity: 1; transform: none } }
+.telaEntra { animation: entrarDireita .4s cubic-bezier(.2,.7,.2,1) both }
+@keyframes piscar { 50% { opacity: 0 } }
+.cursor { animation: piscar 1s steps(1) infinite }
+
+@keyframes rolar { from { transform: translateX(0) } to { transform: translateX(-50%) } }
+.faixa { animation: rolar 32s linear infinite }
+
+.grade {
+  background-image: linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+/* Revelar ao rolar: só esconde depois que AnimacoesScroll marcou <html class="anim-pronta"> */
+:global(.anim-pronta) .revelar {
+  opacity: 0;
+  transform: translateY(40px);
+  transition: opacity .8s cubic-bezier(.2,.7,.2,1) var(--atraso, 0s), transform .8s cubic-bezier(.2,.7,.2,1) var(--atraso, 0s);
+}
+:global(.anim-pronta) .revelar[data-revelar="esquerda"] { transform: translateX(-56px) }
+:global(.anim-pronta) .revelar[data-revelar="direita"] { transform: translateX(56px) }
+:global(.anim-pronta) .revelar[data-revelar="escala"] { transform: scale(.92) }
+:global(.anim-pronta) .revelar[data-visivel] { opacity: 1; transform: none }
+/* Barras só crescem quando o bloco aparece */
+:global(.anim-pronta) .revelar:not([data-visivel]) .barra { animation-play-state: paused }
+
+.faq summary::-webkit-details-marker { display: none }
+.faq summary { list-style: none }
+.mais { transition: transform .2s ease }
+.faq[open] .mais { transform: rotate(45deg) }
+
+@media (prefers-reduced-motion: reduce) {
+  .entrar, .flutua, .tela, .telaEntra, .barra, .cursor, .faixa { animation: none !important }
+}

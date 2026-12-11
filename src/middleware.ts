@@ -6,7 +6,9 @@ export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
   const token = request.cookies.get("token")?.value
 
-  const isPublicPath = PUBLIC_PATHS.some((path) => pathname.startsWith(path))
+  // "/" é a landing page e /logo/* são os arquivos da marca usados nela
+  const isPublicPath =
+    pathname === "/" || pathname.startsWith("/logo/") || PUBLIC_PATHS.some((path) => pathname.startsWith(path))
 
   // Sem token tentando acessar rota protegida -> manda pro login
   if (!token && !isPublicPath) {
