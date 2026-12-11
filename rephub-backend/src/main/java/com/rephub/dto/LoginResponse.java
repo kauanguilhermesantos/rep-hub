@@ -6,8 +6,7 @@ import lombok.Data;
 @Data
 @AllArgsConstructor
 public class LoginResponse {
-    private String token;
-    private String refreshToken;
+    // Os tokens não vão no corpo: chegam em cookies HttpOnly (CookiesAutenticacao)
     private String id;
     private String nomeCompleto;
     private String email;

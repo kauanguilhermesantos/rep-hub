@@ -5,18 +5,18 @@ import com.rephub.dto.LoginRequest;
 import com.rephub.dto.RedefinirSenhaRequest;
 import com.rephub.services.RecuperacaoSenhaService;
 import com.rephub.dto.LoginResponse;
-import com.rephub.dto.RefreshTokenRequest;
-import com.rephub.dto.RefreshTokenResponse;
 import com.rephub.exceptions.RefreshTokenInvalidoException;
 import com.rephub.models.RefreshToken;
 import com.rephub.models.Usuario;
 import com.rephub.repositories.UsuarioRepository;
+import com.rephub.security.CookiesAutenticacao;
 import com.rephub.security.CustomUserDetailsService;
 import com.rephub.security.JwtService;
 import com.rephub.services.LimiteTentativasService;
 import com.rephub.services.RefreshTokenService;
 import com.rephub.services.UsuarioService;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -24,6 +24,7 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -42,9 +43,11 @@ public class AuthController {
     private final RefreshTokenService refreshTokenService;
     private final LimiteTentativasService limiteTentativas;
     private final RecuperacaoSenhaService recuperacaoSenhaService;
+    private final CookiesAutenticacao cookies;
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request, HttpServletRequest http) {
+    public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request, HttpServletRequest http,
+                                   HttpServletResponse response) {
         // Por IP freia quem testa muitas contas; por e-mail protege a conta mesmo trocando de IP
         String chaveEmail = "login-email:" + request.getEmail();
         limiteTentativas.consumir("login-ip:" + http.getRemoteAddr(), limiteTentativas.loginPorIp);
@@ -66,12 +69,9 @@ public class AuthController {
 
         Usuario usuario = usuarioRepository.findByEmail(request.getEmail()).orElseThrow();
 
-        String refreshToken = refreshTokenService.gerarToken(usuario.getId());
+        cookies.gravar(response, token, refreshTokenService.gerarToken(usuario.getId()));
 
-        LoginResponse response = new LoginResponse(
-                token, refreshToken, usuario.getId(), usuario.getNomeCompleto(), usuario.getEmail()
-        );
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(new LoginResponse(usuario.getId(), usuario.getNomeCompleto(), usuario.getEmail()));
     }
 
     // Troca um refresh token válido por um access token novo. O refresh token
@@ -79,19 +79,27 @@ public class AuthController {
     // se um refresh token vazado for usado por alguém mal-intencionado, o uso
     // legítimo seguinte vai falhar e pode servir de sinal de comprometimento.
     @PostMapping("/refresh")
-    public ResponseEntity<RefreshTokenResponse> refresh(@Valid @RequestBody RefreshTokenRequest request) {
-        RefreshToken tokenAtual = refreshTokenService.validarEBuscar(request.getRefreshToken());
+    public ResponseEntity<Void> refresh(@CookieValue(name = CookiesAutenticacao.REFRESH, required = false) String refreshToken,
+                                        HttpServletResponse response) {
+        try {
+            if (refreshToken == null || refreshToken.isBlank()) {
+                throw new RefreshTokenInvalidoException("Sessão inválida, faça login novamente");
+            }
+            RefreshToken tokenAtual = refreshTokenService.validarEBuscar(refreshToken);
 
-        Usuario usuario = usuarioRepository.findById(tokenAtual.getUsuarioId())
-                .orElseThrow(() -> new RefreshTokenInvalidoException("Sessão inválida, faça login novamente"));
+            Usuario usuario = usuarioRepository.findById(tokenAtual.getUsuarioId())
+                    .orElseThrow(() -> new RefreshTokenInvalidoException("Sessão inválida, faça login novamente"));
 
-        UserDetails userDetails = userDetailsService.loadUserByUsername(usuario.getEmail());
-        String novoAccessToken = jwtService.generateToken(userDetails);
+            UserDetails userDetails = userDetailsService.loadUserByUsername(usuario.getEmail());
 
-        refreshTokenService.revogar(request.getRefreshToken());
-        String novoRefreshToken = refreshTokenService.gerarToken(usuario.getId());
-
-        return ResponseEntity.ok(new RefreshTokenResponse(novoAccessToken, novoRefreshToken));
+            refreshTokenService.revogar(refreshToken);
+            cookies.gravar(response, jwtService.generateToken(userDetails), refreshTokenService.gerarToken(usuario.getId()));
+            return ResponseEntity.noContent().build();
+        } catch (RefreshTokenInvalidoException e) {
+            // Sessão sem volta: apaga os cookies para o front não seguir achando que está logado
+            cookies.limpar(response);
+            throw e;
+        }
     }
 
     // Sempre a mesma resposta, exista ou não a conta: não dá para descobrir quais e-mails têm cadastro
@@ -110,14 +118,16 @@ public class AuthController {
         return ResponseEntity.ok("Senha alterada");
     }
 
-    // Revoga o refresh token no servidor (logout de verdade, não só client-side).
+    // Revoga o refresh token no servidor e apaga os cookies (o JavaScript não consegue apagá-los).
     // Se o token já não existir/for inválido, não há problema — o objetivo é
     // apenas garantir que ele não funcione mais.
     @PostMapping("/logout")
-    public ResponseEntity<Void> logout(@RequestBody RefreshTokenRequest request) {
-        if (request.getRefreshToken() != null && !request.getRefreshToken().isBlank()) {
-            refreshTokenService.revogar(request.getRefreshToken());
+    public ResponseEntity<Void> logout(@CookieValue(name = CookiesAutenticacao.REFRESH, required = false) String refreshToken,
+                                       HttpServletResponse response) {
+        if (refreshToken != null && !refreshToken.isBlank()) {
+            refreshTokenService.revogar(refreshToken);
         }
+        cookies.limpar(response);
         return ResponseEntity.noContent().build();
     }
 }

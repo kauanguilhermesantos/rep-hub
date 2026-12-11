@@ -6,6 +6,7 @@ import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
+import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +18,7 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.util.WebUtils;
 
 import java.io.IOException;
 import java.util.Date;
@@ -36,14 +38,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             @NonNull FilterChain filterChain
     ) throws ServletException, IOException {
 
-        String authHeader = request.getHeader("Authorization");
+        String token = extrairToken(request);
 
-        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+        if (token == null) {
             filterChain.doFilter(request, response);
             return;
         }
-
-        String token = authHeader.substring(7);
 
         try {
             String email = jwtService.extractUsername(token);
@@ -79,6 +79,25 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    // O navegador manda o cookie HttpOnly; clientes da API (ex.: testes E2E) mandam o cabeçalho Bearer.
+    // O cabeçalho vence: é explícito, enquanto o cookie pode vir junto sem o cliente escolher
+    private static String extrairToken(HttpServletRequest request) {
+        String authHeader = request.getHeader("Authorization");
+        if (authHeader != null && authHeader.startsWith("Bearer ")) {
+            return authHeader.substring(7);
+        }
+        Cookie cookie = WebUtils.getCookie(request, CookiesAutenticacao.ACCESS);
+        return cookie != null && !cookie.getValue().isBlank() ? cookie.getValue() : null;
+    }
+
+    // O cookie vai em toda requisição: um token vencido nele não pode barrar login, refresh, logout nem cadastro
+    @Override
+    protected boolean shouldNotFilter(@NonNull HttpServletRequest request) {
+        String caminho = request.getRequestURI().substring(request.getContextPath().length());
+        return caminho.startsWith("/api/auth/")
+                || ("POST".equals(request.getMethod()) && caminho.equals("/api/usuarios"));
     }
 
     // Escreve direto na resposta: sendError iria para o /error e viraria outra resposta

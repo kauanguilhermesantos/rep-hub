@@ -14,12 +14,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.rephub.dto.AlterarSenhaRequest;
 import com.rephub.dto.AtualizarPerfilRequest;
-import com.rephub.dto.AtualizarPerfilResponse;
 import com.rephub.dto.CriarUsuarioRequest;
 import com.rephub.dto.ExcluirContaRequest;
-import com.rephub.dto.RefreshTokenResponse;
 import com.rephub.exceptions.SenhaInvalidaException;
 import com.rephub.models.Usuario;
+import com.rephub.security.CookiesAutenticacao;
 import com.rephub.security.CustomUserDetailsService;
 import com.rephub.security.JwtService;
 import com.rephub.services.LimiteTentativasService;
@@ -27,6 +26,7 @@ import com.rephub.services.RefreshTokenService;
 import com.rephub.services.UsuarioService;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 
@@ -39,6 +39,7 @@ public class UsuarioController {
     private final JwtService jwtService;
     private final CustomUserDetailsService userDetailsService;
     private final RefreshTokenService refreshTokenService;
+    private final CookiesAutenticacao cookies;
     private final LimiteTentativasService limiteTentativas;
 
     @GetMapping("/me")
@@ -51,7 +52,8 @@ public class UsuarioController {
     }
 
     @PutMapping("/me")
-    public ResponseEntity<?> updateMe(Authentication authentication, @Valid @RequestBody AtualizarPerfilRequest request) {
+    public ResponseEntity<?> updateMe(Authentication authentication, @Valid @RequestBody AtualizarPerfilRequest request,
+                                      HttpServletResponse response) {
         String emailAtual = authentication.getName();
         boolean emailAlterado = request.getEmail() != null
                 && !request.getEmail().equalsIgnoreCase(emailAtual);
@@ -67,17 +69,18 @@ public class UsuarioController {
             return ResponseEntity.notFound().build();
         }
 
-        String novoToken = null;
+        // O token atual carrega o e-mail antigo: sem um novo, a próxima requisição falharia
         if (emailAlterado) {
             UserDetails userDetails = userDetailsService.loadUserByUsername(usuarioAtualizado.getEmail());
-            novoToken = jwtService.generateToken(userDetails);
+            cookies.gravarAccess(response, jwtService.generateToken(userDetails));
         }
 
-        return ResponseEntity.ok(new AtualizarPerfilResponse(usuarioAtualizado, novoToken));
+        return ResponseEntity.ok(usuarioAtualizado);
     }
 
     @PutMapping("/me/senha")
-    public ResponseEntity<?> alterarSenha(Authentication authentication, @Valid @RequestBody AlterarSenhaRequest request) {
+    public ResponseEntity<?> alterarSenha(Authentication authentication, @Valid @RequestBody AlterarSenhaRequest request,
+                                          HttpServletResponse response) {
         try {
             usuarioService.alterarSenha(authentication.getName(), request.getSenhaAtual(), request.getNovaSenha());
         } catch (SenhaInvalidaException e) {
@@ -86,16 +89,19 @@ public class UsuarioController {
         // Os tokens antigos (inclusive o desta sessão) foram invalidados; esta sessão segue com tokens novos
         Usuario usuario = usuarioService.findByEmail(authentication.getName());
         String token = jwtService.generateToken(userDetailsService.paraUserDetails(usuario));
-        return ResponseEntity.ok(new RefreshTokenResponse(token, refreshTokenService.gerarToken(usuario.getId())));
+        cookies.gravar(response, token, refreshTokenService.gerarToken(usuario.getId()));
+        return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping("/me")
-    public ResponseEntity<?> excluirMinhaConta(Authentication authentication, @Valid @RequestBody ExcluirContaRequest request) {
+    public ResponseEntity<?> excluirMinhaConta(Authentication authentication, @Valid @RequestBody ExcluirContaRequest request,
+                                               HttpServletResponse response) {
         try {
             usuarioService.excluirConta(authentication.getName(), request.getSenha());
         } catch (SenhaInvalidaException e) {
             return ResponseEntity.status(400).body(e.getMessage());
         }
+        cookies.limpar(response);
         return ResponseEntity.noContent().build();
     }
 
