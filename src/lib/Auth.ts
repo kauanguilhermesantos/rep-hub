@@ -1,17 +1,17 @@
 import { lancarErroApi } from "@/lib/ApiError"
 
-const TOKEN_KEY = "rephub_token"
-const REFRESH_TOKEN_KEY = "rephub_refresh_token"
+// A sessão fica em cookies HttpOnly gravados pelo backend: o JavaScript não lê nem guarda token nenhum.
+// As chamadas vão para /api no próprio site (next.config.ts repassa ao backend), então o navegador
+// envia esses cookies sozinho.
 
 interface LoginResponse {
-  token: string
-  refreshToken: string
   id: string
   nomeCompleto: string
   email: string
 }
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL
+// Tokens que versões antigas guardavam no localStorage
+const CHAVES_ANTIGAS = ["rephub_token", "rephub_refresh_token"]
 
 interface RegisterPayload {
   nomeCompleto: string
@@ -21,7 +21,7 @@ interface RegisterPayload {
 }
 
 export async function register(payload: RegisterPayload) {
-  const response = await fetch(`${API_URL}/api/usuarios`, {
+  const response = await fetch("/api/usuarios", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
@@ -34,28 +34,8 @@ export async function register(payload: RegisterPayload) {
   return response.json()
 }
 
-// Salva o access token no localStorage (usado pelo authFetch) e num cookie
-// (lido pelo middleware.ts para proteção de rotas). O refresh token, quando
-// informado, também é salvo — só é omitido em atualizações pontuais do
-// access token que não emitem um refresh token novo.
-export function updateToken(token: string, refreshToken?: string) {
-  localStorage.setItem(TOKEN_KEY, token)
-  // 30 dias de validade no cookie, acompanhando o tempo de vida do refresh token —
-  // quem decide se a sessão continua válida de verdade é sempre o backend.
-  document.cookie = `token=${token}; path=/; max-age=${60 * 60 * 24 * 30}; SameSite=Lax`
-
-  if (refreshToken) {
-    localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken)
-  }
-}
-
-export function getRefreshToken(): string | null {
-  if (typeof window === "undefined") return null
-  return localStorage.getItem(REFRESH_TOKEN_KEY)
-}
-
 export async function login(email: string, senha: string): Promise<LoginResponse> {
-  const response = await fetch(`${API_URL}/api/auth/login`, {
+  const response = await fetch("/api/auth/login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email, senha }),
@@ -65,15 +45,13 @@ export async function login(email: string, senha: string): Promise<LoginResponse
     await lancarErroApi(response, "E-mail ou senha inválidos")
   }
 
-  const data: LoginResponse = await response.json()
-  updateToken(data.token, data.refreshToken)
-
-  return data
+  CHAVES_ANTIGAS.forEach((chave) => localStorage.removeItem(chave))
+  return response.json()
 }
 
 // Resposta sempre igual, exista ou não a conta
 export async function solicitarRedefinicaoSenha(email: string) {
-  const response = await fetch(`${API_URL}/api/auth/esqueci-senha`, {
+  const response = await fetch("/api/auth/esqueci-senha", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email }),
@@ -84,7 +62,7 @@ export async function solicitarRedefinicaoSenha(email: string) {
 }
 
 export async function redefinirSenha(token: string, novaSenha: string) {
-  const response = await fetch(`${API_URL}/api/auth/redefinir-senha`, {
+  const response = await fetch("/api/auth/redefinir-senha", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ token, novaSenha }),
@@ -94,76 +72,37 @@ export async function redefinirSenha(token: string, novaSenha: string) {
   }
 }
 
-// Revoga o refresh token no backend (best-effort) e limpa tudo localmente
-export function logout() {
-  const refreshToken = getRefreshToken()
-
-  if (refreshToken) {
-    fetch(`${API_URL}/api/auth/logout`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ refreshToken }),
-    }).catch(() => {
-      // Sem problema se essa chamada falhar (ex: sem internet) — limpamos
-      // localmente de qualquer forma, e o refresh token vai expirar sozinho.
-    })
+// Só o backend apaga cookies HttpOnly: revoga o refresh token e limpa os cookies da sessão
+export async function logout() {
+  CHAVES_ANTIGAS.forEach((chave) => localStorage.removeItem(chave))
+  try {
+    await fetch("/api/auth/logout", { method: "POST" })
+  } catch {
+    // Sem internet: o refresh token expira sozinho no servidor
   }
-
-  localStorage.removeItem(TOKEN_KEY)
-  localStorage.removeItem(REFRESH_TOKEN_KEY)
-  document.cookie = "token=; path=/; max-age=0"
-}
-
-export function getToken(): string | null {
-  if (typeof window === "undefined") return null
-  return localStorage.getItem(TOKEN_KEY)
-}
-
-export function isAuthenticated(): boolean {
-  return !!getToken()
 }
 
 // Evita disparar várias renovações em paralelo se várias chamadas
 // tomarem 401 ao mesmo tempo — todas esperam a mesma renovação em andamento.
-let renovacaoEmAndamento: Promise<string | null> | null = null
+let renovacaoEmAndamento: Promise<boolean> | null = null
 
-// Sessão sem como renovar: limpa tudo e manda para o login, em vez de deixar
-// a tela parada com erro de carregamento
-function encerrarSessao() {
-  logout()
-  window.location.href = "/login"
-}
-
-async function tentarRenovarToken(): Promise<string | null> {
+async function tentarRenovarToken(): Promise<boolean> {
   if (renovacaoEmAndamento) {
     return renovacaoEmAndamento
   }
 
   renovacaoEmAndamento = (async () => {
-    const refreshToken = getRefreshToken()
-    if (!refreshToken) {
-      encerrarSessao()
-      return null
-    }
-
     try {
-      const response = await fetch(`${API_URL}/api/auth/refresh`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ refreshToken }),
-      })
+      const response = await fetch("/api/auth/refresh", { method: "POST" })
 
       if (!response.ok) {
-        // Refresh token também inválido/expirado — não tem mais como renovar
-        encerrarSessao()
-        return null
+        // Refresh token inválido/expirado: o backend já apagou os cookies, então o login não volta para cá
+        window.location.href = "/login"
+        return false
       }
-
-      const data: { token: string; refreshToken: string } = await response.json()
-      updateToken(data.token, data.refreshToken)
-      return data.token
+      return true
     } catch {
-      return null // falha de rede: mantém a sessão, pode ser só a internet
+      return false // falha de rede: mantém a sessão, pode ser só a internet
     }
   })()
 
@@ -172,36 +111,20 @@ async function tentarRenovarToken(): Promise<string | null> {
   return resultado
 }
 
-// Wrapper de fetch que já inclui o header Authorization. Se a chamada voltar
-// 401 (access token expirado), tenta renovar com o refresh token e repete a
-// requisição uma única vez — de forma transparente pra quem chamou.
+// Wrapper de fetch para rotas protegidas. Se a chamada voltar 401 (access token
+// expirado), renova a sessão pelo cookie de refresh e repete a requisição uma
+// única vez — de forma transparente pra quem chamou.
 export async function authFetch(path: string, options: RequestInit = {}): Promise<Response> {
-  const token = getToken()
+  const enviar = () =>
+    fetch(path, {
+      ...options,
+      headers: { "Content-Type": "application/json", ...options.headers },
+    })
 
-  const response = await fetch(`${API_URL}${path}`, {
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      ...options.headers,
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-  })
-
+  const response = await enviar()
   if (response.status !== 401) {
     return response
   }
 
-  const novoToken = await tentarRenovarToken()
-  if (!novoToken) {
-    return response // não conseguiu renovar — devolve o 401 original
-  }
-
-  return fetch(`${API_URL}${path}`, {
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      ...options.headers,
-      Authorization: `Bearer ${novoToken}`,
-    },
-  })
+  return (await tentarRenovarToken()) ? enviar() : response // sem renovar, devolve o 401 original
 }

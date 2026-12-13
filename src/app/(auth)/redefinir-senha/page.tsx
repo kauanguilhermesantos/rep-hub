@@ -34,7 +34,7 @@ function FormRedefinirSenha() {
     setCarregando(true)
     try {
       await redefinirSenha(token, senha)
-      logout() // a sessão antiga deste navegador já foi revogada no servidor
+      await logout() // a sessão antiga deste navegador já foi revogada no servidor
       router.push("/login?senhaAlterada=1")
     } catch (err) {
       if (err instanceof ApiError && err.fieldErrors?.novaSenha) {

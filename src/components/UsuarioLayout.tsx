@@ -65,8 +65,8 @@ export default function UsuarioLayout({ children }: { children: React.ReactNode 
   }
 
   // Função de logout
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logout(); // espera o backend apagar os cookies, senão o middleware devolve para a home
     // Redireciona para a página de login após o logout
     window.location.href = '/login';
   }
