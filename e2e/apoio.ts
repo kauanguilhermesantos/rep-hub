@@ -1,6 +1,6 @@
 import fs from "node:fs"
 import path from "node:path"
-import { test as base, expect, request, type APIRequestContext, type Page } from "@playwright/test"
+import { test as base, expect, request, type APIRequestContext, type APIResponse, type Page } from "@playwright/test"
 import { API_URL, APP_URL, PASTA_AUTH } from "../playwright.config"
 
 export { expect }
@@ -56,20 +56,31 @@ export async function criarUsuarioNovo(nomeCompleto = "Usuario Descartavel"): Pr
   expect(cadastro.ok(), await cadastro.text()).toBeTruthy()
   const login = await ctx.post("/api/auth/login", { data: { email, senha: SENHA } })
   expect(login.ok(), await login.text()).toBeTruthy()
-  const { token, refreshToken, id } = await login.json()
+  const { id } = await login.json()
+  const { token, refreshToken } = tokensDaResposta(login)
   await ctx.dispose()
   return { id, nomeCompleto, email, senha: SENHA, token, refreshToken }
 }
 
-// Deixa o navegador logado como o usuário (mesmo formato do login pela tela: localStorage + cookie).
+// O login devolve os tokens só nos cookies (Set-Cookie), nunca no corpo
+export function tokensDaResposta(resposta: APIResponse) {
+  const valor = (nome: string) =>
+    resposta
+      .headersArray()
+      .filter((h) => h.name.toLowerCase() === "set-cookie" && h.value.startsWith(`${nome}=`))
+      .map((h) => h.value.slice(nome.length + 1).split(";")[0])[0]
+  return { token: valor("token"), refreshToken: valor("refresh_token") }
+}
+
+// Deixa o navegador logado como o usuário, com os mesmos cookies HttpOnly que o login pela tela grava.
 // Use com test.use({ storageState: { cookies: [], origins: [] } }) para não começar logado como o usuário A.
 export async function entrarComo(page: Page, u: { token: string; refreshToken: string }) {
-  await page.goto("/login")
-  await page.evaluate(([t, r]) => {
-    localStorage.setItem("rephub_token", t)
-    localStorage.setItem("rephub_refresh_token", r)
-  }, [u.token, u.refreshToken])
-  await page.context().addCookies([{ name: "token", value: u.token, url: APP_URL }])
+  const domain = new URL(APP_URL).hostname
+  const comum = { domain, httpOnly: true, secure: true, sameSite: "Lax" as const }
+  await page.context().addCookies([
+    { ...comum, name: "token", value: u.token, path: "/" },
+    { ...comum, name: "refresh_token", value: u.refreshToken, path: "/api/auth" },
+  ])
 }
 
 async function postar<T>(usuario: Usuario, url: string, corpo: unknown): Promise<T> {

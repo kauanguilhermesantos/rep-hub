@@ -38,7 +38,7 @@ setup("cria os usuários de teste e salva as sessões", async ({ browser }) => {
     })
     expect(cadastro.ok, await cadastro.text()).toBeTruthy()
 
-    // Login pela tela uma única vez; os testes reaproveitam a sessão salva (cookie + localStorage)
+    // Login pela tela uma única vez; os testes reaproveitam a sessão salva (cookies)
     const contexto = await browser.newContext({ baseURL: APP_URL })
     const page = await contexto.newPage()
     await page.goto("/login")
@@ -47,8 +47,8 @@ setup("cria os usuários de teste e salva as sessões", async ({ browser }) => {
     await page.getByRole("button", { name: "Entrar" }).click()
     await page.waitForURL("**/home")
 
-    const token = await page.evaluate(() => localStorage.getItem("rephub_token"))
-    usuarios[usuario] = { email, senha: SENHA, token: token! }
+    const token = (await contexto.cookies()).find((c) => c.name === "token")!.value
+    usuarios[usuario] = { email, senha: SENHA, token }
     await contexto.storageState({ path: sessao(usuario) })
     await contexto.close()
   }

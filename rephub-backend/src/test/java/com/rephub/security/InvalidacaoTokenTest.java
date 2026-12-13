@@ -9,6 +9,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.util.Date;
 
+import jakarta.servlet.http.Cookie;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,9 +19,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
 
-import com.jayway.jsonpath.JsonPath;
 import com.rephub.models.RefreshToken;
 import com.rephub.repositories.UsuarioRepository;
 
@@ -27,7 +29,8 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 
 // Usa o MONGO_URI (Atlas), mas sempre no banco rephub_test: o deleteAll() nunca atinge o banco real
-@SpringBootTest(properties = "spring.mongodb.database=rephub_test")
+@SpringBootTest(properties = { "spring.mongodb.database=rephub_test", "limite-tentativas.cadastro-ip=1000",
+        "limite-tentativas.login-ip=1000" })
 @AutoConfigureMockMvc
 class InvalidacaoTokenTest {
 
@@ -69,13 +72,13 @@ class InvalidacaoTokenTest {
     void trocaDeSenhaInvalidaTokenAntigoEDevolveUmNovo() throws Exception {
         String tokenAtual = "Bearer " + login();
 
-        String corpo = mvc.perform(put("/api/usuarios/me/senha").header("Authorization", tokenAtual)
+        MockHttpServletResponse resposta = mvc.perform(put("/api/usuarios/me/senha").header("Authorization", tokenAtual)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"senhaAtual\":\"Senha@12345\",\"novaSenha\":\"Nova@123456\"}"))
-                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+                .andExpect(status().isNoContent()).andReturn().getResponse();
 
         mvc.perform(get("/api/usuarios/me").header("Authorization", tokenAntigo)).andExpect(status().isUnauthorized());
-        String tokenNovo = JsonPath.read(corpo, "$.token");
+        String tokenNovo = resposta.getCookie(CookiesAutenticacao.ACCESS).getValue();
         mvc.perform(get("/api/usuarios/me").header("Authorization", "Bearer " + tokenNovo)).andExpect(status().isOk());
 
         // refresh tokens de antes da troca foram revogados
@@ -94,16 +97,58 @@ class InvalidacaoTokenTest {
         mvc.perform(get("/api/usuarios/me").header("Authorization", tokenAntigo)).andExpect(status().isUnauthorized());
     }
 
+    @Test
+    void loginGravaOsTokensSoEmCookiesHttpOnly() throws Exception {
+        MockHttpServletResponse resposta = loginResposta();
+
+        assertThat(resposta.getContentAsString()).doesNotContain(resposta.getCookie(CookiesAutenticacao.ACCESS).getValue());
+        Cookie access = resposta.getCookie(CookiesAutenticacao.ACCESS);
+        Cookie refresh = resposta.getCookie(CookiesAutenticacao.REFRESH);
+        assertThat(access.isHttpOnly()).isTrue();
+        assertThat(access.getSecure()).isTrue();
+        assertThat(access.getAttribute("SameSite")).isEqualTo("Lax");
+        assertThat(refresh.isHttpOnly()).isTrue();
+        assertThat(refresh.getPath()).isEqualTo("/api/auth");
+
+        // o cookie sozinho autentica as rotas protegidas
+        mvc.perform(get("/api/usuarios/me").cookie(access)).andExpect(status().isOk());
+    }
+
+    @Test
+    void refreshELogoutUsamOCookieMesmoComAccessTokenVencidoNoNavegador() throws Exception {
+        Cookie refresh = loginResposta().getCookie(CookiesAutenticacao.REFRESH);
+        Cookie accessVencido = new Cookie(CookiesAutenticacao.ACCESS, "token-vencido");
+
+        MockHttpServletResponse renovado = mvc.perform(post("/api/auth/refresh").cookie(accessVencido, refresh))
+                .andExpect(status().isNoContent()).andReturn().getResponse();
+        Cookie novoRefresh = renovado.getCookie(CookiesAutenticacao.REFRESH);
+        mvc.perform(get("/api/usuarios/me").cookie(renovado.getCookie(CookiesAutenticacao.ACCESS))).andExpect(status().isOk());
+
+        // o refresh antigo foi rotacionado: não vale mais e a resposta apaga os cookies
+        MockHttpServletResponse recusado = mvc.perform(post("/api/auth/refresh").cookie(refresh))
+                .andExpect(status().isUnauthorized()).andReturn().getResponse();
+        assertThat(recusado.getCookie(CookiesAutenticacao.ACCESS).getMaxAge()).isZero();
+
+        MockHttpServletResponse saida = mvc.perform(post("/api/auth/logout").cookie(accessVencido, novoRefresh))
+                .andExpect(status().isNoContent()).andReturn().getResponse();
+        assertThat(saida.getCookie(CookiesAutenticacao.ACCESS).getMaxAge()).isZero();
+        assertThat(saida.getCookie(CookiesAutenticacao.REFRESH).getMaxAge()).isZero();
+        mvc.perform(post("/api/auth/refresh").cookie(novoRefresh)).andExpect(status().isUnauthorized());
+    }
+
     private void cadastrar() throws Exception {
         mvc.perform(post("/api/usuarios")
                 .contentType(MediaType.APPLICATION_JSON).content(CADASTRO)).andExpect(status().isOk());
     }
 
     private String login() throws Exception {
-        String corpo = mvc.perform(post("/api/auth/login")
+        return loginResposta().getCookie(CookiesAutenticacao.ACCESS).getValue();
+    }
+
+    private MockHttpServletResponse loginResposta() throws Exception {
+        return mvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"" + EMAIL + "\",\"senha\":\"Senha@12345\"}"))
-                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        return JsonPath.read(corpo, "$.token");
+                .andExpect(status().isOk()).andReturn().getResponse();
     }
 }

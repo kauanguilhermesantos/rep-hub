@@ -17,8 +17,9 @@ export async function statusDoLogin(email: string, senha: string) {
   return resposta.status()
 }
 
-export const tokensDoNavegador = (page: Page) =>
-  page.evaluate(() => ({
-    token: localStorage.getItem("rephub_token"),
-    refreshToken: localStorage.getItem("rephub_refresh_token"),
-  }))
+// Tokens da sessão do navegador: ficam só nos cookies HttpOnly (o JavaScript da página não os vê)
+export async function tokensDoNavegador(page: Page) {
+  const cookies = await page.context().cookies()
+  const valor = (nome: string) => cookies.find((c) => c.name === nome && c.value)?.value ?? null
+  return { token: valor("token"), refreshToken: valor("refresh_token") }
+}

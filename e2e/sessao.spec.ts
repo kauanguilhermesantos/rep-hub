@@ -1,10 +1,28 @@
 import { request } from "@playwright/test"
-import { test, expect, criarUsuarioNovo, entrarComo } from "./apoio"
+import { test, expect, criarUsuarioNovo, entrarComo, tokensDaResposta } from "./apoio"
 import { API_URL, APP_URL } from "../playwright.config"
 import { campo, tokensDoNavegador } from "./apoio-perfil"
 
 // Sessões montadas à mão com contas descartáveis: nada aqui toca nos usuários A/B
 test.use({ storageState: { cookies: [], origins: [] } })
+
+test("login pela tela guarda os tokens só em cookies HttpOnly, fora do alcance do JavaScript", async ({ page }) => {
+  const u = await criarUsuarioNovo()
+  await page.goto("/login")
+  await page.getByPlaceholder("Digite seu e-mail").fill(u.email)
+  await page.getByPlaceholder("Digite sua senha").fill(u.senha)
+  await page.getByRole("button", { name: "Entrar" }).click()
+  await page.waitForURL("**/home")
+
+  const cookies = await page.context().cookies()
+  for (const nome of ["token", "refresh_token"]) {
+    expect(cookies.find((c) => c.name === nome)).toMatchObject({ httpOnly: true, secure: true, sameSite: "Lax" })
+  }
+  const visivelAoJs = await page.evaluate(() => ({ cookie: document.cookie, storage: JSON.stringify({ ...localStorage, ...sessionStorage }) }))
+  const { token } = await tokensDoNavegador(page)
+  expect(visivelAoJs.cookie).not.toContain(token!)
+  expect(visivelAoJs.storage).not.toContain(token!)
+})
 
 test("access token inválido com refresh token válido: a tela carrega e os tokens são renovados", async ({ page }) => {
   const u = await criarUsuarioNovo()
@@ -34,7 +52,7 @@ test("trocar a senha numa sessão derruba outra sessão aberta antes da troca", 
 
   // Sessão 2: outro navegador, com o próprio par de tokens (login independente)
   const ctx = await request.newContext({ baseURL: API_URL })
-  const login = await (await ctx.post("/api/auth/login", { data: { email: u.email, senha: u.senha } })).json()
+  const login = tokensDaResposta(await ctx.post("/api/auth/login", { data: { email: u.email, senha: u.senha } }))
   await ctx.dispose()
   const outroContexto = await browser.newContext({ baseURL: APP_URL })
   const outraAba = await outroContexto.newPage()
