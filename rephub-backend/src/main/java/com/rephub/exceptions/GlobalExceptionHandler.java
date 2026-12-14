@@ -1,5 +1,6 @@
 package com.rephub.exceptions;
 
+import java.time.format.DateTimeParseException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -84,5 +85,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<String> handleTipoInvalido(MethodArgumentTypeMismatchException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Parâmetro inválido: " + ex.getName());
+    }
+
+    // Data de filtro em texto fora de yyyy-MM-dd (ex.: ?inicio=31-12-2026 em pedidos e relatórios)
+    @ExceptionHandler(DateTimeParseException.class)
+    public ResponseEntity<String> handleDataInvalida(DateTimeParseException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Data inválida: use o formato aaaa-mm-dd");
     }
 }

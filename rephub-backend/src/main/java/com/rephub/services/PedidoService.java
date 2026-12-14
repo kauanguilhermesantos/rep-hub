@@ -392,7 +392,7 @@ public class PedidoService {
             String donoId = pedido.getUsuario() != null ? pedido.getUsuario().getId() : null;
             Marca marca = marcaRepository.findById(pedido.getMarca().getId())
                     .filter(m -> donoId != null && m.getUsuario() != null && donoId.equals(m.getUsuario().getId()))
-                    .orElseThrow(() -> new RuntimeException("Marca não encontrada!"));
+                    .orElseThrow(() -> new RecursoNaoEncontradoException("Marca não encontrada"));
             if (Boolean.FALSE.equals(marca.getAtiva())) {
                 throw new RegraNegocioException("A marca está inativa. Reative-a para lançar novos pedidos.");
             }
@@ -425,7 +425,7 @@ public class PedidoService {
             String donoId = existingPedido.getUsuario() != null ? existingPedido.getUsuario().getId() : null;
             Marca marca = marcaRepository.findById(pedido.getMarca().getId())
                     .filter(m -> donoId != null && m.getUsuario() != null && donoId.equals(m.getUsuario().getId()))
-                    .orElseThrow(() -> new RuntimeException("Marca não encontrada!"));
+                    .orElseThrow(() -> new RecursoNaoEncontradoException("Marca não encontrada"));
             existingPedido.setMarca(marca);
         }
 
