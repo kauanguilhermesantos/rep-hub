@@ -407,6 +407,8 @@ public class PedidoService {
         if (pedido.getDataCadastro() == null) {
             pedido.setDataCadastro(LocalDateTime.now());
         }
+        // Calculada aqui, nunca o valor que veio do cliente
+        pedido.setValorComissao(Dinheiro.valorComissao(pedido.getValorTotal(), pedido.getComissaoPercentual()));
 
         return preencherPrepostoNome(List.of(pedidoRepository.save(pedido))).get(0);
     }
@@ -445,9 +447,8 @@ public class PedidoService {
             existingPedido.setComissaoPercentual(pedido.getComissaoPercentual());
         }
 
-        if (pedido.getValorComissao() != null) {
-            existingPedido.setValorComissao(pedido.getValorComissao());
-        }
+        existingPedido.setValorComissao(
+                Dinheiro.valorComissao(existingPedido.getValorTotal(), existingPedido.getComissaoPercentual()));
 
         if (pedido.getCondicaoPagamento() != null) {
             existingPedido.setCondicaoPagamento(pedido.getCondicaoPagamento());

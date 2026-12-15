@@ -33,6 +33,11 @@ public final class Dinheiro {
         return valor.divide(BigDecimal.valueOf(12), 2, RoundingMode.HALF_UP);
     }
 
+    /** Comissão do representante: valor total do pedido × % / 100, 2 casas HALF_UP. Sem percentual vale 0.00. */
+    public static double valorComissao(Double valorTotal, Double percentual) {
+        return valorComissaoPreposto(valorTotal, percentual == null ? null : BigDecimal.valueOf(percentual)).doubleValue();
+    }
+
     /** valor total do pedido × % do preposto / 100, 2 casas HALF_UP. Sem preposto (percentual null) vale 0.00. */
     public static BigDecimal valorComissaoPreposto(Double valorTotal, BigDecimal percentual) {
         if (percentual == null) {
