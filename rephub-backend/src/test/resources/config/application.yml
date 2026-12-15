@@ -1,0 +1,19 @@
+# Configuração dos testes (mvn test). Fica em config/ para sobrepor o application.yml principal sem substituí-lo.
+# Banco SEMPRE rephub_test: os testes apagam dados e nunca podem tocar no banco de desenvolvimento (rephub).
+# Só o MONGO_URI vem do ambiente; o resto é fixo e falso.
+spring:
+  mongodb:
+    database: rephub_test
+
+jwt:
+  secret: segredo-so-para-testes-automatizados-com-mais-de-32-bytes
+
+# Todas as requisições dos testes saem do mesmo IP; os limites por e-mail continuam os padrões
+limite-tentativas:
+  login-ip: 100000
+  cadastro-ip: 100000
+  recuperacao-ip: 100000
+
+spring.mail:
+  host: localhost
+  port: 1025

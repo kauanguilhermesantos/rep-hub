@@ -1,0 +1,200 @@
+package com.rephub.controllers;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.time.LocalDate;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import com.rephub.ApiIntegracao;
+
+/** Viagens pela API: lucro a partir de pedidos e despesas, finalização, filtros e validações. */
+class ViagensApiTest extends ApiIntegracao {
+
+    private static final LocalDate HOJE = LocalDate.now();
+
+    private String token;
+    private String marca;
+
+    @BeforeEach
+    void preparar() throws Exception {
+        token = cadastrarELogar("viagens@teste.com");
+        marca = ler(como(token, post("/api/marcas"), "{\"nome\":\"Marca\"}"), "$.id");
+    }
+
+    @Test
+    void lucroEComissaoDosPedidosMenosDespesas() throws Exception {
+        String viagem = viagem("Sertão", HOJE);
+        String pedido = pedido("2000", "5"); // comissão 100,00
+        como(token, post("/api/viagens/" + viagem + "/pedidos"), "{\"pedidoIds\":[\"" + pedido + "\"]}")
+                .andExpect(status().isOk());
+        como(token, post("/api/viagens/" + viagem + "/despesas"), despesa("Hotel", "20.25")).andExpect(status().isCreated());
+        String almoco = ler(como(token, post("/api/viagens/" + viagem + "/despesas"), despesa("Almoço", "10.25")), "$.id");
+
+        como(token, get("/api/viagens/" + viagem))
+                .andExpect(jsonPath("$.totalVendas").value(2000.0))
+                .andExpect(jsonPath("$.totalComissao").value(100.0))
+                .andExpect(jsonPath("$.totalDespesas").value(30.5))
+                .andExpect(jsonPath("$.lucro").value(69.5))
+                .andExpect(jsonPath("$.percentualLucro").value(69.5))
+                .andExpect(jsonPath("$.resultadoFinanceiro").value(1969.5))
+                .andExpect(jsonPath("$.quantidadePedidos").value(1))
+                .andExpect(jsonPath("$.quantidadeDespesas").value(2));
+
+        // editar e excluir despesa refazem os totais
+        como(token, put("/api/viagens/" + viagem + "/despesas/" + almoco), despesa("Almoço", "130.25")).andExpect(status().isOk());
+        como(token, get("/api/viagens/" + viagem))
+                .andExpect(jsonPath("$.lucro").value(-50.5))
+                .andExpect(jsonPath("$.percentualLucro").value(-50.5));
+        como(token, delete("/api/viagens/" + viagem + "/despesas/" + almoco)).andExpect(status().isNoContent());
+        como(token, get("/api/viagens/" + viagem + "/despesas"))
+                .andExpect(jsonPath("$.totalDespesas").value(20.25))
+                .andExpect(jsonPath("$.totalPorCategoria[0].categoriaNome").value("Hospedagem"));
+    }
+
+    @Test
+    void pedidoNaoFicaEmDuasViagensEExcluidoSaiDaViagem() throws Exception {
+        String primeira = viagem("Primeira", HOJE);
+        String segunda = viagem("Segunda", HOJE);
+        String pedido = pedido("500", "10");
+
+        como(token, post("/api/viagens/" + primeira + "/pedidos"), "{\"pedidoIds\":[\"" + pedido + "\"]}").andExpect(status().isOk());
+        como(token, post("/api/viagens/" + segunda + "/pedidos"), "{\"pedidoIds\":[\"" + pedido + "\"]}")
+                .andExpect(status().isConflict());
+
+        como(token, delete("/api/pedidos/" + pedido)).andExpect(status().isNoContent());
+        como(token, get("/api/viagens/" + primeira)).andExpect(jsonPath("$.quantidadePedidos").value(0))
+                .andExpect(jsonPath("$.totalComissao").value(0.0))
+                .andExpect(jsonPath("$.percentualLucro").isEmpty());
+    }
+
+    @Test
+    void viagemFinalizadaBloqueiaPedidosMasAceitaDespesas() throws Exception {
+        String viagem = viagem("Litoral", HOJE);
+        String pedido = pedido("100", "10");
+
+        como(token, post("/api/viagens/" + viagem + "/finalizar")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("FINALIZADA"))
+                .andExpect(jsonPath("$.dataFinalizacao").isNotEmpty());
+        como(token, post("/api/viagens/" + viagem + "/finalizar")).andExpect(status().isOk()); // idempotente
+
+        como(token, post("/api/viagens/" + viagem + "/pedidos"), "{\"pedidoIds\":[\"" + pedido + "\"]}")
+                .andExpect(status().isConflict());
+        como(token, post("/api/viagens/" + viagem + "/despesas"), despesa("Pedágio", "12")).andExpect(status().isCreated());
+    }
+
+    @Test
+    void viagemQueAindaNaoComecouNaoFinaliza() throws Exception {
+        como(token, post("/api/viagens/" + viagem("Futura", HOJE.plusDays(3)) + "/finalizar"))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void filtraPorStatusEPeriodoDaMaisRecenteParaAMaisAntiga() throws Exception {
+        viagem("Antiga", HOJE.minusDays(60));
+        String recente = viagem("Recente", HOJE.minusDays(2));
+        como(token, post("/api/viagens/" + recente + "/finalizar")).andExpect(status().isOk());
+        viagem("Hoje", HOJE);
+
+        como(token, get("/api/viagens")).andExpect(jsonPath("$.length()").value(3))
+                .andExpect(jsonPath("$[0].titulo").value("Hoje"))
+                .andExpect(jsonPath("$[2].titulo").value("Antiga"));
+        como(token, get("/api/viagens?status=FINALIZADA")).andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].titulo").value("Recente"));
+        como(token, get("/api/viagens?inicio=" + HOJE.minusDays(30) + "&fim=" + HOJE))
+                .andExpect(jsonPath("$.length()").value(2));
+        como(token, get("/api/viagens?status=QUALQUER")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void camposInvalidosDao400ComMensagemPorCampo() throws Exception {
+        como(token, post("/api/viagens"), "{\"titulo\":\" \"}").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.titulo").value("O título é obrigatório"))
+                .andExpect(jsonPath("$.dataInicio").value("A data de início é obrigatória"));
+
+        String viagem = viagem("Válida", HOJE);
+        como(token, post("/api/viagens/" + viagem + "/despesas"),
+                "{\"categoria\":\"ALIMENTACAO\",\"descricao\":\"\",\"valor\":0,\"data\":\"" + HOJE.plusDays(1)
+                        + "\",\"formaPagamento\":\"PIX\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.descricao").value("A descrição é obrigatória"))
+                .andExpect(jsonPath("$.valor").value("O valor deve ser maior que zero"))
+                .andExpect(jsonPath("$.data").value("A data da despesa não pode ser futura"));
+        como(token, post("/api/viagens/" + viagem + "/despesas"), despesa("Ok", "10.999"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.valor").value("O valor deve ter no máximo 2 casas decimais"));
+        como(token, post("/api/viagens/" + viagem + "/despesas"), despesa("Ok", "10").replace("HOSPEDAGEM", "INEXISTENTE"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void disponiveisExcluiPedidosDeQualquerViagemDoUsuarioEOrdenaDoMaisRecente() throws Exception {
+        String atual = viagem("Atual", HOJE);
+        String outra = viagem("Outra", HOJE);
+        String antigo = pedido("100", "10");
+        Thread.sleep(5); // datas distintas no Mongo (precisão de milissegundos)
+        String associado = pedido("200", "10");
+        Thread.sleep(5);
+        String recente = pedido("300", "10");
+        como(token, post("/api/viagens/" + outra + "/pedidos"), "{\"pedidoIds\":[\"" + associado + "\"]}")
+                .andExpect(status().isOk());
+
+        como(token, get("/api/viagens/" + atual + "/pedidos-disponiveis"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].id").value(recente))
+                .andExpect(jsonPath("$[1].id").value(antigo))
+                .andExpect(jsonPath("$[0].cliente").value("Cliente"))
+                .andExpect(jsonPath("$[0].marcaNome").value("Marca"))
+                .andExpect(jsonPath("$[0].cidade").value("Fortaleza"))
+                .andExpect(jsonPath("$[0].quantPares").value(10))
+                .andExpect(jsonPath("$[0].valorTotal").value(300.0))
+                .andExpect(jsonPath("$[0].valorComissao").value(30.0))
+                .andExpect(jsonPath("$[0].dataCadastro").isNotEmpty());
+    }
+
+    @Test
+    void disponiveisNaoMostraPedidosDeOutroUsuario() throws Exception {
+        String atual = viagem("Atual", HOJE);
+        String meu = pedido("100", "10");
+        String outroToken = cadastrarELogar("outro-viagens@teste.com");
+        String outraMarca = ler(como(outroToken, post("/api/marcas"), "{\"nome\":\"Outra\"}"), "$.id");
+        como(outroToken, post("/api/pedidos"), "{\"marca\":{\"id\":\"" + outraMarca + "\"},\"cliente\":\"X\","
+                + "\"quantPares\":1,\"valorTotal\":50,\"comissaoPercentual\":5,\"valorComissao\":0,\"estado\":\"CE\",\"cidade\":\"Fortaleza\"}")
+                .andExpect(status().is2xxSuccessful());
+
+        como(token, get("/api/viagens/" + atual + "/pedidos-disponiveis"))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(meu));
+    }
+
+    @Test
+    void viagemSemPedidosMostraTodos() throws Exception {
+        String atual = viagem("Atual", HOJE);
+        pedido("100", "10");
+        pedido("200", "10");
+
+        como(token, get("/api/viagens/" + atual + "/pedidos-disponiveis")).andExpect(jsonPath("$.length()").value(2));
+    }
+
+    private String viagem(String titulo, LocalDate inicio) throws Exception {
+        return ler(como(token, post("/api/viagens"), "{\"titulo\":\"" + titulo + "\",\"dataInicio\":\"" + inicio + "\"}"), "$.id");
+    }
+
+    private String pedido(String valorTotal, String percentual) throws Exception {
+        return ler(como(token, post("/api/pedidos"), "{\"marca\":{\"id\":\"" + marca + "\"},\"cliente\":\"Cliente\","
+                + "\"quantPares\":10,\"valorTotal\":" + valorTotal + ",\"comissaoPercentual\":" + percentual
+                + ",\"valorComissao\":0,\"estado\":\"CE\",\"cidade\":\"Fortaleza\",\"data\":\"" + HOJE + "\"}"), "$.id");
+    }
+
+    private static String despesa(String descricao, String valor) {
+        return "{\"categoria\":\"HOSPEDAGEM\",\"descricao\":\"" + descricao + "\",\"valor\":" + valor
+                + ",\"data\":\"" + HOJE + "\",\"formaPagamento\":\"PIX\"}";
+    }
+}

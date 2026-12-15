@@ -28,6 +28,17 @@ class DinheiroTest {
     }
 
     @Test
+    void valorComissao_valorTotalVezesPercentualComDuasCasasHalfUp() {
+        assertThat(Dinheiro.valorComissao(4999.0, 3.0)).isEqualTo(149.97);
+        // 333,33 × 1,5% = 4,99995 -> 5,00; 10,10 × 2,5% = 0,2525 -> 0,25
+        assertThat(Dinheiro.valorComissao(333.33, 1.5)).isEqualTo(5.0);
+        assertThat(Dinheiro.valorComissao(10.10, 2.5)).isEqualTo(0.25);
+        // 0,1 × 5% = 0,005 -> 0,01: sem erro de ponto flutuante empurrando para baixo
+        assertThat(Dinheiro.valorComissao(0.1, 5.0)).isEqualTo(0.01);
+        assertThat(Dinheiro.valorComissao(1000.0, null)).isEqualTo(0.0);
+    }
+
+    @Test
     void umDozeAvos_divideComDuasCasasHalfUp() {
         assertThat(Dinheiro.umDozeAvos(new BigDecimal("120.00"))).isEqualTo("10.00");
         // 100 / 12 = 8.3333 -> 8.33; 0.30 / 12 = 0.025 -> 0.03 (HALF_UP)

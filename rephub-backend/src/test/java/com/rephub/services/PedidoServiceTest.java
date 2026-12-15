@@ -162,7 +162,7 @@ class PedidoServiceTest {
     @Test
     void comissaoDoPrepostoIncideSobreOValorDoPedidoENaoSobreAComissao() {
         // Caso real: pedido de 4999.00 com 6% (299.94) e preposto 3% -> 149.97 (e não 9.00)
-        Pedido criado = service.createPedido(comValores(pedido(ativo.getId(), "3"), 4999.0, 299.94));
+        Pedido criado = service.createPedido(comValores(pedido(ativo.getId(), "3"), 4999.0, 6.0));
 
         assertThat(criado.getValorComissaoPreposto()).isEqualTo("149.97");
         assertThat(pedidos.findById(criado.getId()).orElseThrow().getValorComissaoPreposto()).isEqualTo("149.97");
@@ -170,10 +170,10 @@ class PedidoServiceTest {
 
     @Test
     void historicoTrazSoPedidosDoPrepostoDoMaisRecenteParaOMaisAntigo() {
-        Pedido primeiro = service.createPedido(comValores(pedido(ativo.getId(), "10.00"), 1000.0, 100.0));
-        service.createPedido(comValores(pedido(outroAtivo.getId(), "10.00"), 500.0, 50.0));
-        service.createPedido(comValores(pedido(null, null), 300.0, 30.0));
-        Pedido segundo = service.createPedido(comValores(pedido(ativo.getId(), "50.00"), 2000.0, 200.0));
+        Pedido primeiro = service.createPedido(comValores(pedido(ativo.getId(), "10.00"), 1000.0, 10.0));
+        service.createPedido(comValores(pedido(outroAtivo.getId(), "10.00"), 500.0, 10.0));
+        service.createPedido(comValores(pedido(null, null), 300.0, 10.0));
+        Pedido segundo = service.createPedido(comValores(pedido(ativo.getId(), "50.00"), 2000.0, 10.0));
 
         var pagina = service.listarDoPreposto(dono.getId(), ativo.getId(), 0, 10);
 
@@ -186,11 +186,11 @@ class PedidoServiceTest {
     @Test
     void resumoSomaComissaoDoPrepostoECalculaUmDozeAvos() {
         // Sobre o valor do pedido: 1000 × 10% = 100.00; 2000 × 50% = 1000.00; 333.30 × 2.5% = 8.3325 -> 8.33
-        service.createPedido(comValores(pedido(ativo.getId(), "10.00"), 1000.0, 100.0));
-        service.createPedido(comValores(pedido(ativo.getId(), "50.00"), 2000.0, 200.0));
-        service.createPedido(comValores(pedido(ativo.getId(), "2.50"), 333.3, 33.33));
-        service.createPedido(comValores(pedido(outroAtivo.getId(), "90.00"), 9000.0, 900.0));
-        service.createPedido(comValores(pedido(null, null), 300.0, 30.0));
+        service.createPedido(comValores(pedido(ativo.getId(), "10.00"), 1000.0, 10.0));
+        service.createPedido(comValores(pedido(ativo.getId(), "50.00"), 2000.0, 10.0));
+        service.createPedido(comValores(pedido(ativo.getId(), "2.50"), 333.3, 10.0));
+        service.createPedido(comValores(pedido(outroAtivo.getId(), "90.00"), 9000.0, 10.0));
+        service.createPedido(comValores(pedido(null, null), 300.0, 10.0));
 
         var resumo = service.resumirPreposto(dono.getId(), ativo.getId());
 
@@ -213,7 +213,7 @@ class PedidoServiceTest {
 
     @Test
     void historicoEResumoDePrepostoDeOutroUsuarioDao404() {
-        service.createPedido(comValores(pedido(ativo.getId(), "10.00"), 1000.0, 100.0));
+        service.createPedido(comValores(pedido(ativo.getId(), "10.00"), 1000.0, 10.0));
 
         assertThatThrownBy(() -> service.listarDoPreposto(dono.getId(), deOutroUsuario.getId(), 0, 10))
                 .isInstanceOf(RecursoNaoEncontradoException.class);
@@ -227,15 +227,15 @@ class PedidoServiceTest {
     @Test
     void relatorioDePrepostosSomaPorPrepostoEBateComOTotalGeral() {
         // Ana: 1000 × 10% = 100.00 e 333.30 × 2.5% = 8.33; Carla (inativa hoje, vendeu antes): 500 × 4% = 20.00
-        service.createPedido(noDia(comValores(pedido(ativo.getId(), "10.00"), 1000.0, 100.0), 2026, 11, 3));
-        service.createPedido(noDia(comValores(pedido(ativo.getId(), "2.50"), 333.3, 33.33), 2026, 11, 30));
-        Pedido daCarla = noDia(comValores(pedido(inativo.getId(), "4.00"), 500.0, 50.0), 2026, 11, 10);
+        service.createPedido(noDia(comValores(pedido(ativo.getId(), "10.00"), 1000.0, 10.0), 2026, 11, 3));
+        service.createPedido(noDia(comValores(pedido(ativo.getId(), "2.50"), 333.3, 10.0), 2026, 11, 30));
+        Pedido daCarla = noDia(comValores(pedido(inativo.getId(), "4.00"), 500.0, 10.0), 2026, 11, 10);
         daCarla.setPrepostoId(null); // grava direto: inativo não pode ser vinculado por createPedido
         daCarla = service.createPedido(daCarla);
         daCarla.setPrepostoId(inativo.getId());
         daCarla.setComissaoPrepostoPercentual(new BigDecimal("4.00"));
         pedidos.save(daCarla);
-        service.createPedido(noDia(comValores(pedido(null, null), 300.0, 30.0), 2026, 11, 5)); // sem preposto: fora
+        service.createPedido(noDia(comValores(pedido(null, null), 300.0, 10.0), 2026, 11, 5)); // sem preposto: fora
 
         var relatorio = service.relatorioPrepostos(dono.getId(), null, NOV_INICIO, NOV_FIM);
 
@@ -251,10 +251,10 @@ class PedidoServiceTest {
 
     @Test
     void relatorioDePrepostosFiltraPorMesAnoEPreposto() {
-        service.createPedido(noDia(comValores(pedido(ativo.getId(), "10.00"), 1000.0, 100.0), 2026, 10, 31));
-        service.createPedido(noDia(comValores(pedido(ativo.getId(), "10.00"), 2000.0, 200.0), 2026, 11, 1));
-        service.createPedido(noDia(comValores(pedido(ativo.getId(), "10.00"), 4000.0, 400.0), 2025, 11, 15));
-        service.createPedido(noDia(comValores(pedido(outroAtivo.getId(), "10.00"), 8000.0, 800.0), 2026, 11, 20));
+        service.createPedido(noDia(comValores(pedido(ativo.getId(), "10.00"), 1000.0, 10.0), 2026, 10, 31));
+        service.createPedido(noDia(comValores(pedido(ativo.getId(), "10.00"), 2000.0, 10.0), 2026, 11, 1));
+        service.createPedido(noDia(comValores(pedido(ativo.getId(), "10.00"), 4000.0, 10.0), 2025, 11, 15));
+        service.createPedido(noDia(comValores(pedido(outroAtivo.getId(), "10.00"), 8000.0, 10.0), 2026, 11, 20));
 
         assertThat(service.relatorioPrepostos(dono.getId(), ativo.getId(), NOV_INICIO, NOV_FIM).total()
                 .getValorTotalVendas()).isEqualTo("2000.00");
@@ -326,10 +326,11 @@ class PedidoServiceTest {
         return p;
     }
 
-    private Pedido comValores(Pedido p, double valorTotal, double valorComissao) {
+    // A comissão do representante é calculada pelo service: valorTotal × percentual
+    private Pedido comValores(Pedido p, double valorTotal, double percentualComissao) {
         p.setQuantPares(10);
         p.setValorTotal(valorTotal);
-        p.setValorComissao(valorComissao);
+        p.setComissaoPercentual(percentualComissao);
         return p;
     }
 
