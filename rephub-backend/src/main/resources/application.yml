@@ -3,7 +3,7 @@ spring:
     name: rephub-backend
   mongodb:
     uri: ${MONGO_URI}
-    database: rephub
+    database: ${MONGO_DATABASE:rephub}
 # jwt
 jwt:
   secret: ${JWT_SECRET}

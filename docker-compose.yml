@@ -21,6 +21,7 @@ services:
       - "8080:8080"
     environment:
       MONGO_URI: ${MONGO_URI}
+      MONGO_DATABASE: ${MONGO_DATABASE:-rephub}
       JWT_SECRET: ${JWT_SECRET}
       # Sem SMTP_HOST no .env, os e-mails vão para o Mailpit (veja em http://localhost:8025)
       SMTP_HOST: ${SMTP_HOST:-mailpit}
