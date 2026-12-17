@@ -33,7 +33,7 @@ class IndicesMongoConfigTest {
     void ignoraIndicesDoUsuarioEmbutidoEmPedidoEMarca() {
         // Sem "usuario.email" único: isso limitaria a um pedido/uma marca por usuário
         assertThat(nomes(Pedido.class)).containsExactlyInAnyOrder("idx_pedido_usuario_data", "idx_pedido_usuario_preposto");
-        assertThat(nomes(Marca.class)).isEmpty();
+        assertThat(nomes(Marca.class)).containsExactly("idx_marca_usuario");
     }
 
     @Test

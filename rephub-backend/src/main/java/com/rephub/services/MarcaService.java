@@ -1,11 +1,15 @@
 package com.rephub.services;
 
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
+import org.bson.Document;
 import org.springframework.beans.BeanUtils;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.aggregation.Aggregation;
+import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.stereotype.Service;
 
 import com.rephub.exceptions.RegraNegocioException;
@@ -13,7 +17,6 @@ import com.rephub.models.Marca;
 import com.rephub.models.Pedido;
 import com.rephub.models.Usuario;
 import com.rephub.repositories.MarcaRepository;
-import com.rephub.repositories.PedidoRepository;
 import com.rephub.repositories.UsuarioRepository;
 
 import lombok.AllArgsConstructor;
@@ -23,7 +26,7 @@ import lombok.AllArgsConstructor;
 public class MarcaService {
     private MarcaRepository marcaRepository;
     private UsuarioRepository usuarioRepository;
-    private PedidoRepository pedidoRepository;
+    private MongoTemplate mongoTemplate;
 
     /**
      * Retorna as marcas do usuário informado com o totalPedidos calculado na hora, contando
@@ -31,19 +34,17 @@ public class MarcaService {
      * salvo, que ficaria desatualizado a cada pedido criado/editado/excluído).
      */
     public List<Marca> getAllMarcas(String usuarioId) {
-        List<Marca> marcas = marcaRepository.findAll().stream()
-                .filter(m -> pertenceAoUsuario(m, usuarioId))
-                .collect(Collectors.toList());
-        List<Pedido> pedidosDoUsuario = pedidoRepository.findByUsuario_Id(usuarioId);
+        List<Marca> marcas = marcaRepository.findByUsuario_Id(usuarioId);
 
-        Map<String, Long> contagemPorMarca = pedidosDoUsuario.stream()
-                .filter(p -> p.getMarca() != null && p.getMarca().getId() != null)
-                .collect(Collectors.groupingBy(p -> p.getMarca().getId(), Collectors.counting()));
+        // Contagem feita pelo Mongo: só volta um documento por marca, não os pedidos
+        Aggregation agregacao = Aggregation.newAggregation(
+                Aggregation.match(Criteria.where("usuario.id").is(usuarioId).and("marca.id").ne(null)),
+                Aggregation.group("marca.id").count().as("total"));
+        Map<String, Long> contagemPorMarca = new HashMap<>();
+        mongoTemplate.aggregate(agregacao, Pedido.class, Document.class).forEach(d ->
+                contagemPorMarca.put(String.valueOf(d.get("_id")), ((Number) d.get("total")).longValue()));
 
-        marcas.forEach(marca -> {
-            long total = contagemPorMarca.getOrDefault(marca.getId(), 0L);
-            marca.setTotalPedidos((int) total);
-        });
+        marcas.forEach(marca -> marca.setTotalPedidos(contagemPorMarca.getOrDefault(marca.getId(), 0L).intValue()));
 
         return marcas;
     }
