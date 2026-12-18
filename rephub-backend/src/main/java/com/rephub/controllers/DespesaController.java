@@ -1,5 +1,6 @@
 package com.rephub.controllers;
 
+import com.rephub.security.UsuarioAutenticado;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -11,14 +12,11 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
 
 import com.rephub.dto.DespesaRequest;
 import com.rephub.dto.DespesaResponse;
 import com.rephub.dto.DespesasViagemResponse;
-import com.rephub.models.Usuario;
 import com.rephub.services.DespesaService;
-import com.rephub.services.UsuarioService;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -29,15 +27,10 @@ import lombok.RequiredArgsConstructor;
 public class DespesaController {
 
     private final DespesaService despesaService;
-    private final UsuarioService usuarioService;
 
     // O dono vem SEMPRE do token, nunca do corpo ou da URL
     private String usuarioId(Authentication authentication) {
-        Usuario usuario = authentication == null ? null : usuarioService.findByEmail(authentication.getName());
-        if (usuario == null) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Usuário não autenticado");
-        }
-        return usuario.getId();
+        return UsuarioAutenticado.de(authentication).getId();
     }
 
     @GetMapping

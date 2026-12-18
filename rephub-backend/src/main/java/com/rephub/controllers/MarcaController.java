@@ -1,5 +1,6 @@
 package com.rephub.controllers;
 
+import com.rephub.security.UsuarioAutenticado;
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
@@ -18,7 +19,6 @@ import com.rephub.dto.MarcaRequest;
 import com.rephub.models.Marca;
 import com.rephub.models.Usuario;
 import com.rephub.services.MarcaService;
-import com.rephub.services.UsuarioService;
 
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
@@ -28,17 +28,16 @@ import lombok.AllArgsConstructor;
 @RequestMapping("/api/marcas")
 public class MarcaController {
     private final MarcaService marcaService;
-    private final UsuarioService usuarioService;
 
     @GetMapping
     public ResponseEntity<List<Marca>> getAllMarcas(Authentication authentication) {
-        Usuario usuarioLogado = usuarioService.findByEmail(authentication.getName());
+        Usuario usuarioLogado = UsuarioAutenticado.de(authentication);
         return ResponseEntity.ok(marcaService.getAllMarcas(usuarioLogado.getId()));
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<Marca> getMarcaById(Authentication authentication, @PathVariable String id) {
-        Usuario usuarioLogado = usuarioService.findByEmail(authentication.getName());
+        Usuario usuarioLogado = UsuarioAutenticado.de(authentication);
         Marca marca = marcaService.findByIdDoUsuario(id, usuarioLogado.getId());
         if (marca == null) {
             return ResponseEntity.notFound().build();
@@ -48,7 +47,7 @@ public class MarcaController {
 
     @PostMapping
     public ResponseEntity<Marca> createMarca(Authentication authentication, @Valid @RequestBody MarcaRequest request) {
-        Usuario usuarioLogado = usuarioService.findByEmail(authentication.getName());
+        Usuario usuarioLogado = UsuarioAutenticado.de(authentication);
 
         Marca marca = new Marca();
         marca.setNome(request.getNome());
@@ -59,7 +58,7 @@ public class MarcaController {
 
     @PutMapping("/{id}")
     public ResponseEntity<Marca> updateMarcaById(Authentication authentication, @PathVariable String id, @Valid @RequestBody MarcaRequest request) {
-        Usuario usuarioLogado = usuarioService.findByEmail(authentication.getName());
+        Usuario usuarioLogado = UsuarioAutenticado.de(authentication);
         Marca marca = new Marca();
         marca.setId(id);
         marca.setNome(request.getNome());
@@ -84,7 +83,7 @@ public class MarcaController {
     }
 
     private ResponseEntity<Marca> alterarStatus(Authentication authentication, String id, boolean ativa) {
-        Usuario usuarioLogado = usuarioService.findByEmail(authentication.getName());
+        Usuario usuarioLogado = UsuarioAutenticado.de(authentication);
         Marca marca = marcaService.alterarStatus(id, usuarioLogado.getId(), ativa);
         if (marca == null) {
             return ResponseEntity.notFound().build();
@@ -94,7 +93,7 @@ public class MarcaController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Marca> deleteMarcaById(Authentication authentication, @PathVariable String id) {
-        Usuario usuarioLogado = usuarioService.findByEmail(authentication.getName());
+        Usuario usuarioLogado = UsuarioAutenticado.de(authentication);
         Marca marca = marcaService.deleteMarca(id, usuarioLogado.getId());
         if (marca == null) {
             return ResponseEntity.notFound().build();

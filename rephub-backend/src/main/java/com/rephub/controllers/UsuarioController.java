@@ -1,5 +1,6 @@
 package com.rephub.controllers;
 
+import com.rephub.security.UsuarioAutenticado;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -44,11 +45,7 @@ public class UsuarioController {
 
     @GetMapping("/me")
     public ResponseEntity<Usuario> getMe(Authentication authentication) {
-        Usuario usuario = usuarioService.findByEmail(authentication.getName());
-        if (usuario == null) {
-            return ResponseEntity.notFound().build();
-        }
-        return ResponseEntity.ok(usuario);
+        return ResponseEntity.ok(UsuarioAutenticado.de(authentication));
     }
 
     @PutMapping("/me")

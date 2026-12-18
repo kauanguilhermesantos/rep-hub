@@ -1,5 +1,6 @@
 package com.rephub.controllers;
 
+import com.rephub.security.UsuarioAutenticado;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -11,17 +12,14 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
 
 import com.rephub.dto.PaginaPedidosResponse;
 import com.rephub.dto.PaginaPrepostosResponse;
 import com.rephub.dto.PrepostoRequest;
 import com.rephub.dto.PrepostoResponse;
 import com.rephub.dto.ResumoPrepostoResponse;
-import com.rephub.models.Usuario;
 import com.rephub.services.PedidoService;
 import com.rephub.services.PrepostoService;
-import com.rephub.services.UsuarioService;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -33,15 +31,10 @@ public class PrepostoController {
 
     private final PrepostoService prepostoService;
     private final PedidoService pedidoService;
-    private final UsuarioService usuarioService;
 
     // O dono vem SEMPRE do token, nunca do corpo ou da URL
     private String usuarioId(Authentication authentication) {
-        Usuario usuario = authentication == null ? null : usuarioService.findByEmail(authentication.getName());
-        if (usuario == null) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Usuário não autenticado");
-        }
-        return usuario.getId();
+        return UsuarioAutenticado.de(authentication).getId();
     }
 
     // GET /api/prepostos?page=0&size=20&situacao=ativos&busca=jo&ordenarPor=nome&direcao=asc

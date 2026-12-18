@@ -1,18 +1,17 @@
 package com.rephub.controllers;
 
+import com.rephub.security.UsuarioAutenticado;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
 
 import com.rephub.dto.RelatorioDespesasResponse;
 import com.rephub.dto.RelatorioDespesasResponse.Agrupamento;
@@ -22,7 +21,6 @@ import com.rephub.dto.RelatorioPrepostosResponse;
 import com.rephub.models.Usuario;
 import com.rephub.services.PedidoService;
 import com.rephub.services.RelatorioService;
-import com.rephub.services.UsuarioService;
 
 import lombok.AllArgsConstructor;
 
@@ -31,7 +29,6 @@ import lombok.AllArgsConstructor;
 @RequestMapping("/api/relatorios")
 public class RelatorioController {
     private final RelatorioService relatorioService;
-    private final UsuarioService usuarioService;
     private final PedidoService pedidoService;
 
     // inicio/fim no formato yyyy-MM-dd (ex: 2026-01-31). Se omitidos, retorna tudo.
@@ -41,7 +38,7 @@ public class RelatorioController {
             @RequestParam(required = false) String inicio,
             @RequestParam(required = false) String fim
     ) {
-        Usuario usuarioLogado = usuarioService.findByEmail(authentication.getName());
+        Usuario usuarioLogado = UsuarioAutenticado.de(authentication);
 
         LocalDateTime dataInicio = inicio != null ? LocalDate.parse(inicio).atStartOfDay() : null;
         LocalDateTime dataFim = fim != null ? LocalDate.parse(fim).atTime(LocalTime.MAX) : null;
@@ -56,11 +53,7 @@ public class RelatorioController {
             @RequestParam String viagemId,
             @RequestParam(defaultValue = "FORMA_PAGAMENTO") Agrupamento agruparPor
     ) {
-        Usuario usuario = authentication == null ? null : usuarioService.findByEmail(authentication.getName());
-        if (usuario == null) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Usuário não autenticado");
-        }
-        return ResponseEntity.ok(relatorioService.despesasAgrupadas(usuario.getId(), viagemId, agruparPor));
+        return ResponseEntity.ok(relatorioService.despesasAgrupadas(usuarioId(authentication), viagemId, agruparPor));
     }
 
     // Totais por preposto, total geral e série do gráfico. Filtros opcionais e combinados: prepostoId
@@ -90,10 +83,6 @@ public class RelatorioController {
     }
 
     private String usuarioId(Authentication authentication) {
-        Usuario usuario = authentication == null ? null : usuarioService.findByEmail(authentication.getName());
-        if (usuario == null) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Usuário não autenticado");
-        }
-        return usuario.getId();
+        return UsuarioAutenticado.de(authentication).getId();
     }
 }

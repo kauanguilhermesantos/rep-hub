@@ -1,5 +1,6 @@
 package com.rephub.controllers;
 
+import com.rephub.security.UsuarioAutenticado;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -22,7 +23,6 @@ import com.rephub.models.Marca;
 import com.rephub.models.Pedido;
 import com.rephub.models.Usuario;
 import com.rephub.services.PedidoService;
-import com.rephub.services.UsuarioService;
 
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
@@ -36,7 +36,6 @@ import java.time.LocalTime;
 @RequestMapping("/api/pedidos")
 public class PedidoController {
     private final PedidoService pedidoService;
-    private final UsuarioService usuarioService;
 
     // GET /api/pedidos?page=0&size=10&busca=...&inicio=yyyy-MM-dd&fim=yyyy-MM-dd
     // page é base 0 e size é limitado a 10 pelo service.
@@ -49,7 +48,7 @@ public class PedidoController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size
     ) {
-        Usuario usuarioLogado = usuarioService.findByEmail(authentication.getName());
+        Usuario usuarioLogado = UsuarioAutenticado.de(authentication);
 
         LocalDateTime dataInicio = inicio != null ? LocalDate.parse(inicio).atStartOfDay() : null;
         LocalDateTime dataFim = fim != null ? LocalDate.parse(fim).atTime(LocalTime.MAX) : null;
@@ -63,7 +62,7 @@ public class PedidoController {
             Authentication authentication,
             @RequestParam(defaultValue = "5") int limit
     ) {
-        Usuario usuarioLogado = usuarioService.findByEmail(authentication.getName());
+        Usuario usuarioLogado = UsuarioAutenticado.de(authentication);
         return ResponseEntity.ok(pedidoService.getPedidosRecentes(usuarioLogado.getId(), limit));
     }
 
@@ -89,7 +88,7 @@ public class PedidoController {
             return ResponseEntity.badRequest().body(erros);
         }
 
-        Usuario usuarioLogado = usuarioService.findByEmail(authentication.getName());
+        Usuario usuarioLogado = UsuarioAutenticado.de(authentication);
 
         Pedido pedido = montarPedido(request);
         pedido.setUsuario(usuarioLogado);
