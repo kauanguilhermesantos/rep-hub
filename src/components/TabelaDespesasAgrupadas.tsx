@@ -2,13 +2,16 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AlertCircle } from 'lucide-react'
-import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import dynamic from 'next/dynamic'
 
 import { FORMAS_PAGAMENTO } from '@/services/despesasService'
 import { buscarDespesasAgrupadas } from '@/services/relatorioService'
 import type { AgrupamentoDespesas, RelatorioDespesas } from '@/types/relatorio'
 import { formatarMoeda, formatarPercentual } from '@/lib/formatoMoeda'
 import { VALOR_OCULTO } from '@/lib/useOcultarValores'
+
+// recharts só é baixado quando o gráfico aparece; a caixa com altura fixa já reserva o espaço
+const GraficoDespesasDesenho = dynamic(() => import('@/components/GraficoDespesasDesenho'), { ssr: false })
 
 const AGRUPAMENTOS: Record<AgrupamentoDespesas, string> = {
   FORMA_PAGAMENTO: 'Forma de pagamento',
@@ -93,33 +96,7 @@ export default function TabelaDespesasAgrupadas({ viagemId, oculto, recarregarQu
         <div className={`transition-opacity ${carregando ? 'opacity-60' : ''}`} aria-busy={carregando}>
         {/* Gráfico é só visual; a tabela abaixo traz os mesmos números para leitores de tela */}
         <div aria-hidden="true" className="mb-6" style={{ height: grupos.length * 40 + 16 }}>
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart
-              layout="vertical"
-              data={grupos.map((g) => ({ ...g, rotulo: nomeGrupo(g.chave, g.nome) }))}
-              margin={{ top: 8, right: 16, bottom: 8, left: 0 }}
-              barCategoryGap={8}
-            >
-              <XAxis type="number" hide />
-              <YAxis
-                type="category"
-                dataKey="rotulo"
-                width={130}
-                tickLine={false}
-                axisLine={false}
-                tick={{ fill: '#4b5563', fontSize: 13 }}
-              />
-              <Tooltip
-                cursor={{ fill: '#f3f4f6' }}
-                formatter={(_v, _n, item) => [
-                  `${moeda(item.payload.total)} (${formatarPercentual(item.payload.percentual)})`,
-                  'Valor total',
-                ]}
-                contentStyle={{ backgroundColor: 'white', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '8px' }}
-              />
-              <Bar dataKey="total" fill="#2563eb" radius={[0, 4, 4, 0]} maxBarSize={24} isAnimationActive={false} />
-            </BarChart>
-          </ResponsiveContainer>
+          <GraficoDespesasDesenho dados={grupos.map((g) => ({ ...g, rotulo: nomeGrupo(g.chave, g.nome) }))} moeda={moeda} />
         </div>
         <div className="overflow-x-auto overscroll-x-contain">
           <table className="w-full min-w-120">

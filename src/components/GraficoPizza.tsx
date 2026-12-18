@@ -3,7 +3,10 @@
 import { DadosGrafico } from '@/types/relatorio'
 import { VALOR_OCULTO } from '@/lib/useOcultarValores'
 import { useEffect, useState } from 'react'
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recharts'
+import dynamic from 'next/dynamic'
+
+// recharts só é baixado quando um gráfico aparece; a caixa h-64 já reserva o espaço
+const GraficoPizzaDesenho = dynamic(() => import('@/components/GraficoPizzaDesenho'), { ssr: false })
 
 interface GraficoPizzaProps {
   dados: DadosGrafico[]
@@ -50,35 +53,7 @@ export default function GraficoPizza({ dados, titulo, valorFormatado, oculto = f
     <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 sm:p-6 min-w-0">
       <h3 className="text-lg font-semibold text-gray-800 mb-4">{titulo}</h3>
       <div className="h-64">
-        <ResponsiveContainer width="100%" height="100%">
-          <PieChart>
-            <Pie
-              data={dados}
-              cx="50%"
-              cy="50%"
-              innerRadius={telaPequena ? 45 : 60}
-              outerRadius={telaPequena ? 65 : 80}
-              paddingAngle={5}
-              dataKey="value"
-              label={telaPequena ? false : ({ name, percent }) => `${name} ${((percent ?? 0) * 100).toFixed(0)}%`}
-              labelLine={false}
-            >
-              {dados.map((entry, index) => (
-                <Cell key={`cell-${index}`} fill={entry.color} />
-              ))}
-            </Pie>
-            <Tooltip 
-              formatter={formatTooltip}
-              contentStyle={{
-                backgroundColor: 'white',
-                border: '1px solid #e5e7eb',
-                borderRadius: '8px',
-                padding: '8px'
-              }}
-            />
-            <Legend />
-          </PieChart>
-        </ResponsiveContainer>
+        <GraficoPizzaDesenho dados={dados} telaPequena={telaPequena} formatTooltip={formatTooltip} />
       </div>
     </div>
   )
