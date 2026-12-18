@@ -10,6 +10,7 @@ import java.util.Map;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.aggregation.Aggregation;
 import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Service;
 
 import com.rephub.dto.MarcaRelatorioResponse;
@@ -19,14 +20,12 @@ import com.rephub.dto.RelatorioDespesasResponse.Agrupamento;
 import com.rephub.dto.RelatorioGeralResponse;
 import com.rephub.models.Despesa;
 import com.rephub.models.Pedido;
-import com.rephub.repositories.PedidoRepository;
 
 import lombok.AllArgsConstructor;
 
 @Service
 @AllArgsConstructor
 public class RelatorioService {
-    private final PedidoRepository pedidoRepository;
     private final ViagemService viagemService;
     private final CategoriaDespesaService categoriaService;
     private final MongoTemplate mongoTemplate;
@@ -34,9 +33,16 @@ public class RelatorioService {
     // Agrega os pedidos do usuário por marca, e calcula os totais gerais.
     // Se inicio/fim forem nulos, considera todos os pedidos (sem filtro de data).
     public RelatorioGeralResponse gerarRelatorio(String usuarioId, LocalDateTime inicio, LocalDateTime fim) {
-        List<Pedido> pedidos = (inicio != null && fim != null)
-                ? pedidoRepository.findByUsuario_IdAndDataCadastroBetween(usuarioId, inicio, fim)
-                : pedidoRepository.findByUsuario_Id(usuarioId);
+        // Período inclusivo nas duas pontas, como a listagem de pedidos
+        Criteria criterios = Criteria.where("usuario.id").is(usuarioId);
+        if (inicio != null && fim != null) {
+            criterios = criterios.and("dataCadastro").gte(inicio).lte(fim);
+        }
+        // Só os campos somados: deixa de trazer as cópias embutidas de usuário e marca
+        Query query = new Query(criterios);
+        query.fields().include("quantPares", "valorTotal", "valorComissao", "comissaoPrepostoPercentual", "marca.id",
+                "marca.nome");
+        List<Pedido> pedidos = mongoTemplate.find(query, Pedido.class);
 
         Map<String, MarcaRelatorioResponse> agregadoPorMarca = new LinkedHashMap<>();
 
