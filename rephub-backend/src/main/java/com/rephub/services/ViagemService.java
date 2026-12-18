@@ -196,15 +196,21 @@ public class ViagemService {
     public List<PedidoViagemResponse> pedidosDisponiveis(String usuarioId, String id) {
         obter(usuarioId, id);
 
+        // Das viagens, só os ids dos pedidos; dos pedidos, só os campos exibidos. O filtro roda no Mongo.
+        Query doUsuario = new Query(Criteria.where("usuarioId").is(usuarioId));
+        doUsuario.fields().include("pedidoIds");
         Set<String> jaAssociados = new HashSet<>();
-        for (Viagem v : viagemRepository.findByUsuarioId(usuarioId)) {
+        for (Viagem v : mongoTemplate.find(doUsuario, Viagem.class)) {
             if (v.getPedidoIds() != null) {
                 jaAssociados.addAll(v.getPedidoIds());
             }
         }
 
-        return pedidoRepository.findByUsuario_IdOrderByDataCadastroDesc(usuarioId).stream()
-                .filter(p -> !jaAssociados.contains(p.getId()))
+        Query livres = new Query(Criteria.where("usuario.id").is(usuarioId).and("id").nin(jaAssociados))
+                .with(Sort.by(Sort.Direction.DESC, "dataCadastro"));
+        livres.fields().include("cliente", "marca.nome", "estado", "cidade", "quantPares", "valorTotal",
+                "valorComissao", "dataCadastro");
+        return mongoTemplate.find(livres, Pedido.class).stream()
                 .map(PedidoViagemResponse::from)
                 .collect(Collectors.toList());
     }
