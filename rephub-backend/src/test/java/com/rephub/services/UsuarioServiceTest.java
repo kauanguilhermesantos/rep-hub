@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.time.Instant;
@@ -16,6 +17,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -31,12 +33,13 @@ class UsuarioServiceTest {
 
     @Mock private UsuarioRepository repository;
     @Mock private RefreshTokenService refreshTokenService;
+    @Mock private MongoTemplate mongoTemplate;
     private final PasswordEncoder encoder = new BCryptPasswordEncoder(4);
     private UsuarioService service;
 
     @BeforeEach
     void preparar() {
-        service = new UsuarioService(repository, encoder, refreshTokenService);
+        service = new UsuarioService(repository, encoder, refreshTokenService, mongoTemplate);
     }
 
     @Test
@@ -134,6 +137,7 @@ class UsuarioServiceTest {
 
         assertThatThrownBy(() -> service.excluirConta("u@teste.com", "errada")).isInstanceOf(SenhaInvalidaException.class);
         verify(repository, never()).delete(any());
+        verifyNoInteractions(mongoTemplate);
 
         service.excluirConta("u@teste.com", "Senha@12345");
         verify(refreshTokenService).revogarTodosDoUsuario("id-u");

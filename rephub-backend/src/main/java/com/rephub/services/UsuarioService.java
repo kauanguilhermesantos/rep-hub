@@ -3,14 +3,25 @@ package com.rephub.services;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import com.rephub.dto.AtualizarPerfilRequest;
 import com.rephub.exceptions.SenhaInvalidaException;
+import com.rephub.models.CategoriaPersonalizada;
+import com.rephub.models.Despesa;
+import com.rephub.models.Marca;
+import com.rephub.models.Pedido;
+import com.rephub.models.Preposto;
+import com.rephub.models.TokenRedefinicaoSenha;
 import com.rephub.models.Usuario;
+import com.rephub.models.Viagem;
 import com.rephub.repositories.UsuarioRepository;
 
 import lombok.AllArgsConstructor;
@@ -21,6 +32,7 @@ public class UsuarioService {
     private UsuarioRepository usuarioRepository;
     private PasswordEncoder passwordEncoder;
     private RefreshTokenService refreshTokenService;
+    private MongoTemplate mongoTemplate;
 
     // shortcut: truncado ao segundo (precisão do iat), então um token emitido no mesmo segundo da troca ainda vale
     private static Instant agoraEmSegundos() {
@@ -101,7 +113,7 @@ public class UsuarioService {
     }
 
     /**
-     * Exclui a conta do usuário logado, exigindo confirmação da senha.
+     * Exclui a conta do usuário logado e todos os dados dele, exigindo confirmação da senha.
      */
     public void excluirConta(String email, String senha) {
         Usuario usuario = findByEmail(email);
@@ -113,7 +125,16 @@ public class UsuarioService {
             throw new SenhaInvalidaException("Senha incorreta");
         }
 
-        refreshTokenService.revogarTodosDoUsuario(usuario.getId());
+        String id = usuario.getId();
+        for (Class<?> tipo : List.of(Pedido.class, Marca.class)) {
+            mongoTemplate.remove(new Query(Criteria.where("usuario.id").is(id)), tipo);
+        }
+        for (Class<?> tipo : List.of(Despesa.class, Viagem.class, Preposto.class, CategoriaPersonalizada.class,
+                TokenRedefinicaoSenha.class)) {
+            mongoTemplate.remove(new Query(Criteria.where("usuarioId").is(id)), tipo);
+        }
+        refreshTokenService.revogarTodosDoUsuario(id);
+        // Por último: se algo acima falhar, a pessoa ainda entra e tenta de novo
         usuarioRepository.delete(usuario);
     }
 }
