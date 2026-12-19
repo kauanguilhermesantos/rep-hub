@@ -155,8 +155,8 @@ public class PedidoController {
     }
 
     private boolean pertenceAoUsuario(Pedido pedido, Authentication authentication) {
+        // Pelo id: o e-mail guardado no pedido fica antigo quando o usuário troca o dele
         return pedido.getUsuario() != null
-                && pedido.getUsuario().getEmail() != null
-                && pedido.getUsuario().getEmail().equalsIgnoreCase(authentication.getName());
+                && UsuarioAutenticado.de(authentication).getId().equals(pedido.getUsuario().getId());
     }
 }

@@ -1,5 +1,6 @@
 package com.rephub.controllers;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -14,6 +15,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import com.rephub.ApiIntegracao;
+import com.rephub.security.CookiesAutenticacao;
 
 /** Pedidos pela API: comissão calculada no servidor, paginação, filtros e validações de entrada. */
 class PedidosApiTest extends ApiIntegracao {
@@ -130,6 +132,26 @@ class PedidosApiTest extends ApiIntegracao {
         como(token, patch("/api/marcas/" + marca + "/inativar"))
                 .andExpect(status().isOk());
         como(token, post("/api/pedidos"), pedido("Cliente", HOJE, "100", "5", "5")).andExpect(status().isConflict());
+    }
+
+    @Test
+    void trocarOEmailMantemOAcessoAosPedidosAntigosSoParaODono() throws Exception {
+        String id = ler(como(token, post("/api/pedidos"), pedido("Cliente", HOJE, "100", "5", "5")), "$.id");
+
+        String novoToken = "Bearer " + como(token, put("/api/usuarios/me"), "{\"nomeCompleto\":\"Usuario Teste\",\"email\":\"novo@teste.com\",\"telefone\":\"11999999999\"}")
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getCookie(CookiesAutenticacao.ACCESS).getValue();
+        // outra pessoa cria conta com o e-mail que ficou livre: não pode herdar os pedidos
+        String outro = cadastrarELogar("pedidos@teste.com");
+
+        String editado = pedido("Editado", HOJE, "200", "5", "10");
+        como(outro, get("/api/pedidos/" + id)).andExpect(status().isNotFound());
+        como(outro, put("/api/pedidos/" + id), editado).andExpect(status().isNotFound());
+        como(outro, delete("/api/pedidos/" + id)).andExpect(status().isNotFound());
+
+        como(novoToken, get("/api/pedidos/" + id)).andExpect(status().isOk());
+        como(novoToken, put("/api/pedidos/" + id), editado).andExpect(status().isOk());
+        como(novoToken, delete("/api/pedidos/" + id)).andExpect(status().isNoContent());
     }
 
     private String pedido(String cliente, LocalDate data, String valorTotal, String percentual, String valorComissao) {
