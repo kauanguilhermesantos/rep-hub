@@ -57,6 +57,7 @@ public class PedidoService {
     private MongoTemplate mongoTemplate;
 
     public static final int TAMANHO_MAXIMO_PAGINA = 10;
+    static final int MAXIMO_RECENTES = 20;
     // Até este tamanho de período o gráfico do relatório de prepostos é por dia; acima, por mês
     static final int DIAS_MAXIMOS_SERIE_DIARIA = 62;
 
@@ -316,7 +317,7 @@ public class PedidoService {
 
     // Retorna os "limite" pedidos mais recentes do usuário, já ordenados pelo backend
     public List<Pedido> getPedidosRecentes(String usuarioId, int limite) {
-        Pageable pageable = PageRequest.of(0, limite);
+        Pageable pageable = PageRequest.of(0, Math.min(Math.max(limite, 1), MAXIMO_RECENTES));
         return enriquecer(pedidoRepository.findByUsuario_IdOrderByDataCadastroDesc(usuarioId, pageable));
     }
 

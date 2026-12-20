@@ -123,6 +123,17 @@ class PedidosApiTest extends ApiIntegracao {
     }
 
     @Test
+    void recentesDevolveDe1A20MesmoComLimiteForaDaFaixa() throws Exception {
+        for (int i = 1; i <= 21; i++) {
+            como(token, post("/api/pedidos"), pedido("Cliente " + i, HOJE, "100", "10", "10")).andExpect(status().isOk());
+        }
+        como(token, get("/api/pedidos/recentes")).andExpect(jsonPath("$.length()").value(5));
+        como(token, get("/api/pedidos/recentes?limit=0")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
+        como(token, get("/api/pedidos/recentes?limit=-3")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
+        como(token, get("/api/pedidos/recentes?limit=100000")).andExpect(jsonPath("$.length()").value(20));
+    }
+
+    @Test
     void dataDoFiltroForaDoFormatoDa400() throws Exception {
         como(token, get("/api/pedidos?inicio=31-12-2026")).andExpect(status().isBadRequest());
     }
