@@ -134,6 +134,18 @@ class PedidosApiTest extends ApiIntegracao {
     }
 
     @Test
+    void clienteECondicaoDePagamentoTemTamanhoMaximo() throws Exception {
+        String condicao = ",\"condicaoPagamento\":\"%s\"}";
+        String noLimite = pedido("c".repeat(120), HOJE, "100", "5", "5").replaceFirst("}$", condicao.formatted("p".repeat(100)));
+        como(token, post("/api/pedidos"), noLimite).andExpect(status().isOk());
+
+        String acima = pedido("c".repeat(121), HOJE, "100", "5", "5").replaceFirst("}$", condicao.formatted("p".repeat(101)));
+        como(token, post("/api/pedidos"), acima).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.cliente").value("O cliente deve ter no máximo 120 caracteres"))
+                .andExpect(jsonPath("$.condicaoPagamento").value("A condição de pagamento deve ter no máximo 100 caracteres"));
+    }
+
+    @Test
     void dataDoFiltroForaDoFormatoDa400() throws Exception {
         como(token, get("/api/pedidos?inicio=31-12-2026")).andExpect(status().isBadRequest());
     }
