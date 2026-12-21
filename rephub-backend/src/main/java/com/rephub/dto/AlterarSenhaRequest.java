@@ -11,6 +11,7 @@ public class AlterarSenhaRequest {
     private String senhaAtual;
 
     @NotBlank(message = "A nova senha é obrigatória")
+    @Size(max = 72, message = "A nova senha deve ter no máximo 72 caracteres")
     @Size(min = 8, message = "A nova senha deve ter pelo menos 8 caracteres")
     @Pattern(
             regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^a-zA-Z0-9]).+$",

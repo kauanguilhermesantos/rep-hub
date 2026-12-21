@@ -16,6 +16,7 @@ public class PedidoRequest {
     private MarcaIdRequest marca;
 
     @NotBlank(message = "O cliente é obrigatório")
+    @Size(max = 120, message = "O cliente deve ter no máximo 120 caracteres")
     private String cliente;
 
     @NotNull(message = "A quantidade de pares é obrigatória")
@@ -36,6 +37,7 @@ public class PedidoRequest {
     @DecimalMin(value = "0.0", message = "O valor da comissão não pode ser negativo")
     private Double valorComissao;
 
+    @Size(max = 100, message = "A condição de pagamento deve ter no máximo 100 caracteres")
     private String condicaoPagamento;
 
     // Obrigatório ao criar (checado no controller); opcional na edição
