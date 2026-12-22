@@ -1,9 +1,9 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AlertCircle, Loader2, Search } from 'lucide-react'
 import Modal from '@/components/Modal'
-import { associarPedidos, listarPedidosDisponiveis, PedidoDaViagem } from '@/services/viagemPedidosService'
+import { associarPedidos, LIMITE_PEDIDOS_DISPONIVEIS, listarPedidosDisponiveis, PedidoDaViagem } from '@/services/viagemPedidosService'
 import { formatarData } from '@/lib/formatoHora'
 import { formatarMoeda } from '@/lib/formatoMoeda'
 import { VALOR_OCULTO } from '@/lib/useOcultarValores'
@@ -19,6 +19,8 @@ interface AssociarPedidosModalProps {
   onViagemAlterada: () => void
 }
 
+const ATRASO_BUSCA_MS = 400
+
 function localidade(p: PedidoDaViagem): string {
   if (p.cidade && p.estado) return `${p.cidade} - ${p.estado}`
   return p.cidade || p.estado || '—'
@@ -30,43 +32,50 @@ export default function AssociarPedidosModal({
   const [disponiveis, setDisponiveis] = useState<PedidoDaViagem[]>([])
   const [selecionados, setSelecionados] = useState<Set<string>>(new Set())
   const [busca, setBusca] = useState('')
+  // O que foi pedido ao servidor; mudar qualquer campo recarrega a lista
+  const [consulta, setConsulta] = useState({ busca: '', recarga: 0 })
   const [carregando, setCarregando] = useState(false)
   const [erroCarga, setErroCarga] = useState('')
   const [erro, setErro] = useState('')
   const [salvando, setSalvando] = useState(false)
   const enviando = useRef(false)
 
-  const carregar = useCallback(async () => {
-    setCarregando(true)
-    setErroCarga('')
-    try {
-      setDisponiveis(await listarPedidosDisponiveis(viagemId))
-    } catch (err) {
-      setDisponiveis([])
-      setErroCarga(err instanceof Error ? err.message : 'Não foi possível carregar os pedidos disponíveis')
-    } finally {
-      setCarregando(false)
-    }
-  }, [viagemId])
+  const carregar = () => setConsulta((c) => ({ ...c, recarga: c.recarga + 1 }))
 
-  // Sempre busca a lista atual do backend ao abrir (outro pedido pode ter sido vinculado/excluído)
   useEffect(() => {
     if (!isOpen) return
     setSelecionados(new Set())
     setBusca('')
+    setConsulta({ busca: '', recarga: 0 })
     setErro('')
     setSalvando(false)
     enviando.current = false
-    carregar()
-  }, [isOpen, carregar])
+  }, [isOpen, viagemId])
 
-  const filtrados = useMemo(() => {
-    const termo = busca.trim().toLowerCase()
-    if (!termo) return disponiveis
-    return disponiveis.filter((p) =>
-      [p.cliente, p.marcaNome, p.cidade, p.estado].some((c) => c?.toLowerCase().includes(termo))
-    )
-  }, [disponiveis, busca])
+  // Sempre busca a lista atual do backend ao abrir (outro pedido pode ter sido vinculado/excluído)
+  useEffect(() => {
+    if (!isOpen) return
+    let ativo = true // descarta a resposta de uma busca que já foi trocada por outra
+    setCarregando(true)
+    setErroCarga('')
+    listarPedidosDisponiveis(viagemId, consulta.busca)
+      .then((pedidos) => { if (ativo) setDisponiveis(pedidos) })
+      .catch((err) => {
+        if (!ativo) return
+        setDisponiveis([])
+        setErroCarga(err instanceof Error ? err.message : 'Não foi possível carregar os pedidos disponíveis')
+      })
+      .finally(() => { if (ativo) setCarregando(false) })
+    return () => { ativo = false }
+  }, [isOpen, viagemId, consulta])
+
+  // Espera a pessoa parar de digitar antes de buscar
+  useEffect(() => {
+    const termo = busca.trim()
+    if (termo === consulta.busca) return
+    const timer = setTimeout(() => setConsulta((c) => ({ ...c, busca: termo })), ATRASO_BUSCA_MS)
+    return () => clearTimeout(timer)
+  }, [busca, consulta.busca])
 
   function alternar(id: string) {
     setSelecionados((atual) => {
@@ -145,13 +154,13 @@ export default function AssociarPedidosModal({
           </div>
         ) : disponiveis.length === 0 ? (
           <p className="py-8 text-center text-sm text-gray-500">
-            Nenhum pedido disponível. Todos os seus pedidos já estão associados a alguma viagem, ou ainda não há pedidos cadastrados.
+            {consulta.busca
+              ? 'Nenhum pedido encontrado para essa busca.'
+              : 'Nenhum pedido disponível. Todos os seus pedidos já estão associados a alguma viagem, ou ainda não há pedidos cadastrados.'}
           </p>
-        ) : filtrados.length === 0 ? (
-          <p className="py-8 text-center text-sm text-gray-500">Nenhum pedido encontrado para essa busca.</p>
         ) : (
           <ul className="max-h-[45vh] overflow-y-auto divide-y divide-gray-100 border border-gray-200 rounded-lg">
-            {filtrados.map((p) => {
+            {disponiveis.map((p) => {
               const marcado = selecionados.has(p.id)
               return (
                 <li key={p.id}>
@@ -177,6 +186,12 @@ export default function AssociarPedidosModal({
               )
             })}
           </ul>
+        )}
+
+        {!carregando && disponiveis.length >= LIMITE_PEDIDOS_DISPONIVEIS && (
+          <p className="text-xs text-gray-500">
+            Mostrando os {LIMITE_PEDIDOS_DISPONIVEIS} pedidos mais recentes. Use a busca para encontrar os outros.
+          </p>
         )}
 
         <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-3 pt-2">

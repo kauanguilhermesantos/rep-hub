@@ -33,9 +33,12 @@ export async function listarPedidosDaViagem(viagemId: string): Promise<PedidosDa
   return (await response.json()) as PedidosDaViagem
 }
 
-// Pedidos do usuário que ainda não estão em nenhuma viagem dele
-export async function listarPedidosDisponiveis(viagemId: string): Promise<PedidoDaViagem[]> {
-  const response = await authFetch(`${base(viagemId)}/pedidos-disponiveis`)
+// Máximo que o backend devolve por consulta (MAXIMO_DISPONIVEIS no ViagemService)
+export const LIMITE_PEDIDOS_DISPONIVEIS = 200
+
+// Pedidos mais recentes que ainda não estão em nenhuma viagem do usuário; a busca alcança também os antigos
+export async function listarPedidosDisponiveis(viagemId: string, busca: string): Promise<PedidoDaViagem[]> {
+  const response = await authFetch(`${base(viagemId)}/pedidos-disponiveis?${new URLSearchParams({ busca })}`)
   if (!response.ok) {
     await lancarErroApi(response, "Não foi possível carregar os pedidos disponíveis")
   }

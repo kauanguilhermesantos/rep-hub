@@ -82,8 +82,9 @@ public class ViagemController {
 
     @GetMapping("/{id}/pedidos-disponiveis")
     public ResponseEntity<List<PedidoViagemResponse>> pedidosDisponiveis(Authentication authentication,
-                                                                         @PathVariable String id) {
-        return ResponseEntity.ok(viagemService.pedidosDisponiveis(usuarioId(authentication), id));
+                                                                         @PathVariable String id,
+                                                                         @RequestParam(required = false) String busca) {
+        return ResponseEntity.ok(viagemService.pedidosDisponiveis(usuarioId(authentication), id, busca));
     }
 
     @PostMapping("/{id}/pedidos")

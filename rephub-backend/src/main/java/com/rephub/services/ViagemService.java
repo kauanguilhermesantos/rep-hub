@@ -11,7 +11,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
@@ -60,6 +62,9 @@ public class ViagemService {
 
     /** Mude para true para permitir associar/remover pedidos também depois de finalizada. */
     static final boolean PEDIDOS_EDITAVEIS_APOS_FINALIZACAO = false;
+
+    /** Igual ao LIMITE_PEDIDOS_DISPONIVEIS do front, que avisa quando a lista foi cortada. */
+    static final int MAXIMO_DISPONIVEIS = 200;
 
     private final ViagemRepository viagemRepository;
     private final DespesaRepository despesaRepository;
@@ -192,8 +197,8 @@ public class ViagemService {
         return montarPedidos(obter(usuarioId, id));
     }
 
-    /** Pedidos do usuário que ainda não pertencem a nenhuma viagem dele. */
-    public List<PedidoViagemResponse> pedidosDisponiveis(String usuarioId, String id) {
+    /** Os pedidos mais recentes do usuário que ainda não pertencem a nenhuma viagem dele; a busca alcança todos. */
+    public List<PedidoViagemResponse> pedidosDisponiveis(String usuarioId, String id, String busca) {
         obter(usuarioId, id);
 
         // Das viagens, só os ids dos pedidos; dos pedidos, só os campos exibidos. O filtro roda no Mongo.
@@ -206,8 +211,16 @@ public class ViagemService {
             }
         }
 
-        Query livres = new Query(Criteria.where("usuario.id").is(usuarioId).and("id").nin(jaAssociados))
-                .with(Sort.by(Sort.Direction.DESC, "dataCadastro"));
+        Criteria criterios = Criteria.where("usuario.id").is(usuarioId).and("id").nin(jaAssociados);
+        if (busca != null && !busca.isBlank()) {
+            Pattern termo = Pattern.compile(Pattern.quote(busca.trim()), Pattern.CASE_INSENSITIVE);
+            criterios.orOperator(Stream.of("cliente", "marca.nome", "cidade", "estado")
+                    .map(campo -> Criteria.where(campo).regex(termo))
+                    .toList());
+        }
+        Query livres = new Query(criterios)
+                .with(Sort.by(Sort.Direction.DESC, "dataCadastro"))
+                .limit(MAXIMO_DISPONIVEIS);
         livres.fields().include("cliente", "marca.nome", "estado", "cidade", "quantPares", "valorTotal",
                 "valorComissao", "dataCadastro");
         return mongoTemplate.find(livres, Pedido.class).stream()
