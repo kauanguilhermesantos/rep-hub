@@ -8,11 +8,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import com.rephub.ApiIntegracao;
+import com.rephub.models.Pedido;
 
 /** Viagens pela API: lucro a partir de pedidos e despesas, finalização, filtros e validações. */
 class ViagensApiTest extends ApiIntegracao {
@@ -172,6 +175,38 @@ class ViagensApiTest extends ApiIntegracao {
         como(token, get("/api/viagens/" + atual + "/pedidos-disponiveis"))
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].id").value(meu));
+    }
+
+    @Test
+    void disponiveisTrazOs200MaisRecentesEABuscaAlcancaOsAntigos() throws Exception {
+        String atual = viagem("Atual", HOJE);
+        Pedido modelo = mongoTemplate.findById(pedido("100", "10"), Pedido.class);
+        List<Pedido> antigos = new ArrayList<>();
+        for (int i = 1; i <= 200; i++) {
+            Pedido p = new Pedido();
+            p.setUsuario(modelo.getUsuario());
+            p.setMarca(modelo.getMarca());
+            p.setCliente(i == 200 ? "Loja (Sul)" : "Antigo");
+            p.setCidade(i == 200 ? "Natal" : "Recife");
+            p.setEstado(i == 200 ? "RN" : "PE");
+            p.setValorTotal(10.0);
+            p.setValorComissao(1.0);
+            p.setDataCadastro(modelo.getDataCadastro().minusDays(i));
+            antigos.add(p);
+        }
+        mongoTemplate.insertAll(antigos);
+        String url = "/api/viagens/" + atual + "/pedidos-disponiveis";
+
+        como(token, get(url)).andExpect(jsonPath("$.length()").value(200))
+                .andExpect(jsonPath("$[0].id").value(modelo.getId()))
+                .andExpect(jsonPath("$[?(@.cliente == 'Loja (Sul)')]").isEmpty());
+        // o mais antigo ficou fora dos 200, mas a busca acha por cliente, cidade ou estado (texto literal, sem regex)
+        for (String termo : List.of("loja (s", " NATAL ", "rn")) {
+            como(token, get(url).param("busca", termo)).andExpect(jsonPath("$.length()").value(1))
+                    .andExpect(jsonPath("$[0].cliente").value("Loja (Sul)"));
+        }
+        como(token, get(url).param("busca", "marca")).andExpect(jsonPath("$.length()").value(200));
+        como(token, get(url).param("busca", ".*")).andExpect(jsonPath("$.length()").value(0));
     }
 
     @Test
