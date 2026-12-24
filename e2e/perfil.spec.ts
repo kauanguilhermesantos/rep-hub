@@ -28,11 +28,11 @@ async function preencherSenhas(page: Page, atual: string, nova: string, confirma
 }
 
 test.describe("editar perfil", () => {
-  test("edita nome e telefone, e o nome novo aparece no cabeçalho", async ({ page }) => {
+  test("edita nome e telefone, e o nome novo aparece no menu", async ({ page }) => {
     await abrirPerfilComoNovo(page)
     const nome = nomeUnico("Fulano")
-    const cabecalho = page.getByRole("banner")
-    await expect(cabecalho.getByText("Usuario Descartavel")).toBeVisible()
+    const menu = page.getByRole("complementary")
+    await expect(menu.getByText("Usuario Descartavel")).toBeVisible()
 
     await page.getByRole("button", { name: "Editar" }).click()
     await campo(page, "Nome Completo").fill(nome)
@@ -46,10 +46,10 @@ test.describe("editar perfil", () => {
     // Persistiu no backend
     await page.reload()
     await expect(page.getByText("(21) 98888-7777")).toBeVisible()
-    await expect(cabecalho.getByText(nome)).toBeVisible()
+    await expect(menu.getByText(nome)).toBeVisible()
   })
 
-  test("o cabeçalho mostra o nome novo logo após salvar, sem recarregar a página", async ({ page }) => {
+  test("o menu mostra o nome novo logo após salvar, sem recarregar a página", async ({ page }) => {
     await abrirPerfilComoNovo(page)
     const nome = nomeUnico("Fulano")
 
@@ -58,7 +58,7 @@ test.describe("editar perfil", () => {
     await page.getByRole("button", { name: "Salvar" }).click()
     await expect(page.getByText("Perfil atualizado com sucesso!")).toBeVisible()
 
-    await expect(page.getByRole("banner").getByText(nome)).toBeVisible({ timeout: 5_000 })
+    await expect(page.getByRole("complementary").getByText(nome)).toBeVisible({ timeout: 5_000 })
   })
 
   test("troca o e-mail: continua logado e o login passa a valer só com o e-mail novo", async ({ page }) => {

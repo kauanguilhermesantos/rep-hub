@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test"
-import { test, expect, criarMarca, criarPedido, criarViagem, nomeUnico } from "./apoio"
+import { test, expect, criarMarca, criarPedido, criarUsuarioNovo, criarViagem, entrarComo, nomeUnico } from "./apoio"
 
 // Roda só no projeto "celular" (Pixel 7)
 
@@ -78,22 +78,21 @@ test("perfil abre sem rolagem horizontal", async ({ page }) => {
   await esperarSemRolagemHorizontal(page)
 })
 
-test("menu abre, fecha no X e fecha sozinho ao navegar", async ({ page }) => {
+test("navega pela barra de baixo e sai pelo perfil", async ({ page }) => {
+  // Conta própria: sair encerra a sessão, e a do usuário A é usada pelos outros testes
+  await page.context().clearCookies()
+  await entrarComo(page, await criarUsuarioNovo())
   await page.goto("/home")
-  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible()
   await esperarSemRolagemHorizontal(page)
-  // Fechado, o menu fica fora da tela (deslocado para a esquerda), mas continua no DOM
-  const fecharMenu = page.getByRole("button", { name: "Fechar menu" })
-  await expect(fecharMenu).not.toBeInViewport()
 
-  await page.getByRole("button", { name: "Abrir menu" }).click()
-  await expect(fecharMenu).toBeInViewport()
-  await fecharMenu.click()
-  await expect(fecharMenu).not.toBeInViewport()
-
-  await page.getByRole("button", { name: "Abrir menu" }).click()
-  await page.getByRole("link", { name: "Marcas", exact: true }).click()
+  const barra = page.getByRole("navigation", { name: "Principal" })
+  await expect(barra.getByRole("link")).toHaveCount(6)
+  await barra.getByRole("link", { name: "Marcas" }).click()
   await expect(page).toHaveURL(/\/marcas$/)
-  await expect(page.getByRole("heading", { name: "Marcas", level: 1 })).toBeVisible()
-  await expect(fecharMenu).not.toBeInViewport()
+  await expect(barra.getByRole("link", { name: "Marcas" })).toHaveAttribute("aria-current", "page")
+
+  await page.getByRole("link", { name: /ver perfil$/i }).click()
+  await expect(page).toHaveURL(/\/perfil$/)
+  await page.getByRole("button", { name: "Sair da conta" }).click()
+  await expect(page).toHaveURL(/\/login/)
 })
