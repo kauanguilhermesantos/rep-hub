@@ -17,12 +17,14 @@ import {
   AlertCircle,
   Shield,
   Key,
-  Trash2
+  Trash2,
+  LogOut
 } from 'lucide-react'
 import { Usuario } from '@/types/usuario'
 import AvatarUsuario from '@/components/AvatarUsuario'
 import AlterarSenhaModal from '@/components/AlterarSenhaModal'
 import ExcluirContaModal from '@/components/ExcluirContaModal'
+import { sair } from '@/lib/Auth'
 import { getMe, updateMe } from '@/services/usuarioService'
 import { ApiError } from '@/lib/ApiError'
 import { isValidEmail, isValidTelefone } from '@/lib/validation'
@@ -208,6 +210,16 @@ export default function PerfilPage() {
               <Edit2 size={16} className="text-gray-400" />
             </button>
           </div>
+
+          {/* No celular o menu não tem o botão Sair: ele fica aqui */}
+          <button
+            type="button"
+            onClick={sair}
+            className="md:hidden w-full min-h-12 flex items-center justify-center gap-2 bg-white border border-gray-300 text-gray-700 font-medium hover:bg-gray-50 transition-colors"
+          >
+            <LogOut size={18} aria-hidden="true" />
+            Sair da conta
+          </button>
 
           {/* Zona de perigo */}
           <div className="bg-white rounded-xl shadow-sm border border-red-100 p-6">

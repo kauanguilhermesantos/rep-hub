@@ -35,7 +35,7 @@ export async function updateMe(payload: AtualizarPerfilPayload): Promise<Usuario
   // Se o e-mail mudou, o backend já trocou o cookie da sessão por um token com o e-mail novo
   const usuario: Usuario = await response.json()
 
-  // Avisa o cabeçalho (UsuarioLayout), que buscou o usuário só ao montar
+  // avisa o menu (UsuarioLayout), que buscou o usuário só ao montar
   window.dispatchEvent(new CustomEvent<Usuario>(EVENTO_USUARIO_ATUALIZADO, { detail: usuario }))
 
   return usuario

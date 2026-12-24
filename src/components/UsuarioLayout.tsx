@@ -1,43 +1,69 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Inter } from 'next/font/google'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { 
-  Menu, 
-  X, 
-  Home, 
-  ShoppingBag, 
-  Tag, 
-  BarChart3, 
+import {
+  Home,
+  ShoppingBag,
+  Tag,
+  BarChart3,
   MapPin,
   Users,
   LogOut,
-  ChevronLeft,
-  ChevronRight
+  ChevronLeft
 } from 'lucide-react'
-import { logout } from '@/lib/Auth'
+import { sair } from '@/lib/Auth'
 import { getMe, EVENTO_USUARIO_ATUALIZADO } from '@/services/usuarioService'
 import { primeiroEUltimoNome, iniciais } from '@/lib/formatoNome'
 import { Usuario } from '@/types/usuario'
 import NotificacoesViewport from '@/components/NotificacoesViewport'
-import '@/app/globals.css'
 
-const inter = Inter({ subsets: ['latin'] })
+const CHAVE_RECOLHIDO = 'rephub:menu-recolhido'
 
+const NAVEGACAO = [
+  { nome: 'Início', href: '/home', Icone: Home },
+  { nome: 'Pedidos', href: '/pedidos', Icone: ShoppingBag },
+  { nome: 'Marcas', href: '/marcas', Icone: Tag },
+  { nome: 'Prepostos', href: '/prepostos', Icone: Users },
+  { nome: 'Viagens', href: '/viagens', Icone: MapPin },
+  { nome: 'Relatórios', href: '/relatorios', Icone: BarChart3 },
+]
+
+const classeAlternar =
+  'absolute top-[43px] -right-[13px] size-[26px] items-center justify-center border border-gray-200 bg-white text-gray-500 hover:text-marca hover:border-slate-400 transition-colors'
+
+// Celular (<768px): barra no topo e navegação embaixo. Tablet: menu só com ícones, que abre por cima do
+// conteúdo. Computador (≥1280px): menu aberto, que pode ser recolhido (lembrado no navegador).
 export default function UsuarioLayout({ children }: { children: React.ReactNode }) {
-  const [sidebarOpen, setSidebarOpen] = useState(true)
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [recolhido, setRecolhido] = useState(false)       // computador
+  const [abertoTablet, setAbertoTablet] = useState(false) // tablet
+  const [animar, setAnimar] = useState(false)             // só depois do primeiro clique: ao carregar, o menu já aparece no lugar
   const [usuario, setUsuario] = useState<Usuario | null>(null)
   const pathname = usePathname()
 
-  // Fecha o menu do celular ao navegar para outra página
+  // Só depois de montar, para não divergir do HTML do servidor
   useEffect(() => {
-    setMobileMenuOpen(false)
+    try {
+      setRecolhido(localStorage.getItem(CHAVE_RECOLHIDO) === '1')
+    } catch {
+      // sem acesso ao armazenamento: começa aberto
+    }
+  }, [])
+
+  // Tablet: fecha ao navegar para outra página
+  useEffect(() => {
+    setAbertoTablet(false)
   }, [pathname])
 
-  // Busca os dados reais do usuário logado (usado no cabeçalho)
+  useEffect(() => {
+    if (!abertoTablet) return
+    const aoTeclar = (e: KeyboardEvent) => { if (e.key === 'Escape') setAbertoTablet(false) }
+    document.addEventListener('keydown', aoTeclar)
+    return () => document.removeEventListener('keydown', aoTeclar)
+  }, [abertoTablet])
+
+  // Busca os dados reais do usuário logado (nome e iniciais no menu)
   useEffect(() => {
     getMe()
       .then(setUsuario)
@@ -51,168 +77,161 @@ export default function UsuarioLayout({ children }: { children: React.ReactNode 
     return () => window.removeEventListener(EVENTO_USUARIO_ATUALIZADO, aoAtualizar)
   }, [])
 
-  const navigation = [
-    { name: 'Início', href: '/home', icon: Home },
-    { name: 'Pedidos', href: '/pedidos', icon: ShoppingBag },
-    { name: 'Marcas', href: '/marcas', icon: Tag },
-    { name: 'Prepostos', href: '/prepostos', icon: Users },
-    { name: 'Viagens', href: '/viagens', icon: MapPin },
-    { name: 'Relatórios', href: '/relatorios', icon: BarChart3 },
-  ]
-
-  const toggleSidebar = () => {
-    setSidebarOpen(!sidebarOpen)
+  function alternarTablet() {
+    setAnimar(true)
+    setAbertoTablet(!abertoTablet)
   }
 
-  // Função de logout
-  const handleLogout = async () => {
-    await logout(); // espera o backend apagar os cookies, senão o middleware devolve para a home
-    // Redireciona para a página de login após o logout
-    window.location.href = '/login';
+  function alternarRecolhido() {
+    const novo = !recolhido
+    setAnimar(true)
+    setRecolhido(novo)
+    try {
+      localStorage.setItem(CHAVE_RECOLHIDO, novo ? '1' : '0')
+    } catch {
+      // sem acesso ao armazenamento: vale só enquanto a página estiver aberta
+    }
   }
+
+  // Classes de cada parte do menu nos dois estados; tablet e computador abrem e fecham separados
+  const porEstado = (tabletAberto: string, tabletFechado: string, pcAberto: string, pcFechado: string) =>
+    `${abertoTablet ? tabletAberto : tabletFechado} ${recolhido ? pcFechado : pcAberto}`
+  const animacao = animar ? 'motion-safe:transition-all motion-safe:duration-300 motion-safe:ease-in-out' : ''
+  // Recolhido, o texto só fica transparente: continua disponível para leitores de tela
+  const seAberto = `${animacao} ${porEstado('md:opacity-100', 'md:opacity-0', 'xl:opacity-100', 'xl:opacity-0')}`
+  const seFechado = `${animacao} ${porEstado('md:opacity-0', 'md:opacity-100', 'xl:opacity-0', 'xl:opacity-100')}`
+  const seta = `${animacao} ${porEstado('md:rotate-0', 'md:rotate-180', 'xl:rotate-0', 'xl:rotate-180')}`
+
+  const nome = usuario ? primeiroEUltimoNome(usuario.nomeCompleto) : ''
+  const rotuloPerfil = nome ? `${nome}, ver perfil` : 'Ver perfil'
+  const avatar = (tamanho: string) => (
+    <span aria-hidden="true" className={`${tamanho} shrink-0 rounded-full bg-[#3b74e8] text-white text-[13px] font-bold flex items-center justify-center`}>
+      {usuario ? iniciais(usuario.nomeCompleto) : ''}
+    </span>
+  )
+  // Subrotas (ex.: /viagens/nova) também mantêm o item ativo
+  const ativo = (href: string) => pathname === href || pathname.startsWith(href + '/')
 
   return (
-    <div className={inter.className}>
+    <>
       <NotificacoesViewport />
-      <div className="min-h-screen bg-gray-50">
-        {/* Overlay para mobile quando sidebar está aberta */}
-        {mobileMenuOpen && (
-          <div 
-            className="fixed inset-0 bg-black/50 z-20 lg:hidden"
-            onClick={() => setMobileMenuOpen(false)}
-          />
-        )}
 
-        {/* Sidebar */}
-        <aside
-          className={`
-            fixed top-0 left-0 z-30 h-full bg-white border-r border-gray-200 
-            transition-all duration-300 ease-in-out
-            w-64 max-w-[85vw] ${sidebarOpen ? 'lg:w-64' : 'lg:w-20'}
-            ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
-          `}
+      {/* Tablet: clicar fora fecha o menu */}
+      {abertoTablet && (
+        <div aria-hidden="true" className="hidden md:block xl:hidden fixed inset-0 z-20" onClick={() => setAbertoTablet(false)} />
+      )}
+
+      <aside
+        className={`hidden md:flex fixed inset-y-0 left-0 z-30 flex-col bg-titulo px-4 pt-10 pb-6
+          ${porEstado('md:w-60 md:shadow-[12px_0_24px_rgba(15,31,69,0.2)]', 'md:w-20', 'xl:w-60', 'xl:w-20')} xl:shadow-none ${animacao}`}
+      >
+        <button
+          type="button"
+          onClick={alternarTablet}
+          aria-expanded={abertoTablet}
+          aria-label={abertoTablet ? 'Fechar menu' : 'Abrir menu'}
+          title={abertoTablet ? 'Fechar menu' : 'Abrir menu'}
+          className={`${classeAlternar} flex xl:hidden`}
         >
-          {/* Logo e Toggle */}
-          <div className={`
-            flex items-center h-16 border-b border-gray-200 px-4
-            justify-between ${sidebarOpen ? '' : 'lg:justify-center'}
-          `}>
-            <h1 className={`text-xl font-bold text-gray-800 ${sidebarOpen ? '' : 'lg:hidden'}`}>RepHub</h1>
-            {/* Celular: botão fechar. Desktop: recolher/expandir */}
-            <button
-              onClick={() => setMobileMenuOpen(false)}
-              className="p-2 rounded-lg hover:bg-gray-100 transition-colors lg:hidden"
-              aria-label="Fechar menu"
-            >
-              <X size={20} className="text-gray-600" />
-            </button>
-            <button
-              onClick={toggleSidebar}
-              className="p-2 rounded-lg hover:bg-gray-100 transition-colors hidden lg:block"
-              aria-label={sidebarOpen ? 'Recolher menu' : 'Expandir menu'}
-            >
-              {sidebarOpen ? (
-                <ChevronLeft size={20} className="text-gray-600" />
-              ) : (
-                <ChevronRight size={20} className="text-gray-600" />
-              )}
-            </button>
-          </div>
+          <ChevronLeft size={14} strokeWidth={2.5} aria-hidden="true" className={seta} />
+        </button>
+        <button
+          type="button"
+          onClick={alternarRecolhido}
+          aria-expanded={!recolhido}
+          aria-label={recolhido ? 'Expandir menu' : 'Recolher menu'}
+          title={recolhido ? 'Expandir menu' : 'Recolher menu'}
+          className={`${classeAlternar} hidden xl:flex`}
+        >
+          <ChevronLeft size={14} strokeWidth={2.5} aria-hidden="true" className={seta} />
+        </button>
 
-          {/* Navegação */}
-          <nav className="flex-1 py-6">
-            <ul className="space-y-2 px-3">
-              {navigation.map((item) => {
-                // Subrotas (ex.: /viagens/nova) também mantêm o item ativo
-                const isActive = pathname === item.href || pathname.startsWith(item.href + '/')
-                const Icon = item.icon
-                
-                return (
-                  <li key={item.name}>
-                    <Link
-                      href={item.href}
-                      className={`
-                        flex items-center gap-3 px-3 py-3 rounded-lg transition-colors
-                        ${sidebarOpen ? '' : 'lg:justify-center lg:gap-0'}
-                        ${isActive 
-                          ? 'bg-blue-50 text-blue-600' 
-                          : 'text-gray-700 hover:bg-gray-100'
-                        }
-                      `}
-                    >
-                      <Icon size={20} />
-                      <span className={sidebarOpen ? '' : 'lg:hidden'}>{item.name}</span>
-                    </Link>
-                  </li>
-                )
-              })}
-            </ul>
-          </nav>
-
-          {/* Botão Sair */}
-          <div className="border-t border-gray-200 p-4">
-            <button
-              className={`
-                flex items-center gap-3 w-full px-3 py-3 rounded-lg text-red-600 
-                hover:bg-red-50 transition-colors
-                ${sidebarOpen ? '' : 'lg:justify-center lg:gap-0'}
-              `}
-              onClick={handleLogout}
-            >
-              <LogOut size={20} />
-              <span className={sidebarOpen ? '' : 'lg:hidden'}>Sair</span>
-            </button>
-          </div>
-        </aside>
-
-        {/* Main Content */}
-        <div className={`
-          min-w-0 overflow-x-clip transition-all duration-300 ease-in-out
-          ${sidebarOpen ? 'lg:ml-64' : 'lg:ml-20'}
-        `}>
-          {/* Header */}
-          <header className="bg-white border-b border-gray-200 sticky top-0 z-10">
-            <div className="flex items-center justify-between h-16 px-4 sm:px-6 lg:px-8">
-              {/* Botão Menu Hamburguer (mobile) e Toggle (desktop) */}
-              <div className="flex items-center">
-                <button
-                  onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                  className="p-2 rounded-lg hover:bg-gray-100 transition-colors lg:hidden"
-                  aria-label="Abrir menu"
-                >
-                  <Menu size={24} className="text-gray-600" />
-                </button>
-                
-                {/* Título no header (mobile) */}
-                <h1 className="text-xl font-bold text-gray-800 ml-2 lg:hidden">
-                  RepHub
-                </h1>
-              </div>
-
-              {/* Avatar do Usuário */}
-              <Link href="/perfil">
-                <div className="flex items-center gap-3">
-                  <div className="text-right hidden sm:block max-w-[40vw] truncate">
-                    {/* Primeiro e último nome do usuário logado */}
-                    <p className="text-sm font-medium text-gray-700">
-                      {usuario ? primeiroEUltimoNome(usuario.nomeCompleto) : ''}
-                    </p>
-                  </div>
-                  {/* Avatar do Usuário (iniciais do nome) */}
-                  <div className="w-10 h-10 shrink-0 rounded-full bg-blue-500 flex items-center justify-center text-white font-semibold">
-                    {usuario ? iniciais(usuario.nomeCompleto) : ''}
-                  </div>
-                </div>
-              </Link>
-            </div>
-          </header>
-
-          {/* Page Content */}
-          <main className="p-4 sm:p-6 lg:p-8 min-w-0">
-            {children}
-          </main>
+        <div className="relative h-[34px] shrink-0 overflow-hidden">
+          <img src="/logo/rephub-logo-branco.svg" alt="RepHub" className={`absolute top-1 left-3.5 h-[26px] w-auto max-w-none ${seAberto}`} />
+          <img src="/logo/rephub-simbolo-branco.svg" alt="" className={`absolute top-0 left-[7px] size-[34px] ${seFechado}`} />
         </div>
-      </div>
-    </div>
+
+        <nav aria-label="Principal" className={`mt-6 flex-1 min-h-0 overflow-y-auto overflow-x-hidden flex flex-col gap-1 border-t
+            ${animacao} ${porEstado('md:border-transparent md:pt-[7px]', 'md:border-[#22356a] md:pt-4', 'xl:border-transparent xl:pt-[7px]', 'xl:border-[#22356a] xl:pt-4')}`}
+        >
+          <p className={`shrink-0 overflow-hidden px-3.5 text-xs font-bold uppercase tracking-[0.12em] text-[#8fa6d6]
+            ${seAberto} ${porEstado('md:h-4 md:mb-3', 'md:h-0 md:mb-0', 'xl:h-4 xl:mb-3', 'xl:h-0 xl:mb-0')}`}>Menu</p>
+          {NAVEGACAO.map(({ nome, href, Icone }) => (
+            <Link
+              key={href}
+              href={href}
+              title={nome}
+              aria-current={ativo(href) ? 'page' : undefined}
+              className={`relative shrink-0 flex items-center gap-3 min-h-[46px] px-3.5 overflow-hidden whitespace-nowrap text-[15px] -outline-offset-3! transition-colors ${
+                ativo(href) ? 'bg-acao text-white font-bold' : 'text-[#c7d7fe] font-medium hover:bg-[#1a2d5e] hover:text-white'
+              }`}
+            >
+              <Icone size={20} aria-hidden="true" className="shrink-0" />
+              <span className={seAberto}>{nome}</span>
+            </Link>
+          ))}
+        </nav>
+
+        <div className="shrink-0 mt-4 pt-4 border-t border-[#22356a] flex flex-col gap-1">
+          <Link
+            href="/perfil"
+            aria-label={rotuloPerfil}
+            title={rotuloPerfil}
+            className={`relative flex items-center gap-3 py-2.5 overflow-hidden whitespace-nowrap text-white hover:bg-[#1a2d5e] transition-colors
+              ${animacao} ${porEstado('md:px-3.5', 'md:px-1.5', 'xl:px-3.5', 'xl:px-1.5')}`}
+          >
+            {avatar('size-9')}
+            <span className={`flex-1 min-w-0 leading-[18px] ${seAberto}`}>
+              <span className="block truncate text-sm font-semibold">{nome}</span>
+              <span className="block text-[13px] text-[#8fa6d6]">Ver perfil</span>
+            </span>
+          </Link>
+          <button
+            type="button"
+            onClick={sair}
+            title="Sair"
+            className={`relative flex items-center gap-3 min-h-11 px-3.5 overflow-hidden whitespace-nowrap text-sm font-medium text-[#c7d7fe] hover:bg-[#1a2d5e] hover:text-white transition-colors`}
+          >
+            <LogOut size={20} aria-hidden="true" className="shrink-0" />
+            <span className={seAberto}>Sair</span>
+          </button>
+        </div>
+      </aside>
+
+      <header className="md:hidden sticky top-0 z-20 flex items-center justify-between py-2.5 pl-4 pr-3 bg-titulo">
+        <img src="/logo/rephub-logo-branco.svg" alt="RepHub" className="h-[22px] w-auto" />
+        <Link href="/perfil" aria-label={rotuloPerfil} className="size-11 flex items-center justify-center hover:bg-[#1a2d5e] transition-colors">
+          {avatar('size-[34px]')}
+        </Link>
+      </header>
+
+      {/* No celular, o espaço embaixo soma a altura da navegação fixa (69px) */}
+      <main
+        className={`min-h-screen min-w-0 overflow-x-clip text-gray-800 bg-[#f8fafc] bg-[url(/logo/rephub-marca-dagua.svg)] bg-no-repeat
+          bg-size-[780px_780px] bg-position-[right_-180px_top_-140px]
+          px-4 pt-6 pb-[calc(109px+env(safe-area-inset-bottom))] md:ml-20 md:px-7 md:pt-8 md:pb-14 xl:px-10 xl:pt-10 xl:pb-16 ${recolhido ? '' : 'xl:ml-60'} ${animacao}`}
+      >
+        <div className="max-w-[1180px] mx-auto">{children}</div>
+      </main>
+
+      <nav
+        aria-label="Principal"
+        className="md:hidden fixed inset-x-0 bottom-0 z-20 flex gap-0.5 px-1 pt-1.5 pb-[calc(6px+env(safe-area-inset-bottom))] bg-titulo border-t border-[#22356a]"
+      >
+        {NAVEGACAO.map(({ nome, href, Icone }) => (
+          <Link
+            key={href}
+            href={href}
+            aria-current={ativo(href) ? 'page' : undefined}
+            className={`flex-1 min-w-0 min-h-14 flex flex-col items-center justify-center gap-1 text-[11px] transition-colors ${
+              ativo(href) ? 'bg-acao text-white font-bold' : 'text-[#c7d7fe] font-medium hover:bg-[#1a2d5e] hover:text-white'
+            }`}
+          >
+            <Icone size={20} aria-hidden="true" />
+            {nome}
+          </Link>
+        ))}
+      </nav>
+    </>
   )
 }

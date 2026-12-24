@@ -82,6 +82,12 @@ export async function logout() {
   }
 }
 
+// Botão Sair: espera o backend apagar os cookies, senão o middleware devolve para a home
+export async function sair() {
+  await logout()
+  window.location.href = "/login"
+}
+
 // Evita disparar várias renovações em paralelo se várias chamadas
 // tomarem 401 ao mesmo tempo — todas esperam a mesma renovação em andamento.
 let renovacaoEmAndamento: Promise<boolean> | null = null
