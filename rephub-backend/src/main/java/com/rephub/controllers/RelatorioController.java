@@ -4,6 +4,7 @@ import com.rephub.security.UsuarioAutenticado;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.List;
 
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
@@ -66,6 +67,20 @@ public class RelatorioController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fim
     ) {
         return ResponseEntity.ok(pedidoService.relatorioPrepostos(usuarioId(authentication), prepostoId, inicio, fim));
+    }
+
+    // Pedidos somados por DIA (até 100 dias), MES (até 120 meses) ou ANO, para os gráficos no tempo.
+    // Sem prepostoId entram todos os pedidos do usuário; as datas só são opcionais em ANO.
+    @GetMapping("/serie")
+    public ResponseEntity<List<RelatorioPrepostosResponse.Ponto>> serie(
+            Authentication authentication,
+            @RequestParam RelatorioPrepostosResponse.Granularidade granularidade,
+            @RequestParam(required = false) String prepostoId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate inicio,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fim
+    ) {
+        return ResponseEntity.ok(
+                pedidoService.serieDePedidos(usuarioId(authentication), prepostoId, granularidade, inicio, fim));
     }
 
     // Pedidos do relatório de prepostos, paginados (mais recente primeiro), com os mesmos filtros

@@ -60,6 +60,9 @@ public class PedidoService {
     static final int MAXIMO_RECENTES = 20;
     // Até este tamanho de período o gráfico do relatório de prepostos é por dia; acima, por mês
     static final int DIAS_MAXIMOS_SERIE_DIARIA = 62;
+    // Limites da série avulsa: cada dia ou mês do período vira um ponto na resposta
+    static final int MAXIMO_DIAS_SERIE = 100;
+    static final int MAXIMO_MESES_SERIE = 120;
 
     /**
      * Uma página dos pedidos do usuário, do mais recente para o mais antigo. Dono, período e
@@ -118,6 +121,39 @@ public class PedidoService {
                 serie(pedidos, granularidade, inicio, fim));
     }
 
+    /**
+     * Pedidos do usuário somados por dia, mês ou ano, com ou sem preposto; prepostoId limita aos dele
+     * (404 se não for do usuário). Datas inclusive; só ANO aceita ficar sem elas (todo o período).
+     */
+    public List<RelatorioPrepostosResponse.Ponto> serieDePedidos(String usuarioId, String prepostoId,
+                                                                 RelatorioPrepostosResponse.Granularidade granularidade,
+                                                                 LocalDate inicio, LocalDate fim) {
+        Criteria criterios = prepostoId == null || prepostoId.isBlank()
+                ? Criteria.where("usuario.id").is(usuarioId)
+                : criteriosDoPreposto(usuarioId, prepostoId);
+        criterios = noPeriodo(criterios, inicio, fim);
+        validarTamanhoDaSerie(granularidade, inicio, fim);
+        return serie(buscarParaTotais(criterios), granularidade, inicio, fim);
+    }
+
+    private void validarTamanhoDaSerie(RelatorioPrepostosResponse.Granularidade granularidade, LocalDate inicio,
+                                       LocalDate fim) {
+        if (granularidade == RelatorioPrepostosResponse.Granularidade.ANO) {
+            return;
+        }
+        if (inicio == null) {
+            throw new CampoInvalidoException("inicio", "Informe o início e o fim do período");
+        }
+        if (granularidade == RelatorioPrepostosResponse.Granularidade.DIA
+                && ChronoUnit.DAYS.between(inicio, fim) >= MAXIMO_DIAS_SERIE) {
+            throw new CampoInvalidoException("fim", "Por dia, o período vai até " + MAXIMO_DIAS_SERIE + " dias");
+        }
+        if (granularidade == RelatorioPrepostosResponse.Granularidade.MES
+                && ChronoUnit.MONTHS.between(YearMonth.from(inicio), YearMonth.from(fim)) >= MAXIMO_MESES_SERIE) {
+            throw new CampoInvalidoException("fim", "Por mês, o período vai até " + MAXIMO_MESES_SERIE + " meses");
+        }
+    }
+
     // Sem período = por ano; até ~2 meses = por dia; mais que isso = por mês
     private RelatorioPrepostosResponse.Granularidade granularidade(LocalDate inicio, LocalDate fim) {
         if (inicio == null) {
@@ -159,7 +195,8 @@ public class PedidoService {
 
         return periodos.stream().map(periodo -> {
             ResumoPrepostoResponse t = totalizar(porPeriodo.getOrDefault(periodo, List.of()));
-            return new RelatorioPrepostosResponse.Ponto(periodo, t.getValorTotalVendas(), t.getValorTotalComissaoPreposto());
+            return new RelatorioPrepostosResponse.Ponto(periodo, t.getTotalPedidos(), t.getValorTotalVendas(),
+                    t.getValorTotalComissao(), t.getValorTotalComissaoPreposto());
         }).toList();
     }
 
@@ -184,17 +221,20 @@ public class PedidoService {
      * - inicio/fim (datas, inclusive): os dois juntos, fim >= inicio (senão 400); sem nenhum = todo o período.
      */
     private Criteria criteriosDoRelatorio(String usuarioId, String prepostoId, LocalDate inicio, LocalDate fim) {
+        return noPeriodo(prepostoId == null || prepostoId.isBlank()
+                ? Criteria.where("usuario.id").is(usuarioId).and("prepostoId").ne(null)
+                : criteriosDoPreposto(usuarioId, prepostoId), inicio, fim);
+    }
+
+    private Criteria noPeriodo(Criteria criterios, LocalDate inicio, LocalDate fim) {
         if ((inicio == null) != (fim == null)) {
             throw new CampoInvalidoException(inicio == null ? "inicio" : "fim", "Informe o início e o fim do período");
         }
         if (inicio != null && fim.isBefore(inicio)) {
             throw new CampoInvalidoException("fim", "O fim do período deve ser igual ou depois do início");
         }
-        Criteria criterios = prepostoId == null || prepostoId.isBlank()
-                ? Criteria.where("usuario.id").is(usuarioId).and("prepostoId").ne(null)
-                : criteriosDoPreposto(usuarioId, prepostoId);
         if (inicio != null) {
-            criterios = criterios.and("dataCadastro").gte(inicio.atStartOfDay()).lt(fim.plusDays(1).atStartOfDay());
+            return criterios.and("dataCadastro").gte(inicio.atStartOfDay()).lt(fim.plusDays(1).atStartOfDay());
         }
         return criterios;
     }

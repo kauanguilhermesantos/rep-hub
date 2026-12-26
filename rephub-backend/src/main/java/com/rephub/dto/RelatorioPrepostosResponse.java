@@ -16,6 +16,7 @@ public record RelatorioPrepostosResponse(List<Linha> prepostos, ResumoPrepostoRe
     public enum Granularidade { DIA, MES, ANO }
 
     // periodo em ISO conforme a granularidade (2026-11-03, 2026-11 ou 2026). Períodos sem pedidos vêm zerados.
-    public record Ponto(String periodo, BigDecimal valorTotalVendas, BigDecimal valorTotalComissaoPreposto) {
+    public record Ponto(String periodo, long totalPedidos, BigDecimal valorTotalVendas,
+                        BigDecimal valorTotalComissao, BigDecimal valorTotalComissaoPreposto) {
     }
 }
