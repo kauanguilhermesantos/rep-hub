@@ -1,4 +1,5 @@
 import { dataIsoLocal } from '@/lib/formatoHora'
+import type { GranularidadeSerie, PontoSerie } from '@/types/relatorio'
 
 export type IdPeriodo = 'semana' | '7d' | '30d' | '90d' | 'mes' | 'ano' | 'tudo' | 'datas'
 
@@ -23,7 +24,7 @@ export interface Evolucao {
   colunas: Coluna[]
 }
 
-const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
+export const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
 
 function lerData(iso: string): Date {
   const [ano, mes, dia] = iso.split('-').map(Number)
@@ -80,6 +81,37 @@ export function periodoAnterior(p: PeriodoEscolhido): { inicio: string; fim: str
 // % inteiro; null quando não há com o que comparar
 export function variacao(atual: number, anterior: number): number | null {
   return anterior === 0 ? null : Math.round((atual / anterior - 1) * 100)
+}
+
+// Por dia até 62 dias, por mês até 24 meses, por ano acima disso
+export function granularidadeDoHistorico(inicio: string, fim: string): GranularidadeSerie {
+  const [de, ate] = [lerData(inicio), lerData(fim)]
+  if (Math.round((ate.getTime() - de.getTime()) / 864e5) < 62) return 'DIA'
+  const meses = (ate.getFullYear() - de.getFullYear()) * 12 + ate.getMonth() - de.getMonth() + 1
+  return meses <= 24 ? 'MES' : 'ANO'
+}
+
+// Sem. 1 = dias 1 a 7 ... Sem. 5 = do dia 29 em diante (vazia em fevereiro de 28 dias)
+export function semanasDoMes(mes: Date, hoje: Date): Coluna[] {
+  const [ano, m] = [mes.getFullYear(), mes.getMonth()]
+  const hojeIso = dataIsoLocal(hoje)
+  return Array.from({ length: 5 }, (_, i) => {
+    const inicio = dataIsoLocal(new Date(ano, m, i * 7 + 1))
+    const fim = dataIsoLocal(i === 4 ? new Date(ano, m + 1, 0) : new Date(ano, m, i * 7 + 7))
+    return { rotulo: `Sem. ${i + 1}`, inicio, fim, destaque: false, futura: inicio > hojeIso }
+  })
+}
+
+// Total de cada coluna; o ponto pode ser um dia, um mês ou um ano (compara só o pedaço da data que ele tem)
+export function somarNasColunas(
+  colunas: Coluna[],
+  pontos: PontoSerie[],
+  campo: 'valorTotalVendas' | 'valorTotalComissao' | 'valorTotalComissaoPreposto',
+): number[] {
+  return colunas.map(({ inicio, fim }) =>
+    pontos
+      .filter(({ periodo }) => periodo >= inicio.slice(0, periodo.length) && periodo <= fim.slice(0, periodo.length))
+      .reduce((soma, p) => soma + p[campo], 0))
 }
 
 // Colunas do gráfico de evolução. `primeiroAno` só vale para "tudo"

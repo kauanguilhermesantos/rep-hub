@@ -52,7 +52,9 @@ export type GranularidadeSerie = 'DIA' | 'MES' | 'ANO'
 
 export interface PontoSerie {
   periodo: string // ISO: 2026-11-03 (DIA), 2026-11 (MES) ou 2026 (ANO); sem pedidos vem zerado
+  totalPedidos: number
   valorTotalVendas: number
+  valorTotalComissao: number
   valorTotalComissaoPreposto: number
 }
 

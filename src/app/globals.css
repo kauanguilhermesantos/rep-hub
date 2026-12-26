@@ -59,7 +59,8 @@ body {
 .giro .fixo::before { content: attr(data-c) }
 .giro .fita {
   display: block;
-  transform: translateY(calc((10 + var(--digito)) * -1.1em));
+  /* % da própria fita (20 linhas), não em: o Safari arredonda a altura da linha e o erro se acumularia */
+  transform: translateY(calc((10 + var(--digito)) * -5%));
   animation: girar 1.4s cubic-bezier(.15,.75,.25,1) backwards;
   transition: transform .8s cubic-bezier(.15,.75,.25,1);
 }

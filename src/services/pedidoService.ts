@@ -55,7 +55,7 @@ function mapPedido(p: PedidoApi): Pedido {
   return {
     id: p.id,
     marcaId: p.marca?.id ?? '',
-    marcaNome: p.marca?.nome ?? 'Marca removida',
+    marcaNome: p.marca?.nome ?? 'Sem marca',
     cliente: p.cliente,
     pares: p.quantPares ?? 0,
     valorTotal: p.valorTotal ?? 0,

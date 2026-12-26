@@ -1,6 +1,6 @@
 import { authFetch } from "@/lib/Auth"
 import { lancarErroApi } from "@/lib/ApiError"
-import { AgrupamentoDespesas, RelatorioDespesas, RelatorioGeral, RelatorioPrepostos } from "@/types/relatorio"
+import { AgrupamentoDespesas, GranularidadeSerie, PontoSerie, RelatorioDespesas, RelatorioGeral, RelatorioPrepostos } from "@/types/relatorio"
 import { FiltroRelatorioPrepostos, paramsRelatorioPrepostos } from "@/services/pedidoService"
 
 // Os tipos do backend batem exatamente com RelatorioGeral/MarcaRelatorio,
@@ -15,6 +15,19 @@ export async function buscarRelatorio(inicio?: string, fim?: string): Promise<Re
   const response = await authFetch(`/api/relatorios${query}`)
   if (!response.ok) {
     throw new Error("Não foi possível carregar o relatório")
+  }
+  return response.json()
+}
+
+// Pedidos somados por dia, mês ou ano (períodos vazios vêm zerados). As datas só são opcionais em ANO.
+export async function buscarSerie(f: { granularidade: GranularidadeSerie; inicio?: string; fim?: string; prepostoId?: string }): Promise<PontoSerie[]> {
+  const params = new URLSearchParams({ granularidade: f.granularidade })
+  if (f.inicio) params.set('inicio', f.inicio)
+  if (f.fim) params.set('fim', f.fim)
+  if (f.prepostoId) params.set('prepostoId', f.prepostoId)
+  const response = await authFetch(`/api/relatorios/serie?${params.toString()}`)
+  if (!response.ok) {
+    await lancarErroApi(response, "Não foi possível carregar o histórico")
   }
   return response.json()
 }

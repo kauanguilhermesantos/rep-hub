@@ -6,7 +6,7 @@ export default function TituloSecao({ rotulo, titulo, id }: { rotulo: string; ti
         <span aria-hidden="true" className="size-2 shrink-0 bg-acao" />
         {rotulo}
       </p>
-      <h2 id={id} className="text-[28px] leading-tight font-bold tracking-[-0.02em] text-titulo wrap-anywhere">{titulo}</h2>
+      <h2 id={id} className="text-2xl leading-tight md:text-[28px] font-bold tracking-[-0.02em] text-titulo wrap-anywhere">{titulo}</h2>
     </div>
   )
 }
