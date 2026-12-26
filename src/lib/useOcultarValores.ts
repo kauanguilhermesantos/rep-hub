@@ -44,4 +44,10 @@ export function useOcultarValores() {
   return { oculto, alternar }
 }
 
-export const VALOR_OCULTO = "••••••"
+export const VALOR_OCULTO = "R$ ••••"
+export const CONTAGEM_OCULTA = "••••"
+
+// Máscara para um valor já formatado: dinheiro mantém o "R$", o resto vira só os pontos
+export function mascarar(texto: string | number): string {
+  return String(texto).includes("R$") ? VALOR_OCULTO : CONTAGEM_OCULTA
+}

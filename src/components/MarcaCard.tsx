@@ -1,5 +1,5 @@
 import { Archive, ArchiveRestore, Calendar, Edit2, Package, Trash2, X } from "lucide-react";
-import { VALOR_OCULTO } from '@/lib/useOcultarValores'
+import { CONTAGEM_OCULTA } from '@/lib/useOcultarValores'
 import { useState } from "react";
 import { ApiError } from "@/lib/ApiError";
 
@@ -227,7 +227,7 @@ export default function MarcaCard({ marca, onEdit, onDelete, onAlternarStatus, o
             className="font-semibold text-gray-800 text-lg"
             aria-label={oculto ? 'Valor oculto' : undefined}
           >
-            {oculto ? VALOR_OCULTO : marca.totalPedidos}
+            {oculto ? CONTAGEM_OCULTA : marca.totalPedidos}
           </span>
         </div>
       </div>

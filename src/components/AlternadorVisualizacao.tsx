@@ -1,39 +1,37 @@
 'use client'
 
 import { LayoutGrid, List } from 'lucide-react'
+import type { Visualizacao } from '@/lib/useVisualizacao'
 
 interface AlternadorVisualizacaoProps {
-  valor: 'cards' | 'lista'
-  onChange: (valor: 'cards' | 'lista') => void
+  valor: Visualizacao
+  onChange: (valor: Visualizacao) => void
 }
 
-// Mesmo visual do alternador de cards/lista da página de pedidos, com rótulos de acessibilidade
-export default function AlternadorVisualizacao({ valor, onChange }: AlternadorVisualizacaoProps) {
-  const classe = (ativo: boolean) =>
-    `p-2 rounded-md transition-colors ${ativo ? 'bg-white shadow-sm text-blue-600' : 'text-gray-500 hover:text-gray-700'}`
+const OPCOES = [
+  { id: 'lista', nome: 'Lista', Icone: List },
+  { id: 'cards', nome: 'Cards', Icone: LayoutGrid },
+] as const
 
+export default function AlternadorVisualizacao({ valor, onChange }: AlternadorVisualizacaoProps) {
   return (
-    <div role="group" aria-label="Modo de visualização" className="flex items-center gap-1 bg-gray-100 p-1 rounded-lg self-end sm:self-auto">
-      <button
-        type="button"
-        onClick={() => onChange('cards')}
-        aria-pressed={valor === 'cards'}
-        aria-label="Visualizar em cards"
-        title="Visualizar em cards"
-        className={classe(valor === 'cards')}
-      >
-        <LayoutGrid size={18} aria-hidden="true" />
-      </button>
-      <button
-        type="button"
-        onClick={() => onChange('lista')}
-        aria-pressed={valor === 'lista'}
-        aria-label="Visualizar em lista"
-        title="Visualizar em lista"
-        className={classe(valor === 'lista')}
-      >
-        <List size={18} aria-hidden="true" />
-      </button>
+    <div role="group" aria-label="Modo de visualização" className="flex w-fit shrink-0 gap-px self-end border border-gray-300 bg-gray-200 sm:self-auto">
+      {OPCOES.map(({ id, nome, Icone }) => (
+        <button
+          key={id}
+          type="button"
+          onClick={() => onChange(id)}
+          aria-pressed={valor === id}
+          aria-label={`Visualizar em ${id}`}
+          title={`Visualizar em ${id}`}
+          className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-2 text-xs font-bold uppercase tracking-widest transition-colors focus-visible:z-10 md:px-4 ${
+            valor === id ? 'bg-acao text-white' : 'bg-white text-gray-600 hover:bg-gray-100'
+          }`}
+        >
+          <Icone size={16} aria-hidden="true" />
+          <span className="hidden md:inline">{nome}</span>
+        </button>
+      ))}
     </div>
   )
 }

@@ -7,23 +7,16 @@ import { useNotificacoes } from '@/lib/useNotificacoes'
 
 const DURACAO_ANIMACAO_MS = 200
 
-const ESTILOS: Record<TipoNotificacao, { caixa: string; icone: string; Icone: typeof Info; rotulo: string }> = {
-  sucesso: { caixa: 'bg-white border-green-200', icone: 'text-green-600', Icone: CheckCircle2, rotulo: 'Sucesso' },
-  erro: { caixa: 'bg-white border-red-200', icone: 'text-red-600', Icone: AlertCircle, rotulo: 'Erro' },
-  alerta: { caixa: 'bg-white border-amber-200', icone: 'text-amber-600', Icone: AlertTriangle, rotulo: 'Alerta' },
-  info: { caixa: 'bg-white border-blue-200', icone: 'text-blue-600', Icone: Info, rotulo: 'Informação' },
-}
-
-const FAIXA: Record<TipoNotificacao, string> = {
-  sucesso: 'bg-green-500',
-  erro: 'bg-red-500',
-  alerta: 'bg-amber-500',
-  info: 'bg-blue-500',
+const ESTILOS: Record<TipoNotificacao, { icone: string; faixa: string; Icone: typeof Info; rotulo: string }> = {
+  sucesso: { icone: 'text-green-600', faixa: 'bg-green-600', Icone: CheckCircle2, rotulo: 'Sucesso' },
+  erro: { icone: 'text-red-600', faixa: 'bg-red-600', Icone: AlertCircle, rotulo: 'Erro' },
+  alerta: { icone: 'text-amber-600', faixa: 'bg-amber-600', Icone: AlertTriangle, rotulo: 'Alerta' },
+  info: { icone: 'text-acao', faixa: 'bg-acao', Icone: Info, rotulo: 'Informação' },
 }
 
 function ItemNotificacao({ notificacao }: { notificacao: Notificacao }) {
   const { id, tipo, mensagem, duracaoMs } = notificacao
-  const { caixa, icone, Icone, rotulo } = ESTILOS[tipo]
+  const { icone, faixa, Icone, rotulo } = ESTILOS[tipo]
 
   const [visivel, setVisivel] = useState(false) // controla a animação de entrada/saída
   const [pausado, setPausado] = useState(false)
@@ -63,25 +56,32 @@ function ItemNotificacao({ notificacao }: { notificacao: Notificacao }) {
       onMouseLeave={() => setPausado(false)}
       onFocus={() => setPausado(true)}
       onBlur={() => setPausado(false)}
-      className={`pointer-events-auto relative overflow-hidden flex items-start gap-3 w-full rounded-lg border shadow-lg p-3 pl-4
+      className={`pointer-events-auto relative overflow-hidden flex items-start gap-3 w-full border border-gray-200 bg-white py-3.5 pr-2 pl-5 shadow-[0_12px_24px_rgba(15,31,69,0.14)]
         transition-all ease-out motion-reduce:transition-none
-        ${caixa} ${visivel ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-6'}`}
+        ${visivel ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-6'}`}
       style={{ transitionDuration: `${DURACAO_ANIMACAO_MS}ms` }}
     >
-      <span className={`absolute inset-y-0 left-0 w-1 ${FAIXA[tipo]}`} aria-hidden="true" />
+      <span className={`absolute inset-y-0 left-0 w-1 ${faixa}`} aria-hidden="true" />
       <Icone size={20} className={`shrink-0 mt-0.5 ${icone}`} aria-hidden="true" />
-      <p className="flex-1 min-w-0 text-sm text-gray-800 wrap-break-word">
-        <span className="sr-only">{rotulo}: </span>
-        {mensagem}
+      <p className="flex min-w-0 flex-1 flex-col gap-0.5 text-[15px] text-gray-800 wrap-anywhere">
+        <span className="text-xs font-bold uppercase tracking-widest text-gray-600">{rotulo}</span>
+        <span>{mensagem}</span>
       </p>
       <button
         type="button"
         onClick={fechar}
         aria-label="Fechar notificação"
-        className="shrink-0 p-0.5 rounded text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
+        className="flex size-9 shrink-0 items-center justify-center text-gray-500 transition-colors hover:bg-[#eef2f7] hover:text-marca"
       >
         <X size={16} aria-hidden="true" />
       </button>
+      {/* Tempo até fechar; ao pausar volta a ficar cheia, como a contagem */}
+      <span aria-hidden="true" className="absolute right-0 bottom-0 left-1 h-[3px] bg-gray-100">
+        <span
+          className={`block h-full opacity-50 ${faixa} ${pausado ? '' : 'esvaziar'}`}
+          style={{ animationDuration: `${duracaoMs}ms` }}
+        />
+      </span>
     </div>
   )
 }
@@ -94,7 +94,7 @@ export default function NotificacoesViewport() {
   return (
     <div
       aria-label="Notificações"
-      className="pointer-events-none fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-60 flex flex-col gap-2"
+      className="pointer-events-none fixed top-4 right-4 left-4 sm:top-6 sm:right-6 sm:left-auto sm:w-[380px] z-60 flex flex-col gap-2"
     >
       {notificacoes.map((n) => (
         <ItemNotificacao key={`${n.id}-${n.versao}`} notificacao={n} />

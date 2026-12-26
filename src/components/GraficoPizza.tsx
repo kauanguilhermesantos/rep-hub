@@ -1,7 +1,7 @@
 'use client'
 
 import { DadosGrafico } from '@/types/relatorio'
-import { VALOR_OCULTO } from '@/lib/useOcultarValores'
+import { mascarar } from '@/lib/useOcultarValores'
 import { useEffect, useState } from 'react'
 import dynamic from 'next/dynamic'
 
@@ -41,7 +41,7 @@ export default function GraficoPizza({ dados, titulo, valorFormatado, oculto = f
   }
 
   const formatTooltip = (value: any, name: any, item: any) => {
-    if (oculto) return VALOR_OCULTO
+    if (oculto) return mascarar(valorFormatado ? valorFormatado(value) : value)
     if (!value) return value
     if (valorFormatado) {
       return valorFormatado(value)

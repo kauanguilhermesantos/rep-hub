@@ -47,6 +47,25 @@ body {
 .barra-v { transform-origin: center bottom; animation: crescer-v .9s cubic-bezier(.2,.7,.2,1) both }
 .revelar { animation: revelar 1s ease-out .2s both }
 .cascata { animation: entrar-linha .5s ease-out both }
+@keyframes esvaziar { from { transform: scaleX(1) } to { transform: scaleX(0) } }
+.barra-h { transition: width .6s cubic-bezier(.2,.7,.2,1) }
+.barra-v { transition: height .6s cubic-bezier(.2,.7,.2,1) }
+.esvaziar { transform-origin: left center; animation: esvaziar linear both }
+
+/* NumeroAnimado: cada dígito é uma fita 0-9 repetida que rola até o algarismo da segunda volta */
+.giro { display: inline-flex; vertical-align: bottom; line-height: 1.1em }
+.giro .fixo, .giro .slot { display: block; height: 1.1em; white-space: pre }
+.giro .slot { overflow: hidden }
+.giro .fixo::before { content: attr(data-c) }
+.giro .fita {
+  display: block;
+  transform: translateY(calc((10 + var(--digito)) * -1.1em));
+  animation: girar 1.4s cubic-bezier(.15,.75,.25,1) backwards;
+  transition: transform .8s cubic-bezier(.15,.75,.25,1);
+}
+.giro .fita::before { content: "0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9" }
+@keyframes girar { from { transform: translateY(0) } }
+
 @media (prefers-reduced-motion: reduce) {
-  .barra-h, .barra-v, .revelar, .cascata { animation: none }
+  .barra-h, .barra-v, .revelar, .cascata, .esvaziar, .giro .fita { animation: none; transition: none }
 }

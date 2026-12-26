@@ -13,7 +13,7 @@ import { ApiError } from '@/lib/ApiError'
 import BotaoOcultarValores from '@/components/BotaoOcultarValores'
 import Paginacao from '@/components/Paginacao'
 import { usePaginacao } from '@/lib/usePaginacao'
-import { useOcultarValores, VALOR_OCULTO } from '@/lib/useOcultarValores'
+import { useOcultarValores, CONTAGEM_OCULTA } from '@/lib/useOcultarValores'
 
 export default function MarcasPage() {
   const [marcas, setMarcas] = useState<Marca[]>([])
@@ -225,7 +225,7 @@ export default function MarcasPage() {
             className="text-2xl font-bold text-gray-800"
             aria-label={oculto ? 'Valor oculto' : undefined}
           >
-            {oculto ? VALOR_OCULTO : marcas.reduce((acc, marca) => acc + marca.totalPedidos, 0)}
+            {oculto ? CONTAGEM_OCULTA : marcas.reduce((acc, marca) => acc + marca.totalPedidos, 0)}
           </p>
         </div>
       </div>

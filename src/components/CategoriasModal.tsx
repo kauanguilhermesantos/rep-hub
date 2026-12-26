@@ -205,7 +205,10 @@ export default function CategoriasModal({ isOpen, onClose }: CategoriasModalProp
                                 if (e.key === 'Enter') {
                                   e.preventDefault()
                                   salvarEdicao(c)
-                                } else if (e.key === 'Escape') setEditandoId(null)
+                                } else if (e.key === 'Escape') {
+                                  e.stopPropagation() // cancela só a edição, sem fechar o modal
+                                  setEditandoId(null)
+                                }
                               }}
                               maxLength={MAX_NOME_CATEGORIA + 10}
                               autoFocus

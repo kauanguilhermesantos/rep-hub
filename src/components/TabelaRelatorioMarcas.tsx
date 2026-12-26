@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { MarcaRelatorio } from '@/types/relatorio'
 import { Search, ChevronDown, ChevronUp } from 'lucide-react'
-import { VALOR_OCULTO } from '@/lib/useOcultarValores'
+import { mascarar } from '@/lib/useOcultarValores'
 
 interface TabelaRelatorioMarcasProps {
   marcas: MarcaRelatorio[]
@@ -18,7 +18,7 @@ export default function TabelaRelatorioMarcas({
   onMarcaChange,
   oculto = false
 }: TabelaRelatorioMarcasProps) {
-  const v = (texto: string | number) => (oculto ? VALOR_OCULTO : texto)
+  const v = (texto: string | number) => (oculto ? mascarar(texto) : texto)
 
   const [ordenacao, setOrdenacao] = useState<{
     coluna: keyof MarcaRelatorio | null

@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { VALOR_OCULTO } from '@/lib/useOcultarValores'
+import { mascarar } from '@/lib/useOcultarValores'
 
 // Classes literais: o Tailwind só gera o que encontra escrito por inteiro no código
 // (`bg-${color}-50` dinâmico não é detectado e pode ficar sem estilo no build).
@@ -29,7 +29,7 @@ export default function ResumoCard({ title, value, icon: Icon, color, oculto = f
             className="text-[13px] @[7.25rem]:text-sm @[8.25rem]:text-base @[9.25rem]:text-lg @[18rem]:text-2xl font-bold text-gray-800 wrap-break-word leading-tight"
             aria-label={oculto ? 'Valor oculto' : undefined}
           >
-            {oculto ? VALOR_OCULTO : value}
+            {oculto ? mascarar(value) : value}
           </p>
         </div>
       </div>

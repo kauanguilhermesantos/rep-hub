@@ -13,7 +13,7 @@ import Paginacao from '@/components/Paginacao'
 import { usePaginacao } from '@/lib/usePaginacao'
 import { useOcultarValores } from '@/lib/useOcultarValores'
 import { filtrarViagensPorNome, listarViagens, StatusViagem, Viagem } from '@/services/viagensService'
-import { useVisualizacaoViagens } from '@/lib/useVisualizacaoViagens'
+import { useVisualizacao } from '@/lib/useVisualizacao'
 import { notificar } from '@/services/notificacoesService'
 
 type FiltroStatus = '' | StatusViagem
@@ -26,7 +26,7 @@ export default function ViagensPage() {
   const [status, setStatus] = useState<FiltroStatus>('')
   const [periodo, setPeriodo] = useState<PeriodoSelecionado>({})
   const [busca, setBusca] = useState('')
-  const { visualizacao, definir: definirVisualizacao } = useVisualizacaoViagens()
+  const { visualizacao, definir: definirVisualizacao } = useVisualizacao('viagens')
   const { oculto, alternar } = useOcultarValores()
 
   // Evita que uma resposta antiga (filtro anterior) sobrescreva a mais recente
