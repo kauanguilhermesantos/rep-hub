@@ -55,6 +55,13 @@ describe("<Paginacao />", () => {
     expect(irPara.mock.calls).toEqual([[3], [1], [3]])
   })
 
+  it("o resumo destaca o intervalo", () => {
+    render(<Paginacao paginacao={paginacaoRemota(1, 37, vi.fn())} rotulo="pedidos" />)
+    expect(screen.getByRole("status").textContent).toBe("Mostrando 1–10 de 37 pedidos")
+    expect(screen.getByText("1–10").tagName).toBe("STRONG")
+    expect(screen.getByRole("button", { name: "Página 1" }).getAttribute("aria-current")).toBe("page")
+  })
+
   it("desabilita anterior na primeira e próxima na última", () => {
     const { rerender } = render(<Paginacao paginacao={paginacaoRemota(1, 25, vi.fn())} rotulo="pedidos" />)
     expect(screen.getByRole("button", { name: "Página anterior" }).hasAttribute("disabled")).toBe(true)

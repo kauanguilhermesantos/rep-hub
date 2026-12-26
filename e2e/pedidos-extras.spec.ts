@@ -228,7 +228,6 @@ test.describe("totais e paginação (usuário descartável)", () => {
     const paginacao = page.getByRole("navigation", { name: "Paginação de pedidos" })
     const cards = page.getByTestId("pedido-card")
     await expect(paginacao).toContainText("Mostrando 1–10 de 12 pedidos")
-    await expect(paginacao).toContainText("Página 1 de 2")
     await expect(cards).toHaveCount(10)
     await expect(cardDoPedido(page, "Cliente 00")).toBeVisible()
     await expect(cardDoPedido(page, "Cliente 10")).toHaveCount(0)

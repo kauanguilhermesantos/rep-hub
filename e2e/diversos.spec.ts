@@ -54,7 +54,7 @@ test("ocultar valores esconde Pedidos, Marcas e viagem e é lembrado ao recarreg
   await expect(ocultos).toHaveCount(0)
   await page.getByRole("button", { name: "Ocultar valores" }).click()
   await expect(ocultos).toHaveCount(4)
-  await expect(valorDoResumo(page, "Valor em Vendas")).not.toContainText("R$")
+  await expect(valorDoResumo(page, "Valor em Vendas")).toContainText("R$ ••••")
   await expect(page.getByRole("button", { name: "Mostrar valores" })).toHaveAttribute("aria-pressed", "true")
 
   await page.reload()
@@ -63,7 +63,7 @@ test("ocultar valores esconde Pedidos, Marcas e viagem e é lembrado ao recarreg
   // Marcas: total de pedidos geral e de cada marca
   await page.goto("/marcas")
   await page.getByPlaceholder("Buscar marcas...").fill(marca.nome)
-  await expect(cardDaMarca(page, marca.nome).getByLabel("Valor oculto")).toHaveText("••••••")
+  await expect(cardDaMarca(page, marca.nome).getByLabel("Valor oculto")).toHaveText("••••")
   await expect(ocultos).toHaveCount(2)
   await expect(page.getByRole("button", { name: "Mostrar valores" })).toBeVisible()
 
@@ -71,7 +71,7 @@ test("ocultar valores esconde Pedidos, Marcas e viagem e é lembrado ao recarreg
   await page.goto(`/viagens/${viagem.id}`)
   const indicadores = page.getByRole("region", { name: "Indicadores financeiros" })
   await expect(indicadores.getByLabel("Valor oculto")).toHaveCount(4)
-  await expect(indicadores).not.toContainText("R$")
+  await expect(indicadores).not.toContainText(/R\$\s*-?\d/)
 
   // Mostrar de novo vale para as outras páginas
   await page.getByRole("button", { name: "Mostrar valores" }).click()

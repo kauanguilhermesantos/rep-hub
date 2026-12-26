@@ -28,7 +28,7 @@ const criarCategoria = (api: APIRequestContext, nome: string) =>
 
 // Com várias suítes rodando contra o mesmo ambiente, os fluxos mais longos passam dos 45s padrão
 
-// O modal não tem role="dialog": os campos são achados pelo rótulo (só um modal fica aberto por vez)
+// Os campos são achados pelo rótulo: só um modal fica aberto por vez
 const campo = {
   categoria: (page: Page) => page.getByLabel(/^Categoria/),
   descricao: (page: Page) => page.getByLabel(/^Descrição/),

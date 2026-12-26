@@ -50,8 +50,7 @@ const associarComo = (token: string, viagemId: string, pedidoIds: string[]) =>
 // Cards de resumo (ResumoCard/ResultadoFinanceiroCard): o título é um h4 e o valor fica ao lado dele
 const card = (page: Page, titulo: string) => page.getByRole("heading", { name: titulo, exact: true, level: 4 }).locator("..")
 
-// O Modal do app não tem role="dialog": o painel é o avô do título (h3)
-const modal = (page: Page, titulo: string) => page.getByRole("heading", { name: titulo, exact: true, level: 3 }).locator("../..")
+const modal = (page: Page, titulo: string) => page.getByRole("dialog", { name: titulo, exact: true })
 
 const infoGerais = (page: Page) => page.getByRole("region", { name: "Informações gerais" })
 
