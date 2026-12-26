@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test"
 import { nomeUnico } from "./apoio"
-import { test, expect, postarComo, pedidoComo, valorDoCard, diasAtras } from "./apoio-relatorios"
+import { test, expect, postarComo, pedidoComo, valorDoCardAntigo, diasAtras } from "./apoio-relatorios"
 
 test.use({ storageState: { cookies: [], origins: [] } })
 
@@ -36,10 +36,10 @@ test("mostra os dados, o resumo e só os pedidos do preposto", async ({ page, us
   await expect(page.getByText("Início: 01/03/2025")).toBeVisible()
   await expect(page.getByText("Fim: —")).toBeVisible()
 
-  await expect(valorDoCard(page, "Pedidos")).toHaveText("3")
-  await expect(valorDoCard(page, "Valor vendido")).toHaveText("R$ 3.833,33")
-  await expect(valorDoCard(page, "Comissão do preposto")).toHaveText("R$ 105,83")
-  await expect(valorDoCard(page, "1/12 do preposto")).toHaveText("R$ 8,82")
+  await expect(valorDoCardAntigo(page, "Pedidos")).toHaveText("3")
+  await expect(valorDoCardAntigo(page, "Valor vendido")).toHaveText("R$ 3.833,33")
+  await expect(valorDoCardAntigo(page, "Comissão do preposto")).toHaveText("R$ 105,83")
+  await expect(valorDoCardAntigo(page, "1/12 do preposto")).toHaveText("R$ 8,82")
 
   // Tabela (desktop): do mais novo para o mais antigo, sem pedidos de outro preposto ou sem preposto
   await expect(linhas(page)).toHaveCount(3)
@@ -79,10 +79,10 @@ test("pagina o histórico de pedidos do preposto (10 por página)", async ({ pag
   }
 
   await page.goto(`/prepostos/${p.id}`)
-  await expect(valorDoCard(page, "Pedidos")).toHaveText("12")
-  await expect(valorDoCard(page, "Valor vendido")).toHaveText("R$ 1.200,00")
-  await expect(valorDoCard(page, "Comissão do preposto")).toHaveText("R$ 12,00")
-  await expect(valorDoCard(page, "1/12 do preposto")).toHaveText("R$ 1,00")
+  await expect(valorDoCardAntigo(page, "Pedidos")).toHaveText("12")
+  await expect(valorDoCardAntigo(page, "Valor vendido")).toHaveText("R$ 1.200,00")
+  await expect(valorDoCardAntigo(page, "Comissão do preposto")).toHaveText("R$ 12,00")
+  await expect(valorDoCardAntigo(page, "1/12 do preposto")).toHaveText("R$ 1,00")
 
   const paginacao = page.getByRole("navigation", { name: "Paginação de pedidos" })
   await expect(paginacao).toContainText("Mostrando 1–10 de 12 pedidos")
@@ -105,9 +105,9 @@ test("mostra o estado vazio de um preposto sem pedidos", async ({ page, usuario 
   const p = await criarPreposto(usuario.token)
   await page.goto(`/prepostos/${p.id}`)
   await expect(page.getByRole("heading", { level: 1, name: p.nome })).toBeVisible()
-  await expect(valorDoCard(page, "Pedidos")).toHaveText("0")
-  await expect(valorDoCard(page, "Valor vendido")).toHaveText("R$ 0,00")
-  await expect(valorDoCard(page, "Comissão do preposto")).toHaveText("R$ 0,00")
-  await expect(valorDoCard(page, "1/12 do preposto")).toHaveText("R$ 0,00")
+  await expect(valorDoCardAntigo(page, "Pedidos")).toHaveText("0")
+  await expect(valorDoCardAntigo(page, "Valor vendido")).toHaveText("R$ 0,00")
+  await expect(valorDoCardAntigo(page, "Comissão do preposto")).toHaveText("R$ 0,00")
+  await expect(valorDoCardAntigo(page, "1/12 do preposto")).toHaveText("R$ 0,00")
   await expect(page.getByRole("heading", { name: "Nenhum pedido deste preposto" })).toBeVisible()
 })

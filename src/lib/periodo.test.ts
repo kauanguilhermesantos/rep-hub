@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { evolucaoDe, periodoAnterior, periodoDe, variacao } from "@/lib/periodo"
+import { evolucaoDe, granularidadeDoHistorico, periodoAnterior, periodoDe, semanasDoMes, somarNasColunas, variacao } from "@/lib/periodo"
 
 const hoje = new Date(2026, 10, 30) // segunda-feira
 const quinta = new Date(2026, 11, 24)
@@ -120,5 +120,31 @@ describe("evolucaoDe", () => {
     expect(rotulos(tudo)).toEqual(["2024", "2025", "2026"])
     expect(tudo.colunas[2]).toEqual({ rotulo: "2026", inicio: "2026-01-01", fim: "2026-12-31", destaque: true, futura: false })
     expect(rotulos(evolucaoDe({ id: "tudo" }, hoje))).toEqual(["2026"])
+  })
+})
+
+describe("séries no tempo", () => {
+  const ponto = (periodo: string, vendas: number) =>
+    ({ periodo, totalPedidos: 1, valorTotalVendas: vendas, valorTotalComissao: 0, valorTotalComissaoPreposto: 0 })
+
+  it("histórico por dia até 62 dias, por mês até 24 meses, por ano acima", () => {
+    expect(granularidadeDoHistorico("2026-10-01", "2026-12-01")).toBe("DIA") // 62 dias
+    expect(granularidadeDoHistorico("2026-10-01", "2026-12-02")).toBe("MES")
+    expect(granularidadeDoHistorico("2025-01-01", "2026-12-31")).toBe("MES") // 24 meses
+    expect(granularidadeDoHistorico("2024-12-31", "2026-12-31")).toBe("ANO")
+  })
+
+  it("semana 5 vai do dia 29 ao fim do mês, e as que não chegaram são futuras", () => {
+    const semanas = semanasDoMes(new Date(2026, 11, 1), new Date(2026, 11, 26))
+    expect(semanas.map((s) => `${s.inicio.slice(8)}-${s.fim.slice(8)}`)).toEqual(["01-07", "08-14", "15-21", "22-28", "29-31"])
+    expect(semanas.map((s) => s.futura)).toEqual([false, false, false, false, true])
+  })
+
+  it("soma dias e meses na coluna certa; fevereiro de 28 dias não pega março", () => {
+    const fevereiro = semanasDoMes(new Date(2026, 1, 1), hoje)
+    const dias = [ponto("2026-01-31", 1), ponto("2026-02-07", 10), ponto("2026-02-08", 20), ponto("2026-02-28", 40), ponto("2026-03-01", 80)]
+    expect(somarNasColunas(fevereiro, dias, "valorTotalVendas")).toEqual([10, 20, 0, 40, 0])
+    const doAno = evolucaoDe(periodoDe("ano", hoje), hoje).colunas
+    expect(somarNasColunas(doAno, [ponto("2026-02", 5), ponto("2025-02", 9)], "valorTotalVendas").slice(0, 3)).toEqual([0, 5, 0])
   })
 })

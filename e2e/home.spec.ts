@@ -1,71 +1,95 @@
 import type { Page } from "@playwright/test"
-import { nomeUnico } from "./apoio"
+import { nomeUnico, requisicao } from "./apoio"
 import { test, expect, postarComo, pedidoComo, valorDoCard, diasAtras, dataBr } from "./apoio-relatorios"
 
 test.use({ storageState: { cookies: [], origins: [] } })
 
-// Blocos sem rótulo acessível: o menor <div> que contém os dois textos (sem depender de classes CSS)
-const menorBloco = (page: Page, ...textos: string[]) =>
-  textos.reduce((loc, t) => loc.filter({ hasText: t }), page.locator("div")).last()
+const secao = (page: Page, nome: string) => page.getByRole("region", { name: nome })
+const criarMarca = (token: string) => postarComo<{ id: string; nome: string }>(token, "/api/marcas", { nome: nomeUnico("Marca") })
 
-const painelRanking = (page: Page) =>
-  page.locator("div").filter({ has: page.getByRole("heading", { name: "Ranking Marcas" }) }).filter({ hasText: "Gerenciar marcas" }).last()
+// Dia 15 do mês passado: sempre fora do mês atual, qualquer que seja o dia em que o teste roda
+function mesPassado() {
+  const d = new Date()
+  d.setDate(15)
+  d.setMonth(d.getMonth() - 1)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-15`
+}
 
-test("mostra os resumos dos últimos 30 dias, as vendas por marca e os pedidos recentes", async ({ page, usuario }) => {
-  const criarMarca = () => postarComo<{ id: string; nome: string }>(usuario.token, "/api/marcas", { nome: nomeUnico("Marca") })
-  const x = await criarMarca()
-  const y = await criarMarca()
-  const novo = (marcaId: string, dias: number, pares: number, valor: number, comissao: number) =>
-    pedidoComo(usuario.token, { marcaId, cliente: nomeUnico("Cliente"), pares, valor, comissao, data: diasAtras(dias) })
-
-  // Criados fora de ordem de data, para conferir que a lista de recentes ordena pela data do pedido
-  const p3 = await novo(x.id, 3, 8, 800, 10) //     R$ 80,00
-  const p1 = await novo(x.id, 0, 10, 1000, 5) //    R$ 50,00
-  const p5 = await novo(y.id, 5, 15, 700, 3) //     R$ 21,00
-  const p2 = await novo(x.id, 1, 12, 1500, 4) //    R$ 60,00
-  const p4 = await novo(y.id, 2, 5, 2000, 5) //     R$ 100,00
-  await novo(y.id, 60, 30, 9999, 5) // fora dos 30 dias: não entra nos resumos nem nos 5 recentes
+test("totais do mês com variação, marcas somadas em Outras e pedidos recentes", async ({ page, usuario }) => {
+  const marcas = await Promise.all(Array.from({ length: 6 }, () => criarMarca(usuario.token)))
+  const novo = (marcaId: string, valor: number, data = diasAtras(0)) => {
+    const cliente = nomeUnico("Cliente")
+    return pedidoComo(usuario.token, { marcaId, cliente, pares: 10, valor, comissao: 10, data }).then(() => cliente)
+  }
+  // Pedidos de hoje: a 1ª marca tem 3, a 2ª tem 2 e as outras 1 cada = 9 pedidos
+  await Promise.all([0, 0, 0, 1, 1, 2, 3, 4, 5].map((m) => novo(marcas[m].id, 1000)))
+  const antigo = await novo(marcas[0].id, 4500, mesPassado())
 
   await page.goto("/home")
-  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Início" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Semana" })).toHaveAttribute("aria-pressed", "true")
+  await page.getByRole("button", { name: "Mês" }).click()
+  await expect(page.getByText("Pedidos no mês", { exact: true })).toBeVisible()
+  await expect(valorDoCard(page, "Pedidos")).toHaveText("9")
+  await expect(valorDoCard(page, "Pares vendidos")).toHaveText("90")
+  await expect(valorDoCard(page, "Valor em vendas")).toHaveText("R$ 9.000,00")
+  await expect(valorDoCard(page, "Comissão acumulada")).toHaveText("R$ 900,00")
+  const resumo = secao(page, "Resumo do período")
+  await expect(resumo).toContainText("+8 em relação a ")
+  await expect(resumo).toContainText("+100% em relação a ") // 9.000 contra 4.500
 
-  await expect(valorDoCard(page, "Total de Pedidos")).toHaveText("5")
-  await expect(valorDoCard(page, "Total de Pares")).toHaveText("50")
-  await expect(valorDoCard(page, "Valor em Vendas")).toHaveText("R$ 6.000,00")
-  await expect(valorDoCard(page, "Comissão Total")).toHaveText("R$ 311,00")
+  const porMarca = secao(page, "Para onde foram as vendas").getByRole("listitem")
+  await expect(porMarca).toHaveCount(5)
+  await expect(porMarca.nth(0)).toContainText(`${marcas[0].nome}3 pedidos· 33%`)
+  await expect(porMarca.nth(1)).toContainText(`${marcas[1].nome}2 pedidos· 22%`)
+  await expect(porMarca.nth(4)).toContainText("Outras2 pedidos· 22%")
 
-  // Vendas por marca: X tem 3 dos 5 pedidos (60%), Y tem 2 (40%)
-  await expect(menorBloco(page, x.nome, "das vendas")).toContainText("3 vendas")
-  await expect(menorBloco(page, x.nome, "das vendas")).toContainText("60%")
-  await expect(menorBloco(page, y.nome, "das vendas")).toContainText("2 vendas")
-  await expect(menorBloco(page, y.nome, "das vendas")).toContainText("40%")
-  await expect(painelRanking(page)).toContainText(new RegExp(`${x.nome}\\s*60%.*${y.nome}\\s*40%`))
+  await expect(secao(page, "Histórico de vendas").getByRole("img", { name: "R$ 9.000,00" })).toBeVisible()
+  const semanas = secao(page, "Este mês e o anterior").getByRole("table")
+  await expect(semanas.getByRole("row", { name: /^Sem\. 3/ })).toContainText("R$ 4.500,00") // dia 15 do mês passado
 
-  // Pedidos recentes: os 5 mais novos, do mais novo para o mais antigo
-  const codigo = (p: { id: string }) => `Pedido #${p.id.slice(-6).toUpperCase()}`
-  const esperados = [
-    { p: p1, dias: 0, pares: 10, valor: "R$ 1.000,00" },
-    { p: p2, dias: 1, pares: 12, valor: "R$ 1.500,00" },
-    { p: p4, dias: 2, pares: 5, valor: "R$ 2.000,00" },
-    { p: p3, dias: 3, pares: 8, valor: "R$ 800,00" },
-    { p: p5, dias: 5, pares: 15, valor: "R$ 700,00" },
-  ]
-  await expect(page.getByText(/^Pedido #/)).toHaveText(esperados.map((e) => codigo(e.p)))
-  for (const e of esperados) {
-    const card = menorBloco(page, codigo(e.p), "R$")
-    await expect(card).toContainText(dataBr(diasAtras(e.dias)))
-    await expect(card).toContainText(`${e.pares} pares`)
-    await expect(card).toContainText(e.valor)
-  }
+  // Só os 6 mais novos: o do mês passado fica de fora
+  const recentes = secao(page, "Pedidos recentes")
+  await expect(recentes.getByRole("listitem")).toHaveCount(6)
+  await expect(recentes).toContainText(`${dataBr(diasAtras(0)).slice(0, 5)} · 10 pares`)
+  await expect(recentes).not.toContainText(antigo)
 })
 
-test("mostra o estado vazio para um usuário novo", async ({ page, usuario }) => {
+test("trocar o período refaz os totais e o histórico", async ({ page, usuario }) => {
+  const marca = await criarMarca(usuario.token)
+  await pedidoComo(usuario.token, { marcaId: marca.id, cliente: "Hoje", pares: 5, valor: 1000, comissao: 10, data: diasAtras(0) })
+  await pedidoComo(usuario.token, { marcaId: marca.id, cliente: "Antes", pares: 7, valor: 500, comissao: 10, data: diasAtras(29) })
+
   await page.goto("/home")
-  await expect(valorDoCard(page, "Total de Pedidos")).toHaveText("0")
-  await expect(valorDoCard(page, "Total de Pares")).toHaveText("0")
-  await expect(valorDoCard(page, "Valor em Vendas")).toHaveText("R$ 0,00")
-  await expect(valorDoCard(page, "Comissão Total")).toHaveText("R$ 0,00")
-  await expect(page.getByText("Nenhuma venda nos últimos 30 dias.")).toBeVisible()
+  await page.getByRole("button", { name: "30 dias" }).click()
+  await expect(valorDoCard(page, "Pares vendidos")).toHaveText("12")
+  await expect(secao(page, "Histórico de vendas").getByRole("img", { name: "R$ 1.500,00" })).toBeVisible()
+
+  await page.getByLabel("Data inicial").fill(diasAtras(29))
+  await page.getByLabel("Data final").fill(diasAtras(29))
+  await expect(valorDoCard(page, "Pares vendidos")).toHaveText("7")
+  await expect(page.getByText("Pedidos no período", { exact: true })).toBeVisible()
+})
+
+test("pedido de marca excluída não quebra a tela", async ({ page, usuario }) => {
+  const marca = await criarMarca(usuario.token)
+  await pedidoComo(usuario.token, { marcaId: marca.id, cliente: "Loja Sem Marca", pares: 5, valor: 1000, comissao: 10, data: diasAtras(0) })
+  const ctx = await requisicao(usuario.token)
+  expect((await ctx.delete(`/api/marcas/${marca.id}`)).ok()).toBeTruthy()
+  await ctx.dispose()
+
+  await page.goto("/home")
+  await expect(valorDoCard(page, "Valor em vendas")).toHaveText("R$ 1.000,00")
+  await expect(secao(page, "Pedidos recentes").getByRole("listitem")).toContainText(/Loja Sem Marca.*Sem marca · /)
+})
+
+test("conta nova mostra os vazios e nenhuma porcentagem", async ({ page, usuario: _ }) => {
+  await page.goto("/home")
+  await expect(valorDoCard(page, "Pedidos")).toHaveText("0")
+  await expect(valorDoCard(page, "Comissão acumulada")).toHaveText("R$ 0,00")
+  await expect(page.getByText("Nenhuma venda neste período.")).toHaveCount(2) // histórico e marcas
+  await expect(page.getByText("Nenhuma comissão neste período.")).toBeVisible()
   await expect(page.getByText("Nenhum pedido cadastrado ainda.")).toBeVisible()
-  await expect(page.getByText("Sem dados suficientes ainda.")).toBeVisible()
+  await expect(page.getByText("Sem período anterior para comparar")).toHaveCount(4)
+  await expect(page.locator("main")).not.toContainText("%")
 })

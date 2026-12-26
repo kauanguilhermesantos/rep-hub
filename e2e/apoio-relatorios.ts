@@ -64,6 +64,9 @@ export const pedidoComo = (token: string, p: DadosPedido) =>
     comissaoPrepostoPercentual: p.comissaoPreposto,
   })
 
-// Valor de um ResumoCard: o <p> logo depois do título (h4). O card não tem rótulo acessível próprio
-export const valorDoCard = (page: Page, titulo: string) =>
+// Valor de um indicador do novo visual; o texto vem uma vez só, no trecho para leitor de tela
+export const valorDoCard = (page: Page, rotulo: string) => page.getByTestId(`indicador-${rotulo}`).locator(".sr-only")
+
+// Telas que ainda usam ResumoCard: o <p> logo depois do título (h4). O card não tem rótulo acessível próprio
+export const valorDoCardAntigo = (page: Page, titulo: string) =>
   page.getByRole("heading", { name: titulo, exact: true }).locator("xpath=following-sibling::p")

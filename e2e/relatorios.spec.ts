@@ -1,16 +1,16 @@
 import type { Page } from "@playwright/test"
 import { nomeUnico } from "./apoio"
-import { test, expect, postarComo, pedidoComo, valorDoCard, diasAtras } from "./apoio-relatorios"
+import { test, expect, postarComo, pedidoComo, valorDoCardAntigo, diasAtras } from "./apoio-relatorios"
 
 test.use({ storageState: { cookies: [], origins: [] } })
 
 const marca = (token: string) => postarComo<{ id: string; nome: string }>(token, "/api/marcas", { nome: nomeUnico("Marca") })
 
 async function conferirCards(page: Page, pedidos: string, pares: string, vendas: string, comissao: string) {
-  await expect(valorDoCard(page, "Total de Pedidos")).toHaveText(pedidos)
-  await expect(valorDoCard(page, "Total de Pares")).toHaveText(pares)
-  await expect(valorDoCard(page, "Valor em Vendas")).toHaveText(vendas)
-  await expect(valorDoCard(page, "Comissão Total")).toHaveText(comissao)
+  await expect(valorDoCardAntigo(page, "Total de Pedidos")).toHaveText(pedidos)
+  await expect(valorDoCardAntigo(page, "Total de Pares")).toHaveText(pares)
+  await expect(valorDoCardAntigo(page, "Valor em Vendas")).toHaveText(vendas)
+  await expect(valorDoCardAntigo(page, "Comissão Total")).toHaveText(comissao)
 }
 
 const linhaDaMarca = (page: Page, nome: string) => page.getByRole("row").filter({ hasText: nome }).getByRole("cell")
