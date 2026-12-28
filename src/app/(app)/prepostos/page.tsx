@@ -1,290 +1,197 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
-import Link from 'next/link'
-import { AlertCircle, History, Pencil, Plus, Power, RotateCcw, Search, Users } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { CircleCheck, CirclePause, Plus, Search, Users } from 'lucide-react'
+import AlternadorVisualizacao from '@/components/AlternadorVisualizacao'
+import CabecalhoPagina from '@/components/CabecalhoPagina'
+import ErroCarregamento from '@/components/ErroCarregamento'
+import { Carregando, EsqueletoFaixa, EsqueletoLista } from '@/components/Esqueleto'
+import FaixaIndicadores from '@/components/FaixaIndicadores'
 import Paginacao from '@/components/Paginacao'
+import PrepostoCard from '@/components/PrepostoCard'
 import PrepostoModal, { ConfirmarSituacaoPrepostoModal } from '@/components/PrepostoModal'
-import { paginacaoRemota, TAMANHO_PAGINA } from '@/lib/usePaginacao'
-import { formatarDataIso } from '@/lib/formatoHora'
+import TabelaPrepostos, { ListaCompactaPrepostos } from '@/components/TabelaPrepostos'
+import TituloSecao from '@/components/TituloSecao'
+import { useCelular, useTamanhoPagina } from '@/lib/useCelular'
+import { useConsulta } from '@/lib/useConsulta'
+import { useNoNavegador } from '@/lib/useNoNavegador'
+import { paginacaoRemota } from '@/lib/usePaginacao'
+import { useVisualizacao } from '@/lib/useVisualizacao'
 import { listarPrepostos, Preposto, SituacaoPreposto } from '@/services/prepostoService'
+
+type Janela = { tipo: 'novo' } | { tipo: 'editar' | 'situacao'; preposto: Preposto }
 
 const ATRASO_BUSCA_MS = 400
 
-const SITUACOES: { valor: SituacaoPreposto; rotulo: string }[] = [
-  { valor: 'ativos', rotulo: 'Ativos' },
-  { valor: 'inativos', rotulo: 'Inativos' },
-  { valor: 'todos', rotulo: 'Todos' },
+const FILTROS: { id: SituacaoPreposto; rotulo: string; titulo: string }[] = [
+  { id: 'ativos', rotulo: 'Ativos', titulo: 'Prepostos ativos' },
+  { id: 'inativos', rotulo: 'Inativos', titulo: 'Prepostos inativos' },
+  { id: 'todos', rotulo: 'Todos', titulo: 'Todos os prepostos' },
 ]
 
-interface Consulta {
-  pagina: number
-  busca: string
-  situacao: SituacaoPreposto
-  recarga: number
-}
+const contar = async (situacao: SituacaoPreposto) => (await listarPrepostos({ pagina: 1, tamanho: 1, situacao })).totalItens
 
-export default function PrepostosPage() {
-  const [prepostos, setPrepostos] = useState<Preposto[]>([])
-  const [carregando, setCarregando] = useState(true)   // primeira carga
-  const [atualizando, setAtualizando] = useState(false) // troca de página/filtro mantendo a tela
-  const [erro, setErro] = useState('')
-  const [consulta, setConsulta] = useState<Consulta>({ pagina: 1, busca: '', situacao: 'ativos', recarga: 0 })
-  const [paginaExibida, setPaginaExibida] = useState(1)
-  const [totalItens, setTotalItens] = useState(0)
-  const [searchTerm, setSearchTerm] = useState('') // vira `consulta.busca` após uma pausa
-  const requisicaoAtual = useRef(0) // descarta respostas antigas
-  const [modalAberto, setModalAberto] = useState(false)
-  const [prepostoEditando, setPrepostoEditando] = useState<Preposto | null>(null)
-  const [prepostoSituacao, setPrepostoSituacao] = useState<Preposto | null>(null)
+function Painel() {
+  const [filtro, setFiltro] = useState<SituacaoPreposto>('ativos')
+  const [digitado, setDigitado] = useState('') // vira `busca` após uma pausa
+  const [busca, setBusca] = useState('')
+  const [pagina, setPagina] = useState(1)
+  const [janela, setJanela] = useState<Janela | null>(null)
+  const { visualizacao, definir } = useVisualizacao('prepostos')
+  const celular = useCelular()
+  const tamanho = useTamanhoPagina()
+
+  // A faixa conta todos os prepostos; busca e filtro só valem para a lista
+  const contagens = useConsulta('contagens', async () => {
+    const [ativos, inativos] = await Promise.all([contar('ativos'), contar('inativos')])
+    return { ativos, inativos }
+  }, 'Não foi possível carregar o resumo dos prepostos.')
+  const lista = useConsulta(`${filtro}|${busca}|${pagina}|${tamanho}`, async () => {
+    const consulta = { tamanho, situacao: filtro, busca }
+    const resposta = await listarPrepostos({ ...consulta, pagina })
+    // A página sumiu (ex.: inativou o último da última página): mostra a última que existe
+    return resposta.prepostos.length === 0 && resposta.totalPaginas > 0 && pagina > resposta.totalPaginas
+      ? listarPrepostos({ ...consulta, pagina: resposta.totalPaginas })
+      : resposta
+  }, 'Não foi possível carregar os prepostos.')
 
   useEffect(() => {
-    const id = ++requisicaoAtual.current
-    setErro('')
-    setAtualizando(true)
-    listarPrepostos({ pagina: consulta.pagina, tamanho: TAMANHO_PAGINA, situacao: consulta.situacao, busca: consulta.busca })
-      .then((resposta) => {
-        if (id !== requisicaoAtual.current) return
-        // Página sumiu (ex.: inativou o último da última página): vai para a última existente
-        if (resposta.prepostos.length === 0 && resposta.pagina > 1 && resposta.totalPaginas > 0) {
-          setConsulta((c) => ({ ...c, pagina: resposta.totalPaginas }))
-          return
-        }
-        setPrepostos(resposta.prepostos)
-        setPaginaExibida(resposta.pagina)
-        setTotalItens(resposta.totalItens)
-      })
-      .catch((err) => {
-        if (id !== requisicaoAtual.current) return
-        setErro(err instanceof Error ? err.message : 'Não foi possível carregar os prepostos')
-      })
-      .finally(() => {
-        if (id !== requisicaoAtual.current) return
-        setCarregando(false)
-        setAtualizando(false)
-      })
-  }, [consulta])
+    const termo = digitado.trim()
+    if (termo === busca) return
+    const espera = setTimeout(() => { setBusca(termo); setPagina(1) }, ATRASO_BUSCA_MS)
+    return () => clearTimeout(espera)
+  }, [digitado, busca])
 
-  // Pesquisa: espera o usuário parar de digitar e volta para a página 1
-  useEffect(() => {
-    const termo = searchTerm.trim()
-    if (termo === consulta.busca) return
-    const timer = setTimeout(() => setConsulta((c) => ({ ...c, busca: termo, pagina: 1 })), ATRASO_BUSCA_MS)
-    return () => clearTimeout(timer)
-  }, [searchTerm, consulta.busca])
-
-  const paginacao = paginacaoRemota(paginaExibida, totalItens, (pagina) => setConsulta((c) => ({ ...c, pagina })))
-  // Recarrega a página atual: o preposto salvo pode entrar ou sair do filtro de situação
-  const recarregar = () => setConsulta((c) => ({ ...c, recarga: c.recarga + 1 }))
-
-  function abrirModal(preposto: Preposto | null) {
-    setPrepostoEditando(preposto)
-    setModalAberto(true)
+  const fechar = () => setJanela(null)
+  function aposMudar() {
+    contagens.recarregar()
+    lista.recarregar()
   }
 
-  const filtrando = consulta.busca !== '' || consulta.situacao !== 'ativos'
+  const total = contagens.dados && contagens.dados.ativos + contagens.dados.inativos
+  const dados = lista.dados
+  const acoes = {
+    onEditar: (preposto: Preposto) => setJanela({ tipo: 'editar', preposto }),
+    onSituacao: (preposto: Preposto) => setJanela({ tipo: 'situacao', preposto }),
+  }
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-bold text-gray-800">Prepostos</h1>
-          <p className="text-gray-600 mt-1">Pessoas que trabalham com você e recebem comissão</p>
-        </div>
+    <div className="flex flex-col gap-8">
+      <CabecalhoPagina titulo="Prepostos" subtitulo="Pessoas que trabalham com você e recebem comissão.">
         <button
           type="button"
-          onClick={() => abrirModal(null)}
-          className="flex items-center gap-2 shrink-0 bg-blue-600 hover:bg-blue-700 text-white font-medium px-4 py-2 rounded-lg transition-colors"
+          onClick={() => setJanela({ tipo: 'novo' })}
+          className="inline-flex min-h-11 items-center justify-center gap-2 bg-acao px-5 text-[15px] font-semibold whitespace-nowrap text-white transition-colors hover:bg-acao-hover max-md:w-full"
         >
-          <Plus size={20} aria-hidden="true" />
+          <Plus size={18} aria-hidden="true" />
           Novo preposto
         </button>
-      </div>
+      </CabecalhoPagina>
 
-      {/* Busca e filtro de situação */}
-      <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
-        <div className="relative w-full sm:max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={20} aria-hidden="true" />
-          <input
-            type="search"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Buscar por nome ou contato..."
-            aria-label="Buscar prepostos"
-            className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
-          />
-        </div>
-
-        <div role="group" aria-label="Filtrar por situação" className="flex items-center gap-1 bg-gray-100 p-1 rounded-lg self-end sm:self-auto">
-          {SITUACOES.map(({ valor, rotulo }) => (
-            <button
-              key={valor}
-              type="button"
-              aria-pressed={consulta.situacao === valor}
-              onClick={() => setConsulta((c) => ({ ...c, situacao: valor, pagina: 1 }))}
-              className={`px-3 py-1.5 text-sm rounded-md transition-colors ${
-                consulta.situacao === valor ? 'bg-white shadow-sm text-blue-600 font-medium' : 'text-gray-500 hover:text-gray-700'
-              }`}
-            >
-              {rotulo}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {carregando ? (
-        <div className="flex items-center justify-center py-24" role="status" aria-label="Carregando prepostos">
-          <div className="w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
-        </div>
-      ) : erro ? (
-        <div className="p-6 bg-red-50 text-red-700 rounded-lg flex flex-wrap items-center gap-3" role="alert">
-          <AlertCircle size={20} aria-hidden="true" />
-          <span className="flex-1">{erro}</span>
-          <button
-            type="button"
-            onClick={recarregar}
-            className="px-3 py-1.5 text-sm font-medium bg-white border border-red-200 rounded-lg hover:bg-red-100 transition-colors"
-          >
-            Tentar novamente
-          </button>
-        </div>
-      ) : prepostos.length > 0 ? (
-        <div className={`space-y-8 transition-opacity ${atualizando ? 'opacity-60' : ''}`} aria-busy={atualizando}>
-          {/* Celular: cards */}
-          <ul className="md:hidden space-y-3">
-            {prepostos.map((p) => (
-              <li key={p.id} className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <Link href={`/prepostos/${p.id}`} className="font-medium text-gray-800 wrap-break-word hover:text-blue-600 hover:underline">{p.nome}</Link>
-                    <p className="text-sm text-gray-500 wrap-break-word">{p.contato || 'Sem contato'}</p>
-                  </div>
-                  <SituacaoBadge ativo={p.ativo} />
-                </div>
-                <dl className="grid grid-cols-2 gap-2 mt-3 text-sm">
-                  <div>
-                    <dt className="text-xs text-gray-500">Início</dt>
-                    <dd className="text-gray-800">{formatarDataIso(p.dataInicio)}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs text-gray-500">Fim</dt>
-                    <dd className="text-gray-800">{formatarDataIso(p.dataFim)}</dd>
-                  </div>
-                </dl>
-                <div className="flex justify-end gap-1 mt-2 pt-2 border-t border-gray-100">
-                  <AcoesPreposto preposto={p} onEditar={abrirModal} onSituacao={setPrepostoSituacao} />
-                </div>
-              </li>
-            ))}
-          </ul>
-
-          {/* Telas maiores: tabela */}
-          <div className="hidden md:block bg-white rounded-xl border border-gray-100 shadow-sm overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-gray-50 text-gray-500 text-left">
-                <tr>
-                  <th className="px-4 py-3 font-medium">Nome</th>
-                  <th className="px-4 py-3 font-medium">Contato</th>
-                  <th className="px-4 py-3 font-medium">Início</th>
-                  <th className="px-4 py-3 font-medium">Fim</th>
-                  <th className="px-4 py-3 font-medium">Situação</th>
-                  <th className="px-4 py-3 font-medium text-right">Ações</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {prepostos.map((p) => (
-                  <tr key={p.id} className="hover:bg-gray-50">
-                    <td className="px-4 py-3 font-medium text-gray-800">
-                      <Link href={`/prepostos/${p.id}`} className="hover:text-blue-600 hover:underline">{p.nome}</Link>
-                    </td>
-                    <td className="px-4 py-3 text-gray-600">{p.contato || '—'}</td>
-                    <td className="px-4 py-3 text-gray-600">{formatarDataIso(p.dataInicio)}</td>
-                    <td className="px-4 py-3 text-gray-600">{formatarDataIso(p.dataFim)}</td>
-                    <td className="px-4 py-3"><SituacaoBadge ativo={p.ativo} /></td>
-                    <td className="px-4 py-3">
-                      <div className="flex justify-end gap-1">
-                        <AcoesPreposto preposto={p} onEditar={abrirModal} onSituacao={setPrepostoSituacao} />
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <Paginacao paginacao={paginacao} rotulo="prepostos" />
-        </div>
+      {contagens.erro ? (
+        <ErroCarregamento mensagem={contagens.erro} recarregar={contagens.recarregar} />
+      ) : !contagens.dados ? (
+        <Carregando rotulo="Carregando resumo dos prepostos"><EsqueletoFaixa itens={2} /></Carregando>
       ) : (
-        <div className="text-center py-16 bg-white rounded-xl border border-gray-100">
-          <Users className="mx-auto text-gray-300 mb-4" size={48} aria-hidden="true" />
-          <h3 className="text-lg font-medium text-gray-700 mb-2">
-            {filtrando ? 'Nenhum preposto encontrado' : 'Nenhum preposto cadastrado'}
-          </h3>
-          <p className="text-gray-500">
-            {filtrando ? 'Tente outro termo ou mude o filtro de situação' : 'Clique em "Novo preposto" para começar'}
-          </p>
-        </div>
+        <FaixaIndicadores
+          rotulo="Resumo dos prepostos"
+          oculto={false}
+          destaque={{
+            rotulo: 'Total de prepostos', valor: total!, formato: 'inteiro', icone: Users,
+            nota: total === 1 ? 'preposto cadastrado' : 'prepostos cadastrados',
+          }}
+          itens={[
+            { rotulo: 'Ativos', valor: contagens.dados.ativos, formato: 'inteiro', icone: CircleCheck, nota: 'Aparecem no novo pedido' },
+            { rotulo: 'Inativos', valor: contagens.dados.inativos, formato: 'inteiro', icone: CirclePause, nota: 'Pedidos antigos continuam' },
+          ]}
+        />
       )}
 
+      <section aria-labelledby="t-lista" className="border border-gray-200 bg-white">
+        <div className="flex flex-wrap items-end gap-x-3 gap-y-4 px-4 pt-5 pb-4 md:px-8 md:pt-7 md:pb-6">
+          <div className="min-w-0 flex-1 md:max-lg:mr-auto md:max-lg:flex-none md:max-lg:basis-full"><TituloSecao rotulo="Seus prepostos" titulo={FILTROS.find((f) => f.id === filtro)!.titulo} id="t-lista" /></div>
+          <div role="group" aria-label="Filtrar prepostos por situação" className="flex gap-px border border-gray-300 bg-gray-200 max-md:order-1 max-md:w-full">
+            {FILTROS.map(({ id, rotulo }) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={filtro === id}
+                onClick={() => { setFiltro(id); setPagina(1) }}
+                className={`min-h-11 px-4 text-xs font-bold uppercase tracking-widest transition-colors focus-visible:z-10 max-md:flex-1 ${
+                  filtro === id ? 'bg-acao text-white' : 'bg-white text-gray-600 hover:bg-gray-100'
+                }`}
+              >
+                {rotulo}
+              </button>
+            ))}
+          </div>
+          <AlternadorVisualizacao valor={visualizacao} onChange={definir} />
+          <label className="relative order-2 w-full">
+            <span className="sr-only">Buscar prepostos</span>
+            <Search size={18} className="absolute top-1/2 left-3.5 -translate-y-1/2 text-gray-500" aria-hidden="true" />
+            <input
+              type="search"
+              value={digitado}
+              onChange={(e) => setDigitado(e.target.value)}
+              placeholder="Buscar por nome..."
+              className="min-h-11 w-full border border-gray-300 bg-[#f8fafc] pr-4 pl-11 text-base text-gray-800 xl:text-[15px]"
+            />
+          </label>
+        </div>
+
+        {lista.erro ? (
+          <div className="px-4 pb-5 md:px-8 md:pb-7"><ErroCarregamento mensagem={lista.erro} recarregar={lista.recarregar} /></div>
+        ) : !dados ? (
+          <Carregando rotulo="Carregando prepostos">
+            <div className={visualizacao === 'cards' ? 'px-4 pb-5 md:px-8 md:pb-7' : ''}>
+              <EsqueletoLista visualizacao={visualizacao} linhas={tamanho} />
+            </div>
+          </Carregando>
+        ) : dados.prepostos.length === 0 ? (
+          <div className="border-t border-gray-200 px-4 py-16 text-center">
+            <Users className="mx-auto mb-4 text-gray-300" size={48} aria-hidden="true" />
+            <h3 className="mb-2 text-lg font-bold text-titulo">{total === 0 ? 'Nenhum preposto cadastrado' : 'Nenhum preposto encontrado'}</h3>
+            <p className="text-gray-500">{total === 0 ? 'Clique em "Novo preposto" para começar.' : 'Tente outro termo ou filtro.'}</p>
+          </div>
+        ) : (
+          <div aria-busy={lista.carregando} className={lista.carregando ? 'opacity-60' : ''}>
+            {visualizacao === 'cards' ? (
+              <ul className="grid gap-4 px-4 pb-5 md:grid-cols-2 md:gap-5 md:px-8 md:pb-8">
+                {dados.prepostos.map((preposto, i) => (
+                  <li key={preposto.id} className="cascata min-w-0" style={{ animationDelay: `${i * 40}ms` }}>
+                    <PrepostoCard preposto={preposto} {...acoes} />
+                  </li>
+                ))}
+              </ul>
+            ) : celular ? (
+              <ListaCompactaPrepostos prepostos={dados.prepostos} {...acoes} />
+            ) : (
+              <TabelaPrepostos prepostos={dados.prepostos} {...acoes} />
+            )}
+            {/* A borda da paginação fica por cima da borda da seção */}
+            <div className="-mx-px -mb-px">
+              <Paginacao paginacao={paginacaoRemota(dados.pagina, dados.totalItens, setPagina, dados.tamanho)} rotulo="prepostos" />
+            </div>
+          </div>
+        )}
+      </section>
+
       <PrepostoModal
-        isOpen={modalAberto}
-        onClose={() => setModalAberto(false)}
-        preposto={prepostoEditando}
-        onSalvo={recarregar}
+        isOpen={janela?.tipo === 'novo' || janela?.tipo === 'editar'}
+        onClose={fechar}
+        preposto={janela?.tipo === 'editar' ? janela.preposto : null}
+        onSalvo={aposMudar}
       />
       <ConfirmarSituacaoPrepostoModal
-        preposto={prepostoSituacao}
-        onClose={() => setPrepostoSituacao(null)}
-        onConcluido={recarregar}
+        preposto={janela?.tipo === 'situacao' ? janela.preposto : null}
+        onClose={fechar}
+        onConcluido={aposMudar}
       />
     </div>
   )
 }
 
-function SituacaoBadge({ ativo }: { ativo: boolean }) {
-  return (
-    <span className={`inline-flex shrink-0 px-2 py-0.5 rounded-full text-xs font-medium ${
-      ativo ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-gray-600'
-    }`}>
-      {ativo ? 'Ativo' : 'Inativo'}
-    </span>
-  )
-}
-
-function AcoesPreposto({ preposto: p, onEditar, onSituacao }: {
-  preposto: Preposto
-  onEditar: (p: Preposto) => void
-  onSituacao: (p: Preposto) => void
-}) {
-  return (
-    <>
-      <Link
-        href={`/prepostos/${p.id}`}
-        aria-label={`Histórico de ${p.nome}`}
-        title="Histórico e 1/12"
-        className="p-2 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-      >
-        <History size={16} aria-hidden="true" />
-      </Link>
-      <button
-        type="button"
-        onClick={() => onEditar(p)}
-        aria-label={`Editar ${p.nome}`}
-        title="Editar"
-        className="p-2 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-      >
-        <Pencil size={16} aria-hidden="true" />
-      </button>
-      <button
-        type="button"
-        onClick={() => onSituacao(p)}
-        aria-label={`${p.ativo ? 'Inativar' : 'Reativar'} ${p.nome}`}
-        title={p.ativo ? 'Inativar' : 'Reativar'}
-        className={`p-2 text-gray-500 rounded-lg transition-colors ${
-          p.ativo ? 'hover:text-red-600 hover:bg-red-50' : 'hover:text-green-600 hover:bg-green-50'
-        }`}
-      >
-        {p.ativo ? <Power size={16} aria-hidden="true" /> : <RotateCcw size={16} aria-hidden="true" />}
-      </button>
-    </>
-  )
+// Só no navegador se sabe o tamanho da tela: evita buscar 6 itens e logo depois 10
+export default function PrepostosPage() {
+  return useNoNavegador() ? <Painel /> : null
 }

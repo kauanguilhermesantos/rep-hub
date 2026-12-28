@@ -22,6 +22,8 @@ interface FaixaIndicadoresProps {
 }
 
 export default function FaixaIndicadores({ rotulo, destaque, itens, oculto }: FaixaIndicadoresProps) {
+  // Com quatro itens, bases menores para caberem lado a lado
+  const [baseMoeda, baseContagem] = itens.length > 3 ? ['flex-[1.6_1_200px]', 'flex-[1_1_80px] max-md:basis-[40%]'] : ['flex-[1.6_1_240px]', 'flex-[1_1_140px]']
   const rotuloDestaque = (
     <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-[#c7d7fe] md:max-xl:col-span-2">
       <span aria-hidden="true" className="size-2 shrink-0 bg-[#93b4ff]" />
@@ -60,7 +62,7 @@ export default function FaixaIndicadores({ rotulo, destaque, itens, oculto }: Fa
         {itens.map(({ rotulo: nome, valor, formato, icone: Icone, nota, sempreVisivel }) => (
           <div
             key={nome}
-            className={`flex min-w-0 flex-col gap-3 bg-white px-5 py-[22px] ${formato === 'moeda' ? 'flex-[1.6_1_240px]' : 'flex-[1_1_140px]'}`}
+            className={`flex min-w-0 flex-col gap-3 bg-white px-5 py-[22px] ${formato === 'moeda' ? baseMoeda : baseContagem}`}
           >
             <p className="flex items-center gap-2 text-sm font-medium text-gray-500">
               {Icone && <Icone size={16} className="shrink-0 text-acao" aria-hidden="true" />}

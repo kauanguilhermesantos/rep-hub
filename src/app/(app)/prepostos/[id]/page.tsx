@@ -1,150 +1,138 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
-import { AlertCircle, ArrowLeft, Calculator, DollarSign, Package, Percent } from 'lucide-react'
-import ResumoCard from '@/components/ResumoCard'
+import { ArrowLeft, Calculator, DollarSign, Package, ShoppingBag } from 'lucide-react'
 import BotaoOcultarValores from '@/components/BotaoOcultarValores'
-import PedidoCard from '@/components/PedidoCard'
-import TabelaPedidos from '@/components/TabelaPedidos'
-import VisualizarPedidoModal from '@/components/VisualizarPedidoModal'
+import ErroCarregamento from '@/components/ErroCarregamento'
+import { Bloco, Carregando, EsqueletoFaixa, EsqueletoLista } from '@/components/Esqueleto'
+import FaixaIndicadores from '@/components/FaixaIndicadores'
+import TabelaHistorico, { ListaCompactaHistorico } from '@/components/HistoricoPreposto'
 import Paginacao from '@/components/Paginacao'
-import { paginacaoRemota, TAMANHO_PAGINA } from '@/lib/usePaginacao'
-import { useOcultarValores } from '@/lib/useOcultarValores'
+import TituloSecao from '@/components/TituloSecao'
+import VisualizarPedidoModal from '@/components/VisualizarPedidoModal'
 import { formatarDataIso } from '@/lib/formatoHora'
-import { formatarMoeda } from '@/lib/formatoMoeda'
-import { buscarPreposto, buscarResumoPreposto, Preposto, ResumoPreposto } from '@/services/prepostoService'
+import { useCelular, useTamanhoPagina } from '@/lib/useCelular'
+import { useConsulta } from '@/lib/useConsulta'
+import { useNoNavegador } from '@/lib/useNoNavegador'
+import { useOcultarValores } from '@/lib/useOcultarValores'
+import { paginacaoRemota } from '@/lib/usePaginacao'
 import { listarPedidosDoPreposto } from '@/services/pedidoService'
+import { buscarPreposto, buscarResumoPreposto, Preposto, ResumoPreposto } from '@/services/prepostoService'
 import type { Pedido } from '@/app/(app)/pedidos/page'
 
-export default function PrepostoDetalhePage() {
+function Detalhe() {
   const { id } = useParams<{ id: string }>()
   const { oculto, alternar } = useOcultarValores()
-
-  const [preposto, setPreposto] = useState<Preposto | null>(null)
-  const [resumo, setResumo] = useState<ResumoPreposto | null>(null)
+  const celular = useCelular()
+  const tamanho = useTamanhoPagina()
+  const [dados, setDados] = useState<{ preposto: Preposto; resumo: ResumoPreposto } | null>(null)
   const [erro, setErro] = useState('')
-
-  const [pedidos, setPedidos] = useState<Pedido[]>([])
   const [pagina, setPagina] = useState(1)
-  const [paginaExibida, setPaginaExibida] = useState(1)
-  const [totalItens, setTotalItens] = useState(0)
-  const [carregandoPedidos, setCarregandoPedidos] = useState(true)
-  const [erroPedidos, setErroPedidos] = useState('')
-  const requisicaoAtual = useRef(0) // descarta respostas antigas ao trocar de página rápido
   const [pedidoAberto, setPedidoAberto] = useState<Pedido | null>(null)
 
-  useEffect(() => {
-    Promise.all([buscarPreposto(id), buscarResumoPreposto(id)])
-      .then(([p, r]) => {
-        setPreposto(p)
-        setResumo(r)
-      })
-      .catch((err) => setErro(err instanceof Error ? err.message : 'Não foi possível carregar o preposto'))
+  const carregar = useCallback(() => {
+    setErro('')
+    Promise.all([buscarPreposto(id), buscarResumoPreposto(id)]).then(
+      ([preposto, resumo]) => setDados({ preposto, resumo }),
+      (err) => setErro(err instanceof Error ? err.message : 'Não foi possível carregar o preposto'),
+    )
   }, [id])
+  useEffect(carregar, [carregar])
 
-  useEffect(() => {
-    const req = ++requisicaoAtual.current
-    setCarregandoPedidos(true)
-    setErroPedidos('')
-    listarPedidosDoPreposto(id, pagina, TAMANHO_PAGINA)
-      .then((r) => {
-        if (req !== requisicaoAtual.current) return
-        setPedidos(r.pedidos)
-        setPaginaExibida(r.pagina)
-        setTotalItens(r.totalItens)
-      })
-      .catch((err) => {
-        if (req !== requisicaoAtual.current) return
-        setErroPedidos(err instanceof Error ? err.message : 'Não foi possível carregar o histórico')
-      })
-      .finally(() => {
-        if (req === requisicaoAtual.current) setCarregandoPedidos(false)
-      })
-  }, [id, pagina])
+  const historico = useConsulta(`${id}|${pagina}|${tamanho}`, async () => {
+    const resposta = await listarPedidosDoPreposto(id, pagina, tamanho)
+    // Virar o aparelho muda o tamanho da página, e a atual pode deixar de existir: mostra a última
+    return resposta.pedidos.length === 0 && resposta.totalPaginas > 0 && pagina > resposta.totalPaginas
+      ? listarPedidosDoPreposto(id, resposta.totalPaginas, tamanho)
+      : resposta
+  }, 'Não foi possível carregar o histórico de pedidos.')
 
-  const paginacao = paginacaoRemota(paginaExibida, totalItens, setPagina)
+  const voltar = (
+    <Link href="/prepostos" className="inline-flex min-h-8 items-center gap-1.5 self-start text-sm font-semibold text-acao transition-colors hover:text-acao-hover">
+      <ArrowLeft size={16} aria-hidden="true" />
+      Prepostos
+    </Link>
+  )
 
   if (erro) {
     return (
-      <div className="space-y-4">
-        <VoltarParaPrepostos />
-        <div className="p-6 bg-red-50 text-red-700 rounded-lg flex items-center gap-2" role="alert">
-          <AlertCircle size={20} aria-hidden="true" />
-          <span>{erro}</span>
-        </div>
+      <div className="flex flex-col gap-3">
+        {voltar}
+        <ErroCarregamento mensagem={erro} recarregar={carregar} />
       </div>
     )
   }
 
-  if (!preposto || !resumo) {
-    return (
-      <div className="flex items-center justify-center py-24" role="status" aria-label="Carregando preposto">
-        <div className="w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
-      </div>
-    )
-  }
+  const { preposto, resumo } = dados ?? {}
+  const pedidos = historico.dados
+  const lista = { pedidos: pedidos?.pedidos ?? [], oculto, onVer: setPedidoAberto }
 
   return (
-    <div className="space-y-8">
-      <div className="space-y-3">
-        <VoltarParaPrepostos />
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-bold text-gray-800 wrap-break-word">{preposto.nome}</h1>
-              <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${
-                preposto.ativo ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-gray-600'
-              }`}>
+    <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-3">
+        {voltar}
+        {preposto ? (
+          <>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <h1 className="min-w-0 text-[44px] leading-12 font-extrabold tracking-[-0.035em] text-titulo wrap-anywhere md:text-[60px] md:leading-16">{preposto.nome}</h1>
+              <span className={`inline-flex items-center gap-1.5 px-2.5 py-[3px] text-xs font-bold ${preposto.ativo ? 'bg-[#ecfdf3] text-[#15803d]' : 'bg-gray-200 text-gray-600'}`}>
+                <span aria-hidden="true" className="size-1.5 bg-current" />
                 {preposto.ativo ? 'Ativo' : 'Inativo'}
               </span>
+              <BotaoOcultarValores oculto={oculto} onClick={alternar} />
             </div>
-            <dl className="flex flex-wrap gap-x-6 gap-y-1 mt-2 text-sm text-gray-600">
-              <div><dt className="inline text-gray-500">Contato: </dt><dd className="inline">{preposto.contato || '—'}</dd></div>
-              <div><dt className="inline text-gray-500">Início: </dt><dd className="inline">{formatarDataIso(preposto.dataInicio)}</dd></div>
-              <div><dt className="inline text-gray-500">Fim: </dt><dd className="inline">{formatarDataIso(preposto.dataFim)}</dd></div>
+            <dl className="flex flex-wrap gap-x-7 gap-y-2 text-[15px] text-gray-700">
+              {[['Contato', preposto.contato || '—'], ['Início', formatarDataIso(preposto.dataInicio)], ['Fim', formatarDataIso(preposto.dataFim)]].map(([rotulo, texto]) => (
+                <div key={rotulo} className="wrap-anywhere"><dt className="inline text-gray-500">{rotulo}: </dt><dd className="inline">{texto}</dd></div>
+              ))}
             </dl>
-          </div>
-          <BotaoOcultarValores oculto={oculto} onClick={alternar} />
-        </div>
+          </>
+        ) : (
+          <Carregando rotulo="Carregando preposto">
+            <Bloco className="h-12 w-80 max-w-full md:h-16" />
+            <Bloco className="mt-3 h-[22px] w-96 max-w-full" />
+          </Carregando>
+        )}
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <ResumoCard title="Pedidos" value={String(resumo.totalPedidos)} icon={Package} color="blue" oculto={oculto} />
-        <ResumoCard title="Valor vendido" value={formatarMoeda(resumo.valorTotalVendas)} icon={DollarSign} color="yellow" oculto={oculto} />
-        <ResumoCard title="Comissão do preposto" value={formatarMoeda(resumo.valorTotalComissaoPreposto)} icon={Percent} color="purple" oculto={oculto} />
-        <ResumoCard title="1/12 do preposto" value={formatarMoeda(resumo.umDozeAvos)} icon={Calculator} color="green" oculto={oculto} />
-      </div>
+      {resumo ? (
+        <FaixaIndicadores
+          rotulo="Resumo do preposto"
+          oculto={oculto}
+          destaque={{ rotulo: 'Comissão do preposto', valor: resumo.valorTotalComissaoPreposto, formato: 'moeda' }}
+          itens={[
+            { rotulo: 'Pedidos', valor: resumo.totalPedidos, formato: 'inteiro', icone: Package },
+            { rotulo: 'Pares', valor: resumo.totalPares, formato: 'inteiro', icone: ShoppingBag },
+            { rotulo: 'Valor vendido', valor: resumo.valorTotalVendas, formato: 'moeda', icone: DollarSign },
+            { rotulo: '1/12 do preposto', valor: resumo.umDozeAvos, formato: 'moeda', icone: Calculator },
+          ]}
+        />
+      ) : (
+        <Carregando rotulo="Carregando resumo do preposto"><EsqueletoFaixa itens={4} /></Carregando>
+      )}
 
-      <section className="space-y-4" aria-labelledby="titulo-historico">
-        <h2 id="titulo-historico" className="text-lg font-semibold text-gray-800">Histórico de pedidos</h2>
+      <section aria-labelledby="t-historico" className="border border-gray-200 bg-white">
+        <div className="px-4 pt-5 pb-6 md:px-8 md:pt-7"><TituloSecao rotulo="Pedidos atribuídos" titulo="Histórico de pedidos" id="t-historico" /></div>
 
-        {erroPedidos ? (
-          <div className="p-4 bg-red-50 text-red-700 rounded-lg flex items-center gap-2" role="alert">
-            <AlertCircle size={20} aria-hidden="true" />
-            <span>{erroPedidos}</span>
-          </div>
-        ) : carregandoPedidos && pedidos.length === 0 ? (
-          <div className="flex items-center justify-center py-16" role="status" aria-label="Carregando histórico">
-            <div className="w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
-          </div>
-        ) : pedidos.length === 0 ? (
-          <div className="text-center py-16 bg-white rounded-xl border border-gray-100">
-            <Package className="mx-auto text-gray-300 mb-4" size={48} aria-hidden="true" />
-            <h3 className="text-lg font-medium text-gray-700 mb-2">Nenhum pedido deste preposto</h3>
-            <p className="text-gray-500">Os pedidos atribuídos a ele aparecerão aqui</p>
+        {historico.erro ? (
+          <div className="px-4 pb-5 md:px-8 md:pb-7"><ErroCarregamento mensagem={historico.erro} recarregar={historico.recarregar} /></div>
+        ) : !pedidos ? (
+          <Carregando rotulo="Carregando histórico"><EsqueletoLista visualizacao="lista" linhas={tamanho} /></Carregando>
+        ) : pedidos.pedidos.length === 0 ? (
+          <div className="border-t border-gray-200 px-4 py-16 text-center">
+            <Package className="mx-auto mb-4 text-gray-300" size={48} aria-hidden="true" />
+            <h3 className="mb-2 text-lg font-bold text-titulo">Nenhum pedido deste preposto</h3>
+            <p className="text-gray-500">Os pedidos atribuídos a ele aparecem aqui.</p>
           </div>
         ) : (
-          <div className={`space-y-6 transition-opacity ${carregandoPedidos ? 'opacity-60' : ''}`} aria-busy={carregandoPedidos}>
-            {/* Celular: cards; telas maiores: tabela */}
-            <div className="md:hidden grid grid-cols-1 gap-4">
-              {pedidos.map((p) => <PedidoCard key={p.id} pedido={p} oculto={oculto} onView={setPedidoAberto} />)}
+          <div aria-busy={historico.carregando} className={historico.carregando ? 'opacity-60' : ''}>
+            {celular ? <ListaCompactaHistorico {...lista} /> : <TabelaHistorico {...lista} />}
+            {/* A borda da paginação fica por cima da borda da seção */}
+            <div className="-mx-px -mb-px">
+              <Paginacao paginacao={paginacaoRemota(pedidos.pagina, pedidos.totalItens, setPagina, pedidos.tamanho)} rotulo="pedidos" />
             </div>
-            <div className="hidden md:block">
-              <TabelaPedidos pedidos={pedidos} oculto={oculto} onView={setPedidoAberto} />
-            </div>
-            <Paginacao paginacao={paginacao} rotulo="pedidos" />
           </div>
         )}
       </section>
@@ -154,11 +142,7 @@ export default function PrepostoDetalhePage() {
   )
 }
 
-function VoltarParaPrepostos() {
-  return (
-    <Link href="/prepostos" className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-blue-600 transition-colors">
-      <ArrowLeft size={16} aria-hidden="true" />
-      Prepostos
-    </Link>
-  )
+// Só no navegador se sabe o tamanho da tela: evita buscar 6 itens e logo depois 10
+export default function PrepostoDetalhePage() {
+  return useNoNavegador() ? <Detalhe /> : null
 }

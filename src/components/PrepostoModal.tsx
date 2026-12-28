@@ -1,21 +1,20 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { AlertCircle, Loader2 } from 'lucide-react'
+import { AlertCircle, Info, Loader2 } from 'lucide-react'
+import Campo, { doCampo } from '@/components/Campo'
+import { SiglaMarca } from '@/components/MarcaCard'
 import Modal from '@/components/Modal'
+import ModalConfirmacao from '@/components/ModalConfirmacao'
+import { SeloPreposto } from '@/components/PrepostoCard'
 import { ApiError } from '@/lib/ApiError'
-import { hojeIso } from '@/lib/formatoHora'
+import { formatarDataIso, hojeIso } from '@/lib/formatoHora'
 import { notificar } from '@/services/notificacoesService'
 import { criarPreposto, editarPreposto, inativarPreposto, Preposto, reativarPreposto } from '@/services/prepostoService'
 
 const MAX_TEXTO = 120 // mesmo limite do PrepostoRequest no backend
 
-const inputClass = (erro?: string) =>
-  `w-full px-4 py-2 border rounded-lg focus:ring-2 outline-none transition-colors bg-white ${
-    erro
-      ? 'border-red-400 focus:ring-red-400 focus:border-red-400'
-      : 'border-gray-300 focus:ring-blue-500 focus:border-blue-500'
-  }`
+const BOTAO = 'inline-flex min-h-11 items-center justify-center gap-2 px-5 text-[15px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 whitespace-nowrap max-md:px-3'
 
 interface PrepostoModalProps {
   isOpen: boolean
@@ -94,103 +93,78 @@ export default function PrepostoModal({ isOpen, onClose, preposto, onSalvo }: Pr
     }
   }
 
+  const mudar = (campo: string, definir: (valor: string) => void) => (e: React.ChangeEvent<HTMLInputElement>) => {
+    definir(e.target.value)
+    setErros((atuais) => ({ ...atuais, [campo]: '' }))
+  }
+  // Mesma regra do backend: cadastrar com data de fim já entra como inativo; editar não muda a situação
+  const ativo = preposto ? preposto.ativo : !dataFim
+
   return (
-    <Modal isOpen={isOpen} onClose={salvando ? () => {} : onClose} title={editando ? 'Editar preposto' : 'Novo preposto'}>
-      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+    <Modal isOpen={isOpen} onClose={salvando ? () => {} : onClose} title={editando ? 'Editar preposto' : 'Novo preposto'} rotulo="Preposto" larguraMaxima="max-w-[680px]">
+      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-[18px]">
+        <div className="flex flex-col gap-6 md:flex-row">
+          <div className="flex min-w-0 flex-1 flex-col gap-4">
+            <p className="text-[13px] text-gray-500"><span className="text-perigo">*</span> Campos obrigatórios</p>
+            <Campo id="prep-nome" rotulo="Nome" obrigatorio erro={erros.nome}>
+              <input {...doCampo('prep-nome', erros.nome)} type="text" value={nome} onChange={mudar('nome', setNome)} required placeholder="Ex.: João da Silva" />
+            </Campo>
+            <Campo id="prep-contato" rotulo="Contato" obrigatorio={false} erro={erros.contato}>
+              <input {...doCampo('prep-contato', erros.contato)} type="text" value={contato} onChange={mudar('contato', setContato)} placeholder="Telefone ou e-mail" />
+            </Campo>
+            <div className="grid grid-cols-2 items-start gap-3">
+              <Campo id="prep-inicio" rotulo="Data de início" obrigatorio erro={erros.dataInicio}>
+                <input {...doCampo('prep-inicio', erros.dataInicio)} type="date" value={dataInicio} onChange={mudar('dataInicio', setDataInicio)} required />
+              </Campo>
+              <Campo id="prep-fim" rotulo="Data de fim" obrigatorio={false} erro={erros.dataFim}>
+                <input {...doCampo('prep-fim', erros.dataFim)} type="date" value={dataFim} min={dataInicio || undefined} onChange={mudar('dataFim', setDataFim)} />
+              </Campo>
+            </div>
+            {!editando && (
+              <p className="flex gap-2 bg-selo px-3.5 py-3 text-[13px] leading-5 text-marca">
+                <Info size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+                <span>Deixe o fim vazio se a pessoa ainda trabalha com você. Com data de fim, o cadastro já entra como inativo.</span>
+              </p>
+            )}
+          </div>
+
+          <aside aria-label="Prévia do card" className="flex flex-col gap-1 bg-titulo p-4 text-white md:w-60 md:shrink-0 md:p-6">
+            <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-[#93b4ff]">
+              <span aria-hidden="true" className="size-2 shrink-0 bg-[#93b4ff]" />
+              Prévia
+            </p>
+            <p className="mt-0.5 mb-3 text-xs text-[#c7d7fe]">{editando ? 'Como fica depois de salvar.' : 'Assim aparece na lista.'}</p>
+            <div className="bg-white">
+              <div className="flex items-center gap-3 p-3.5">
+                <SiglaMarca nome={nome} ativa={ativo} />
+                <div className="flex min-w-0 flex-col gap-1">
+                  <p className="truncate text-[15px] font-bold text-gray-800">{nome.trim() || 'Nome do preposto'}</p>
+                  <SeloPreposto ativo={ativo} />
+                </div>
+              </div>
+              <p className="border-t border-gray-100 px-3.5 py-2.5 text-xs leading-[18px] text-gray-500 wrap-anywhere">
+                {contato.trim() || 'Sem contato'}
+                <br />
+                Início em {formatarDataIso(dataInicio)}
+              </p>
+            </div>
+          </aside>
+        </div>
+
         {erroGeral && (
-          <div role="alert" className="flex items-start gap-2 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
-            <AlertCircle size={18} className="shrink-0 mt-0.5" aria-hidden="true" />
-            <span className="wrap-break-word">{erroGeral}</span>
+          <div role="alert" className="flex items-start gap-2 border border-red-200 bg-red-50 p-3 text-sm text-perigo">
+            <AlertCircle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
+            <span className="wrap-anywhere">{erroGeral}</span>
           </div>
         )}
 
-        <div>
-          <label htmlFor="prep-nome" className="block text-sm font-medium text-gray-700 mb-2">
-            Nome <span className="text-red-500" aria-hidden="true">*</span>
-          </label>
-          <input
-            id="prep-nome"
-            type="text"
-            value={nome}
-            onChange={(e) => setNome(e.target.value)}
-            required
-            aria-invalid={!!erros.nome}
-            placeholder="Ex.: João da Silva"
-            className={inputClass(erros.nome)}
-            aria-describedby={erros.nome ? 'prep-nome-erro' : undefined}
-          />
-          {erros.nome && <p id="prep-nome-erro" className="text-xs text-red-600 mt-1">{erros.nome}</p>}
-        </div>
-
-        <div>
-          <label htmlFor="prep-contato" className="block text-sm font-medium text-gray-700 mb-2">
-            Contato <span className="text-gray-400 font-normal">(opcional)</span>
-          </label>
-          <input
-            id="prep-contato"
-            type="text"
-            value={contato}
-            onChange={(e) => setContato(e.target.value)}
-            aria-invalid={!!erros.contato}
-            placeholder="Telefone ou e-mail"
-            className={inputClass(erros.contato)}
-            aria-describedby={erros.contato ? 'prep-contato-erro' : undefined}
-          />
-          {erros.contato && <p id="prep-contato-erro" className="text-xs text-red-600 mt-1">{erros.contato}</p>}
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label htmlFor="prep-inicio" className="block text-sm font-medium text-gray-700 mb-2">
-              Data de início <span className="text-red-500" aria-hidden="true">*</span>
-            </label>
-            <input
-              id="prep-inicio"
-              type="date"
-              value={dataInicio}
-              onChange={(e) => setDataInicio(e.target.value)}
-              required
-              aria-invalid={!!erros.dataInicio}
-              className={inputClass(erros.dataInicio)}
-              aria-describedby={erros.dataInicio ? 'prep-inicio-erro' : undefined}
-            />
-            {erros.dataInicio && <p id="prep-inicio-erro" className="text-xs text-red-600 mt-1">{erros.dataInicio}</p>}
-          </div>
-
-          <div>
-            <label htmlFor="prep-fim" className="block text-sm font-medium text-gray-700 mb-2">
-              Data de fim <span className="text-gray-400 font-normal">(opcional)</span>
-            </label>
-            <input
-              id="prep-fim"
-              type="date"
-              value={dataFim}
-              min={dataInicio || undefined}
-              onChange={(e) => setDataFim(e.target.value)}
-              aria-invalid={!!erros.dataFim}
-              className={inputClass(erros.dataFim)}
-              aria-describedby={erros.dataFim ? 'prep-fim-erro' : undefined}
-            />
-            {erros.dataFim && <p id="prep-fim-erro" className="text-xs text-red-600 mt-1">{erros.dataFim}</p>}
-          </div>
-        </div>
-
-        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 pt-2">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={salvando}
-            className="px-4 py-2 text-sm text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50"
-          >
+        <div className="flex justify-end gap-3 pt-1">
+          <button type="button" onClick={onClose} disabled={salvando} className={`${BOTAO} max-md:flex-1 border border-gray-300 bg-white text-gray-700 hover:bg-gray-100`}>
             Cancelar
           </button>
-          <button
-            type="submit"
-            disabled={salvando}
-            className="flex items-center justify-center gap-2 px-6 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
-          >
-            {salvando && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}
-            {salvando ? 'Salvando…' : editando ? 'Salvar alterações' : 'Cadastrar preposto'}
+          <button type="submit" disabled={salvando} className={`${BOTAO} max-md:flex-[1.4] bg-acao text-white hover:bg-acao-hover`}>
+            {salvando && <Loader2 size={18} className="animate-spin" aria-hidden="true" />}
+            {editando ? 'Salvar alterações' : 'Cadastrar preposto'}
           </button>
         </div>
       </form>
@@ -206,58 +180,38 @@ interface ConfirmarSituacaoProps {
 }
 
 export function ConfirmarSituacaoPrepostoModal({ preposto, onClose, onConcluido }: ConfirmarSituacaoProps) {
-  const [processando, setProcessando] = useState(false)
-  const inativar = preposto?.ativo ?? true
+  if (!preposto) return null
+  const { id, nome, ativo, dataInicio, dataFim } = preposto
 
   async function confirmar() {
-    if (!preposto || processando) return
-    setProcessando(true)
-    try {
-      const atualizado = inativar ? await inativarPreposto(preposto.id) : await reativarPreposto(preposto.id)
-      notificar.sucesso(inativar ? `Preposto "${atualizado.nome}" inativado.` : `Preposto "${atualizado.nome}" reativado.`)
-      onConcluido(atualizado)
-      onClose()
-    } catch (err) {
-      notificar.erro(err instanceof Error ? err.message : `Não foi possível ${inativar ? 'inativar' : 'reativar'} o preposto`)
-    } finally {
-      setProcessando(false)
-    }
+    const atualizado = ativo ? await inativarPreposto(id) : await reativarPreposto(id)
+    notificar.sucesso(`Preposto "${atualizado.nome}" ${ativo ? 'inativado' : 'reativado'}.`)
+    onConcluido(atualizado)
   }
 
   return (
-    <Modal
-      isOpen={!!preposto}
-      onClose={processando ? () => {} : onClose}
-      title={inativar ? 'Inativar preposto' : 'Reativar preposto'}
+    <ModalConfirmacao
+      isOpen
+      onClose={onClose}
+      title={ativo ? 'Inativar este preposto?' : 'Reativar este preposto?'}
+      confirmar={ativo ? 'Inativar' : 'Reativar'}
+      tom={ativo ? 'perigo' : 'acao'}
+      onConfirmar={confirmar}
     >
-      <p className="text-gray-700 mb-6 wrap-break-word">
-        {inativar ? (
-          <>Inativar <span className="font-semibold">{preposto?.nome}</span>? Ele deixa de aparecer na lista de ativos e a data de fim será preenchida com hoje, se estiver vazia. Pedidos já ligados a ele não são alterados.</>
-        ) : (
-          <>Reativar <span className="font-semibold">{preposto?.nome}</span>? A data de fim será apagada.</>
-        )}
-      </p>
-      <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
-        <button
-          type="button"
-          onClick={onClose}
-          disabled={processando}
-          className="px-4 py-2 text-sm text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50"
-        >
-          Cancelar
-        </button>
-        <button
-          type="button"
-          onClick={confirmar}
-          disabled={processando}
-          className={`flex items-center justify-center gap-2 px-6 py-2 text-sm font-medium text-white rounded-lg transition-colors disabled:opacity-60 disabled:cursor-not-allowed ${
-            inativar ? 'bg-red-600 hover:bg-red-700' : 'bg-green-600 hover:bg-green-700'
-          }`}
-        >
-          {processando && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}
-          {inativar ? 'Inativar' : 'Reativar'}
-        </button>
+      <div className="mb-4 flex items-center gap-3.5 border border-gray-200 bg-[#f8fafc] px-4 py-3.5">
+        <SiglaMarca nome={nome} ativa={ativo} className="size-11 text-[15px]" />
+        <div className="min-w-0 flex-1">
+          <p className="font-bold text-gray-800">{nome}</p>
+          <p className="text-[13px] leading-[18px] text-gray-500 tabular-nums">
+            {dataFim ? `De ${formatarDataIso(dataInicio)} a ${formatarDataIso(dataFim)}` : `Desde ${formatarDataIso(dataInicio)}`}
+          </p>
+        </div>
       </div>
-    </Modal>
+      <p>
+        {ativo
+          ? `${nome} deixa de aparecer nos ativos e no novo pedido. Se a data de fim estiver vazia, ela recebe a data de hoje. Os pedidos já ligados não mudam.`
+          : `${nome} volta para os ativos e para o novo pedido. A data de fim será apagada.`}
+      </p>
+    </ModalConfirmacao>
   )
 }
