@@ -24,6 +24,14 @@ export interface Evolucao {
   colunas: Coluna[]
 }
 
+// Filtro do Início e dos Pedidos
+export const OPCOES_PERIODO: { id: Exclude<IdPeriodo, 'datas'>; rotulo: string }[] = [
+  { id: 'semana', rotulo: 'Semana' },
+  { id: '30d', rotulo: '30 dias' },
+  { id: 'mes', rotulo: 'Mês' },
+  { id: 'ano', rotulo: 'Ano' },
+]
+
 export const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
 
 function lerData(iso: string): Date {

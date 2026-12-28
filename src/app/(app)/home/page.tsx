@@ -1,10 +1,11 @@
 'use client'
 
-import { CSSProperties, ReactNode, useState, useSyncExternalStore } from 'react'
+import { CSSProperties, ReactNode, useState } from 'react'
 import Link from 'next/link'
-import { AlertCircle, ArrowDownRight, ArrowUpRight, DollarSign, LucideIcon, Package, ShoppingBag } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, DollarSign, LucideIcon, Package, ShoppingBag } from 'lucide-react'
 
 import CabecalhoPagina from '@/components/CabecalhoPagina'
+import ErroCarregamento from '@/components/ErroCarregamento'
 import { Bloco, Carregando, EsqueletoGrafico } from '@/components/Esqueleto'
 import GraficoColunas from '@/components/GraficoColunas'
 import HistoricoVendas from '@/components/HistoricoVendas'
@@ -13,20 +14,14 @@ import SeletorPeriodo from '@/components/SeletorPeriodo'
 import TituloSecao from '@/components/TituloSecao'
 import { dataIsoLocal } from '@/lib/formatoHora'
 import { formatarMoeda } from '@/lib/formatoMoeda'
-import { granularidadeDoHistorico, IdPeriodo, MESES, PeriodoEscolhido, periodoDe, semanasDoMes, somarNasColunas, variacao } from '@/lib/periodo'
+import { granularidadeDoHistorico, IdPeriodo, MESES, OPCOES_PERIODO, PeriodoEscolhido, periodoDe, semanasDoMes, somarNasColunas, variacao } from '@/lib/periodo'
 import { Consulta, useConsulta } from '@/lib/useConsulta'
 import { CONTAGEM_OCULTA, useOcultarValores, VALOR_OCULTO } from '@/lib/useOcultarValores'
+import { useNoNavegador } from '@/lib/useNoNavegador'
 import { useRelatorioComparado } from '@/lib/useRelatorioComparado'
 import { listarPedidosRecentes } from '@/services/pedidoService'
 import { buscarSerie } from '@/services/relatorioService'
 import type { MarcaRelatorio } from '@/types/relatorio'
-
-const OPCOES: { id: Exclude<IdPeriodo, 'datas'>; rotulo: string }[] = [
-  { id: 'semana', rotulo: 'Semana' },
-  { id: '30d', rotulo: '30 dias' },
-  { id: 'mes', rotulo: 'Mês' },
-  { id: 'ano', rotulo: 'Ano' },
-]
 
 const PEDIDOS_NO: Partial<Record<IdPeriodo, string>> = {
   semana: 'Pedidos na semana', '30d': 'Pedidos em 30 dias', mes: 'Pedidos no mês', ano: 'Pedidos no ano',
@@ -64,16 +59,6 @@ function maioresMarcas(marcas: MarcaRelatorio[], campo: 'totalPedidos' | 'valorT
   return itens
 }
 
-function Erro({ mensagem, recarregar }: { mensagem: string; recarregar: () => void }) {
-  return (
-    <div role="alert" className="flex flex-wrap items-center gap-3 bg-red-50 px-4 py-3 text-sm text-perigo">
-      <AlertCircle size={18} aria-hidden="true" className="shrink-0" />
-      <span className="flex-1">{mensagem}</span>
-      <button type="button" onClick={recarregar} className="min-h-11 px-2 font-bold underline">Tentar de novo</button>
-    </div>
-  )
-}
-
 // Erro, skeleton (só na primeira carga) ou os dados, esmaecidos enquanto os novos não chegam
 function Conteudo<T>({ consulta, rotulo, esqueleto, children }: {
   consulta: Consulta<T>
@@ -81,7 +66,7 @@ function Conteudo<T>({ consulta, rotulo, esqueleto, children }: {
   esqueleto: ReactNode
   children: (dados: T) => ReactNode
 }) {
-  if (consulta.erro) return <Erro mensagem={consulta.erro} recarregar={consulta.recarregar} />
+  if (consulta.erro) return <ErroCarregamento mensagem={consulta.erro} recarregar={consulta.recarregar} />
   if (consulta.dados === null) return <Carregando rotulo={rotulo}>{esqueleto}</Carregando>
   return (
     <div aria-busy={consulta.carregando} className={`flex flex-1 flex-col ${consulta.carregando ? 'opacity-60' : ''}`}>
@@ -193,10 +178,10 @@ function Painel() {
   return (
     <div className="flex flex-col gap-8">
       <CabecalhoPagina titulo="Início" subtitulo={subtituloDe(periodo)} ocultar={{ oculto, alternar }}>
-        <SeletorPeriodo opcoes={OPCOES} valor={periodo} onChange={setPeriodo} />
+        <SeletorPeriodo opcoes={OPCOES_PERIODO} valor={periodo} onChange={setPeriodo} />
       </CabecalhoPagina>
 
-      {relatorio.erro && <Erro mensagem={relatorio.erro} recarregar={relatorio.recarregar} />}
+      {relatorio.erro && <ErroCarregamento mensagem={relatorio.erro} recarregar={relatorio.recarregar} />}
 
       <div className="flex flex-wrap items-stretch gap-6">
         {!relatorio.erro && (
@@ -378,10 +363,6 @@ function Painel() {
   )
 }
 
-const semAssinatura = () => () => {}
-
-// As datas dependem do relógio do navegador: a página gerada no build teria o mês errado
 export default function Home() {
-  const noNavegador = useSyncExternalStore(semAssinatura, () => true, () => false)
-  return noNavegador ? <Painel /> : null
+  return useNoNavegador() ? <Painel /> : null
 }

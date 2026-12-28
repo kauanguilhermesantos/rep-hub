@@ -70,3 +70,14 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .barra-h, .barra-v, .revelar, .cascata, .esvaziar, .giro .fita { animation: none; transition: none }
 }
+
+/* O Safari desenha select e data do jeito dele: ignora a altura e estoura a largura da coluna */
+.campo { appearance: none; -webkit-appearance: none; border-radius: 0 }
+.campo::-webkit-date-and-time-value { text-align: left }
+select.campo {
+  padding-right: 2.5rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right .75rem center;
+  text-overflow: ellipsis;
+}
