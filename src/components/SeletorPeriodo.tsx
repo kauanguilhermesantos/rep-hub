@@ -54,7 +54,7 @@ export default function SeletorPeriodo({ opcoes, valor, onChange }: SeletorPerio
               aria-pressed={ativo}
               onClick={() => escolher(opcao.id)}
               className={`min-h-11 grow px-1.5 text-xs font-bold uppercase tracking-widest whitespace-nowrap focus-visible:z-10 md:basis-auto md:px-4 ${
-                opcoes.length > 4 ? 'basis-[30%]' : 'basis-0'
+                opcoes.length > 5 ? 'basis-[30%]' : 'basis-0'
               } ${ativo ? 'bg-acao text-white' : 'bg-white text-gray-600 hover:bg-gray-100'}`}
             >
               {opcao.rotulo}

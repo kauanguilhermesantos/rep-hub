@@ -1,21 +1,22 @@
 import Link from 'next/link'
 import { SiglaMarca } from '@/components/MarcaCard'
-import { AcoesDoPreposto, BotoesPreposto, SeloPreposto } from '@/components/PrepostoCard'
+import { AcoesDoPreposto, BotoesPreposto, corSaldo, SeloPreposto, textoSaldo } from '@/components/PrepostoCard'
+import { rotuloSaldo } from '@/lib/acerto'
 import { formatarDataIso } from '@/lib/formatoHora'
 import type { Preposto } from '@/services/prepostoService'
 
-type ListaProps = AcoesDoPreposto & { prepostos: Preposto[] }
+type ListaProps = AcoesDoPreposto & { prepostos: Preposto[]; oculto: boolean }
 
-const COLUNAS = ['Preposto', 'Contato', 'Início', 'Fim', 'Situação', 'Ações']
+const COLUNAS = ['Preposto', 'Contato', 'Início', 'Fim', 'Situação', 'Falta pagar', 'Ações']
 
-export default function TabelaPrepostos({ prepostos, ...acoes }: ListaProps) {
+export default function TabelaPrepostos({ prepostos, oculto, ...acoes }: ListaProps) {
   return (
     <div className="relative overflow-x-auto overscroll-x-contain border-t border-gray-200 bg-white">
       <table className="w-full min-w-[860px] text-sm">
         <thead>
           <tr className="border-b border-gray-200 bg-[#f8fafc]">
             {COLUNAS.map((nome) => (
-              <th key={nome} scope="col" className="px-4 py-3.5 text-left text-xs font-bold uppercase tracking-widest whitespace-nowrap text-gray-600 last:text-right">{nome}</th>
+              <th key={nome} scope="col" className="px-4 py-3.5 text-left text-xs font-bold uppercase tracking-widest whitespace-nowrap text-gray-600 nth-last-[-n+2]:text-right">{nome}</th>
             ))}
           </tr>
         </thead>
@@ -32,6 +33,10 @@ export default function TabelaPrepostos({ prepostos, ...acoes }: ListaProps) {
               <td className="px-4 py-3 whitespace-nowrap">{formatarDataIso(p.dataInicio)}</td>
               <td className="px-4 py-3 whitespace-nowrap">{formatarDataIso(p.dataFim)}</td>
               <td className="px-4 py-3"><SeloPreposto ativo={p.ativo} /></td>
+              <td className={`px-4 py-3 text-right text-[15px] font-bold whitespace-nowrap ${corSaldo(p.saldo ?? 0)}`}>
+                {textoSaldo(p.saldo ?? 0, oculto)}
+                {(p.saldo ?? 0) < 0 && <span className="block text-xs font-medium">pago a mais</span>}
+              </td>
               <td className="px-4 py-1.5">
                 <div className="flex items-center justify-end">
                   <Link href={`/prepostos/${p.id}`} aria-label={`Ver detalhes de ${p.nome}`} className="inline-flex min-h-10 items-center px-2.5 text-[13px] font-semibold text-acao-hover transition-colors hover:bg-[#eef2f7] hover:text-marca">
@@ -49,7 +54,7 @@ export default function TabelaPrepostos({ prepostos, ...acoes }: ListaProps) {
 }
 
 // Lista do celular: tocar em qualquer ponto da linha, fora dos botões, abre os detalhes
-export function ListaCompactaPrepostos({ prepostos, ...acoes }: ListaProps) {
+export function ListaCompactaPrepostos({ prepostos, oculto, ...acoes }: ListaProps) {
   return (
     <ul aria-label="Prepostos" className="border-t border-gray-200">
       {prepostos.map((p, i) => (
@@ -62,6 +67,9 @@ export function ListaCompactaPrepostos({ prepostos, ...acoes }: ListaProps) {
               <span className="whitespace-nowrap">desde {formatarDataIso(p.dataInicio)}</span>
             </p>
             <p className="truncate text-xs text-gray-500">{p.contato || 'Sem contato'}</p>
+            {!!p.saldo && (
+              <p className="text-xs text-gray-500">{rotuloSaldo(p.saldo)}: <strong className={`whitespace-nowrap ${corSaldo(p.saldo)}`}>{textoSaldo(p.saldo, oculto)}</strong></p>
+            )}
           </div>
           <div className="relative flex shrink-0"><BotoesPreposto preposto={p} {...acoes} /></div>
         </li>

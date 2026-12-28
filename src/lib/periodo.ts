@@ -34,6 +34,11 @@ export const OPCOES_PERIODO: { id: Exclude<IdPeriodo, 'datas'>; rotulo: string }
 
 export const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
 
+// Período como parâmetros da URL; sem as duas datas, vale todo o histórico
+export function paramsPeriodo({ inicio, fim }: { inicio?: string; fim?: string }, outros: Record<string, string> = {}): URLSearchParams {
+  return new URLSearchParams({ ...outros, ...(inicio && fim && { inicio, fim }) })
+}
+
 function lerData(iso: string): Date {
   const [ano, mes, dia] = iso.split('-').map(Number)
   return new Date(ano, mes - 1, dia)

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { ReactNode, useEffect, useRef, useState } from 'react'
 import { AlertCircle, Loader2 } from 'lucide-react'
 import Campo, { doCampo } from '@/components/Campo'
 import { Marca } from '@/components/MarcaCard'
@@ -33,6 +33,8 @@ interface CamposPedidoProps {
   exigirLocal: boolean
   /** Preposto já gravado no pedido: aparece mesmo se estiver inativo */
   vinculado?: { id: string; nome?: string }
+  /** Mostrado acima dos botões, conforme o que está preenchido */
+  aviso?: (valores: ValoresPedido) => ReactNode
   textoSalvar: string
   salvando: boolean
   setSalvando: (salvando: boolean) => void
@@ -49,7 +51,7 @@ const BOTAO = 'inline-flex min-h-11 items-center justify-center gap-2 px-5 text-
 
 // Formulário usado por Novo e Editar pedido, com o resumo da comissão ao lado
 export default function CamposPedido({
-  inicial, marcas, exigirLocal, vinculado, textoSalvar, salvando, setSalvando, onSalvar, onFechar,
+  inicial, marcas, exigirLocal, vinculado, aviso, textoSalvar, salvando, setSalvando, onSalvar, onFechar,
 }: CamposPedidoProps) {
   const [v, setV] = useState(inicial)
   const [erros, setErros] = useState<Record<string, string>>({})
@@ -178,6 +180,8 @@ export default function CamposPedido({
           />
         </div>
       </div>
+
+      {aviso?.(v)}
 
       {erroGeral && (
         <div role="alert" className="flex items-start gap-2 border border-red-200 bg-red-50 p-3 text-sm text-perigo">

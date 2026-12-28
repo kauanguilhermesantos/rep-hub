@@ -1,7 +1,10 @@
 import Link from 'next/link'
 import { ArrowRight, CirclePause, Edit2, RotateCcw } from 'lucide-react'
 import { SiglaMarca } from '@/components/MarcaCard'
+import { rotuloSaldo } from '@/lib/acerto'
 import { formatarDataIso } from '@/lib/formatoHora'
+import { formatarMoeda } from '@/lib/formatoMoeda'
+import { VALOR_OCULTO } from '@/lib/useOcultarValores'
 import type { Preposto } from '@/services/prepostoService'
 
 export interface AcoesDoPreposto {
@@ -32,7 +35,11 @@ export function BotoesPreposto({ preposto, onEditar, onSituacao }: AcoesDoPrepos
   ))
 }
 
-export default function PrepostoCard({ preposto, ...acoes }: AcoesDoPreposto & { preposto: Preposto }) {
+export const textoSaldo = (saldo: number, oculto: boolean) => (oculto ? VALOR_OCULTO : formatarMoeda(Math.abs(saldo)))
+export const corSaldo = (saldo: number) => (saldo > 0 ? 'text-marca' : saldo < 0 ? 'text-perigo' : 'text-gray-500')
+
+export default function PrepostoCard({ preposto, oculto, ...acoes }: AcoesDoPreposto & { preposto: Preposto; oculto: boolean }) {
+  const saldo = preposto.saldo ?? 0
   const dados = [
     { rotulo: 'Contato', texto: preposto.contato || '—', largura: 'flex-[1.7_1_0] px-5 max-xl:basis-full' },
     { rotulo: 'Início', texto: formatarDataIso(preposto.dataInicio), largura: 'flex-1 px-4 max-xl:border-t max-xl:px-5 xl:border-l' },
@@ -55,6 +62,10 @@ export default function PrepostoCard({ preposto, ...acoes }: AcoesDoPreposto & {
           </div>
         ))}
       </dl>
+      <p className="flex flex-wrap items-baseline justify-between gap-x-3 border-t border-gray-100 px-5 py-3 tabular-nums">
+        <span className="text-xs text-gray-500">{rotuloSaldo(saldo)}</span>
+        <span className={`text-lg font-extrabold whitespace-nowrap ${corSaldo(saldo)}`}>{textoSaldo(saldo, oculto)}</span>
+      </p>
       <div className="mt-auto flex items-center justify-between gap-2 border-t border-gray-100 bg-[#f8fafc] py-1.5 pr-2 pl-2.5">
         <Link href={`/prepostos/${preposto.id}`} aria-label={`Ver detalhes de ${preposto.nome}`} className="inline-flex min-h-10 items-center gap-2 px-2.5 text-sm font-semibold text-acao-hover transition-colors hover:bg-[#eef2f7] hover:text-marca">
           Ver detalhes

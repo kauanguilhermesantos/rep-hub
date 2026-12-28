@@ -16,7 +16,7 @@ interface FaixaIndicadoresProps {
   /** Nome da faixa para leitor de tela */
   rotulo: string
   /** Com ícone, a nota fica ao lado do número, como unidade */
-  destaque: Indicador
+  destaque?: Indicador
   itens: Indicador[]
   oculto: boolean
 }
@@ -24,7 +24,7 @@ interface FaixaIndicadoresProps {
 export default function FaixaIndicadores({ rotulo, destaque, itens, oculto }: FaixaIndicadoresProps) {
   // Com quatro itens, bases menores para caberem lado a lado
   const [baseMoeda, baseContagem] = itens.length > 3 ? ['flex-[1.6_1_200px]', 'flex-[1_1_80px] max-md:basis-[40%]'] : ['flex-[1.6_1_240px]', 'flex-[1_1_140px]']
-  const rotuloDestaque = (
+  const rotuloDestaque = destaque && (
     <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-[#c7d7fe] md:max-xl:col-span-2">
       <span aria-hidden="true" className="size-2 shrink-0 bg-[#93b4ff]" />
       {destaque.rotulo}
@@ -32,7 +32,7 @@ export default function FaixaIndicadores({ rotulo, destaque, itens, oculto }: Fa
   )
   return (
     <section aria-label={rotulo} className="flex flex-wrap border border-gray-200 bg-white">
-      {destaque.icone ? (
+      {destaque && (destaque.icone ? (
         <div className="flex min-w-0 flex-[1_1_340px] items-center gap-4 bg-marca p-5 md:gap-6 md:px-7 md:py-6">
           <span aria-hidden="true" className="flex size-[52px] shrink-0 items-center justify-center bg-[#2f54a8] text-white md:size-16">
             <destaque.icone size={30} />
@@ -55,14 +55,14 @@ export default function FaixaIndicadores({ rotulo, destaque, itens, oculto }: Fa
           </p>
           {destaque.nota && <div className="border-t border-[#2f54a8] pt-2.5 text-[13px] text-[#c7d7fe] md:max-xl:border-0 md:max-xl:bg-[#2f54a8] md:max-xl:px-3.5 md:max-xl:py-2.5">{destaque.nota}</div>}
         </div>
-      )}
+      ))}
 
       {/* As divisórias são o fundo cinza aparecendo no vão: valem para qualquer quebra de linha */}
       <div className="flex min-w-0 flex-[2.4_1_600px] flex-wrap items-stretch gap-px bg-gray-200">
         {itens.map(({ rotulo: nome, valor, formato, icone: Icone, nota, sempreVisivel }) => (
           <div
             key={nome}
-            className={`flex min-w-0 flex-col gap-3 bg-white px-5 py-[22px] ${formato === 'moeda' ? baseMoeda : baseContagem}`}
+            className={`flex flex-col gap-3 bg-white px-5 py-[22px] ${formato === 'moeda' ? baseMoeda : baseContagem}`}
           >
             <p className="flex items-center gap-2 text-sm font-medium text-gray-500">
               {Icone && <Icone size={16} className="shrink-0 text-acao" aria-hidden="true" />}

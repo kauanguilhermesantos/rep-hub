@@ -15,6 +15,7 @@ import TituloSecao from '@/components/TituloSecao'
 import { useCelular, useTamanhoPagina } from '@/lib/useCelular'
 import { useConsulta } from '@/lib/useConsulta'
 import { useNoNavegador } from '@/lib/useNoNavegador'
+import { useOcultarValores } from '@/lib/useOcultarValores'
 import { paginacaoRemota } from '@/lib/usePaginacao'
 import { useVisualizacao } from '@/lib/useVisualizacao'
 import { listarPrepostos, Preposto, SituacaoPreposto } from '@/services/prepostoService'
@@ -38,6 +39,7 @@ function Painel() {
   const [pagina, setPagina] = useState(1)
   const [janela, setJanela] = useState<Janela | null>(null)
   const { visualizacao, definir } = useVisualizacao('prepostos')
+  const { oculto, alternar } = useOcultarValores()
   const celular = useCelular()
   const tamanho = useTamanhoPagina()
 
@@ -47,7 +49,7 @@ function Painel() {
     return { ativos, inativos }
   }, 'Não foi possível carregar o resumo dos prepostos.')
   const lista = useConsulta(`${filtro}|${busca}|${pagina}|${tamanho}`, async () => {
-    const consulta = { tamanho, situacao: filtro, busca }
+    const consulta = { tamanho, situacao: filtro, busca, comSaldo: true }
     const resposta = await listarPrepostos({ ...consulta, pagina })
     // A página sumiu (ex.: inativou o último da última página): mostra a última que existe
     return resposta.prepostos.length === 0 && resposta.totalPaginas > 0 && pagina > resposta.totalPaginas
@@ -71,13 +73,14 @@ function Painel() {
   const total = contagens.dados && contagens.dados.ativos + contagens.dados.inativos
   const dados = lista.dados
   const acoes = {
+    oculto,
     onEditar: (preposto: Preposto) => setJanela({ tipo: 'editar', preposto }),
     onSituacao: (preposto: Preposto) => setJanela({ tipo: 'situacao', preposto }),
   }
 
   return (
     <div className="flex flex-col gap-8">
-      <CabecalhoPagina titulo="Prepostos" subtitulo="Pessoas que trabalham com você e recebem comissão.">
+      <CabecalhoPagina titulo="Prepostos" subtitulo="Pessoas que trabalham com você e recebem comissão." ocultar={{ oculto, alternar }}>
         <button
           type="button"
           onClick={() => setJanela({ tipo: 'novo' })}
@@ -186,6 +189,7 @@ function Painel() {
         preposto={janela?.tipo === 'situacao' ? janela.preposto : null}
         onClose={fechar}
         onConcluido={aposMudar}
+        oculto={oculto}
       />
     </div>
   )

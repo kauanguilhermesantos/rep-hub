@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { AlertCircle, DollarSign, Package, Plus, Search, ShoppingBag } from 'lucide-react'
 
 import AlternadorVisualizacao from '@/components/AlternadorVisualizacao'
+import AvisoPagoAMais from '@/components/AvisoPagoAMais'
 import CabecalhoPagina from '@/components/CabecalhoPagina'
 import EditarPedidoModal from '@/components/EditarPedidoModal'
 import ErroCarregamento from '@/components/ErroCarregamento'
@@ -19,7 +20,7 @@ import TabelaPedidos, { ListaCompactaPedidos } from '@/components/TabelaPedidos'
 import TituloSecao from '@/components/TituloSecao'
 import VisualizarPedidoModal from '@/components/VisualizarPedidoModal'
 import { formatarMoeda, formatarPercentual } from '@/lib/formatoMoeda'
-import { contarPares, suaParte } from '@/lib/pedido'
+import { contarPares, nomeDoPreposto, suaParte } from '@/lib/pedido'
 import { MESES, OPCOES_PERIODO, PeriodoEscolhido, periodoDe, variacao } from '@/lib/periodo'
 import { useCelular, useTamanhoPagina } from '@/lib/useCelular'
 import { useConsulta } from '@/lib/useConsulta'
@@ -292,6 +293,11 @@ function Painel() {
               O pedido e a comissão de <strong className="text-gray-800">{moeda(suaParte(janela.pedido))}</strong> saem dos totais do período. Essa ação não pode ser desfeita.
             </span>
           </p>
+          {janela.pedido.prepostoId && (
+            <div className="mt-4 empty:hidden">
+              <AvisoPagoAMais prepostoId={janela.pedido.prepostoId} nome={nomeDoPreposto(janela.pedido)!} reducao={janela.pedido.valorComissaoPreposto ?? 0} oculto={oculto} />
+            </div>
+          )}
         </ModalConfirmacao>
       )}
     </div>

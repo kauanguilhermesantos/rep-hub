@@ -1,6 +1,7 @@
 import { authFetch } from "@/lib/Auth"
 import { lancarErroApi } from "@/lib/ApiError"
 import { formatarData } from "@/lib/formatoHora"
+import { paramsPeriodo } from "@/lib/periodo"
 import { Pedido } from "@/app/(app)/pedidos/page"
 
 interface UsuarioResumidoApi {
@@ -150,8 +151,8 @@ export async function listarPedidos({ pagina, tamanho = 10, inicio, fim, busca }
 }
 
 // Histórico de pedidos de um preposto (mais recente primeiro), paginado no backend
-export async function listarPedidosDoPreposto(prepostoId: string, pagina: number, tamanho = 10): Promise<PaginaPedidos> {
-  const params = new URLSearchParams({ page: String(Math.max(pagina - 1, 0)), size: String(tamanho) })
+export async function listarPedidosDoPreposto(prepostoId: string, { pagina, tamanho = 10, inicio, fim }: ConsultaPedidos): Promise<PaginaPedidos> {
+  const params = paramsPeriodo({ inicio, fim }, { page: String(Math.max(pagina - 1, 0)), size: String(tamanho) })
   const response = await authFetch(`/api/prepostos/${prepostoId}/pedidos?${params.toString()}`)
   if (!response.ok) {
     await lancarErroApi(response, "Não foi possível carregar o histórico de pedidos")

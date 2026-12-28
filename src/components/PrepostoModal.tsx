@@ -6,7 +6,7 @@ import Campo, { doCampo } from '@/components/Campo'
 import { SiglaMarca } from '@/components/MarcaCard'
 import Modal from '@/components/Modal'
 import ModalConfirmacao from '@/components/ModalConfirmacao'
-import { SeloPreposto } from '@/components/PrepostoCard'
+import { SeloPreposto, textoSaldo } from '@/components/PrepostoCard'
 import { ApiError } from '@/lib/ApiError'
 import { formatarDataIso, hojeIso } from '@/lib/formatoHora'
 import { notificar } from '@/services/notificacoesService'
@@ -177,11 +177,12 @@ interface ConfirmarSituacaoProps {
   preposto: Preposto | null
   onClose: () => void
   onConcluido: (preposto: Preposto) => void
+  oculto?: boolean
 }
 
-export function ConfirmarSituacaoPrepostoModal({ preposto, onClose, onConcluido }: ConfirmarSituacaoProps) {
+export function ConfirmarSituacaoPrepostoModal({ preposto, onClose, onConcluido, oculto = false }: ConfirmarSituacaoProps) {
   if (!preposto) return null
-  const { id, nome, ativo, dataInicio, dataFim } = preposto
+  const { id, nome, ativo, dataInicio, dataFim, saldo } = preposto
 
   async function confirmar() {
     const atualizado = ativo ? await inativarPreposto(id) : await reativarPreposto(id)
@@ -212,6 +213,12 @@ export function ConfirmarSituacaoPrepostoModal({ preposto, onClose, onConcluido 
           ? `${nome} deixa de aparecer nos ativos e no novo pedido. Se a data de fim estiver vazia, ela recebe a data de hoje. Os pedidos já ligados não mudam.`
           : `${nome} volta para os ativos e para o novo pedido. A data de fim será apagada.`}
       </p>
+      {ativo && !!saldo && saldo > 0 && (
+        <p className="mt-3 flex gap-2 bg-selo px-3.5 py-3 text-[13px] leading-5 text-marca">
+          <Info size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+          <span>Ainda faltam <strong className="whitespace-nowrap">{textoSaldo(saldo, oculto)}</strong> para pagar. Você pode registrar o pagamento depois, nos detalhes.</span>
+        </p>
+      )}
     </ModalConfirmacao>
   )
 }

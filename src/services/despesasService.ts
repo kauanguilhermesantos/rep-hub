@@ -92,10 +92,11 @@ export async function excluirDespesa(viagemId: string, despesaId: string): Promi
   }
 }
 
-// "33,33" / "33.33" / "1234" -> número; devolve null se não for um valor monetário válido
-// (apenas dígitos, separador decimal opcional e no máximo 2 casas).
+// "33,33" / "33.33" / "1234" / "1.234,56" -> número; devolve null se não for um valor monetário válido
+// (separador decimal opcional, no máximo 2 casas; ponto seguido de 3 dígitos é separador de milhar).
 export function interpretarValor(texto: string): number | null {
-  const limpo = texto.trim().replace(/^R\$\s*/, "")
+  let limpo = texto.trim().replace(/^R\$\s*/, "")
+  if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(limpo)) limpo = limpo.replaceAll(".", "")
   if (!/^\d+([.,]\d{1,2})?$/.test(limpo)) return null
   return Number(limpo.replace(",", "."))
 }
