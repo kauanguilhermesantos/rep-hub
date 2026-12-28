@@ -175,7 +175,7 @@ class PedidoServiceTest {
         service.createPedido(comValores(pedido(null, null), 300.0, 10.0));
         Pedido segundo = service.createPedido(comValores(pedido(ativo.getId(), "50.00"), 2000.0, 10.0));
 
-        var pagina = service.listarDoPreposto(dono.getId(), ativo.getId(), 0, 10);
+        var pagina = service.listarDoPreposto(dono.getId(), ativo.getId(), null, null, 0, 10);
 
         assertThat(pagina.getContent()).extracting(Pedido::getId).containsExactly(segundo.getId(), primeiro.getId());
         assertThat(pagina.getContent()).extracting(Pedido::getPrepostoNome).containsOnly("Ana");
@@ -192,7 +192,7 @@ class PedidoServiceTest {
         service.createPedido(comValores(pedido(outroAtivo.getId(), "90.00"), 9000.0, 10.0));
         service.createPedido(comValores(pedido(null, null), 300.0, 10.0));
 
-        var resumo = service.resumirPreposto(dono.getId(), ativo.getId());
+        var resumo = service.resumirPreposto(dono.getId(), ativo.getId(), null, null);
 
         assertThat(resumo.getTotalPedidos()).isEqualTo(3);
         assertThat(resumo.getTotalPares()).isEqualTo(30);
@@ -204,7 +204,7 @@ class PedidoServiceTest {
 
     @Test
     void resumoDePrepostoSemPedidosVemZerado() {
-        var resumo = service.resumirPreposto(dono.getId(), ativo.getId());
+        var resumo = service.resumirPreposto(dono.getId(), ativo.getId(), null, null);
 
         assertThat(resumo.getTotalPedidos()).isZero();
         assertThat(resumo.getValorTotalComissaoPreposto()).isEqualTo("0.00");
@@ -215,12 +215,12 @@ class PedidoServiceTest {
     void historicoEResumoDePrepostoDeOutroUsuarioDao404() {
         service.createPedido(comValores(pedido(ativo.getId(), "10.00"), 1000.0, 10.0));
 
-        assertThatThrownBy(() -> service.listarDoPreposto(dono.getId(), deOutroUsuario.getId(), 0, 10))
+        assertThatThrownBy(() -> service.listarDoPreposto(dono.getId(), deOutroUsuario.getId(), null, null, 0, 10))
                 .isInstanceOf(RecursoNaoEncontradoException.class);
-        assertThatThrownBy(() -> service.resumirPreposto(dono.getId(), deOutroUsuario.getId()))
+        assertThatThrownBy(() -> service.resumirPreposto(dono.getId(), deOutroUsuario.getId(), null, null))
                 .isInstanceOf(RecursoNaoEncontradoException.class);
         // E o outro usuário não enxerga o histórico de um preposto que não é dele
-        assertThatThrownBy(() -> service.resumirPreposto(deOutroUsuario.getUsuarioId(), ativo.getId()))
+        assertThatThrownBy(() -> service.resumirPreposto(deOutroUsuario.getUsuarioId(), ativo.getId(), null, null))
                 .isInstanceOf(RecursoNaoEncontradoException.class);
     }
 

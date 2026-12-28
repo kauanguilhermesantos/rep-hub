@@ -39,7 +39,7 @@ test.describe("editar perfil", () => {
     await campo(page, "Telefone").fill("21988887777")
     await page.getByRole("button", { name: "Salvar" }).click()
 
-    await expect(page.getByText("Perfil atualizado com sucesso!")).toBeVisible()
+    await expect(page.getByRole("status").filter({ hasText: "Perfil atualizado com sucesso." })).toBeVisible()
     await expect(page.getByText("(21) 98888-7777")).toBeVisible()
     await expect(page.getByRole("heading", { name: nome })).toBeVisible()
 
@@ -56,7 +56,7 @@ test.describe("editar perfil", () => {
     await page.getByRole("button", { name: "Editar" }).click()
     await campo(page, "Nome Completo").fill(nome)
     await page.getByRole("button", { name: "Salvar" }).click()
-    await expect(page.getByText("Perfil atualizado com sucesso!")).toBeVisible()
+    await expect(page.getByRole("status").filter({ hasText: "Perfil atualizado com sucesso." })).toBeVisible()
 
     await expect(page.getByRole("complementary").getByText(nome)).toBeVisible({ timeout: 5_000 })
   })
@@ -69,7 +69,7 @@ test.describe("editar perfil", () => {
     await page.getByRole("button", { name: "Editar" }).click()
     await campo(page, "E-mail").fill(emailNovo)
     await page.getByRole("button", { name: "Salvar" }).click()
-    await expect(page.getByText("Perfil atualizado com sucesso!")).toBeVisible()
+    await expect(page.getByRole("status").filter({ hasText: "Perfil atualizado com sucesso." })).toBeVisible()
 
     // O backend devolve um token novo (o antigo carrega o e-mail velho)
     expect((await tokensDoNavegador(page)).token).not.toBe(tokenAntigo)

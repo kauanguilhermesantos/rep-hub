@@ -2,10 +2,12 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { beforeEach, expect, it, vi } from "vitest"
 import PedidosPage, { type Pedido } from "@/app/(app)/pedidos/page"
 import { excluirPedido, listarPedidos } from "@/services/pedidoService"
+import { buscarAcertoPreposto } from "@/services/prepostoService"
 import { buscarRelatorio } from "@/services/relatorioService"
 
 vi.mock("@/services/pedidoService", () => ({ listarPedidos: vi.fn(), criarPedido: vi.fn(), editarPedido: vi.fn(), excluirPedido: vi.fn() }))
 vi.mock("@/services/relatorioService", () => ({ buscarRelatorio: vi.fn() }))
+vi.mock("@/services/prepostoService", () => ({ buscarAcertoPreposto: vi.fn() }))
 vi.mock("@/services/marcaService", () => ({ listarMarcas: vi.fn().mockResolvedValue([]) }))
 
 const nunca = () => new Promise<never>(() => {})
@@ -36,6 +38,7 @@ beforeEach(() => {
   total = 11
   vi.mocked(listarPedidos).mockReset().mockImplementation(listar)
   vi.mocked(excluirPedido).mockReset().mockImplementation(async () => { total-- })
+  vi.mocked(buscarAcertoPreposto).mockReset().mockResolvedValue({ comissaoTotal: 330, totalPago: 310, saldo: 20, quantidadePagamentos: 1, ultimoPagamento: "2026-12-01" })
   vi.mocked(buscarRelatorio).mockReset().mockResolvedValue({
     totalPedidos: 11, totalPares: 110, valorTotalVendas: 11000, valorTotalComissao: 880, vendasPorMarca: [],
   })
@@ -81,6 +84,9 @@ it("excluir o último da página 2 mostra a página 1 e atualiza a faixa", async
   await clicar("Excluir pedido")
   const janela = screen.getByRole("dialog", { name: "Excluir este pedido?" })
   expect(janela.textContent).toMatch(/Cliente 11.*1\.000,00.*50,00/) // cliente, valor e a parte do usuário (80 − 30)
+
+  // Rui tem 20 a receber e o pedido vale 30 de comissão para ele
+  expect(janela.textContent).toMatch(/Rui já recebeu R\$\s310,00.*ficam R\$\s10,00 pagos a mais/)
 
   const chamadas = vi.mocked(buscarRelatorio).mock.calls.length
   await clicar("Excluir pedido", janela)

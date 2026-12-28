@@ -28,10 +28,10 @@ class ExclusaoContaTest extends ApiIntegracao {
         Map<String, Long> dadosDeB = documentosQueCitam(idB);
         // garante que o teste cobre cada coleção; uma coleção nova com dono deve entrar aqui e na exclusão
         assertThat(documentosQueCitam(idA)).containsOnlyKeys("usuarios", "refresh_tokens", "tokens_redefinicao_senha",
-                "marcas", "pedidos", "prepostos", "viagens", "despesas", "categorias_despesa");
+                "marcas", "pedidos", "prepostos", "pagamentos_comissao", "viagens", "despesas", "categorias_despesa");
 
         como(tokenA, delete("/api/usuarios/me"), "{\"senha\":\"errada\"}").andExpect(status().isBadRequest());
-        assertThat(documentosQueCitam(idA)).hasSize(9);
+        assertThat(documentosQueCitam(idA)).hasSize(10);
 
         como(tokenA, delete("/api/usuarios/me"), "{\"senha\":\"" + SENHA + "\"}").andExpect(status().isNoContent());
 
@@ -45,11 +45,13 @@ class ExclusaoContaTest extends ApiIntegracao {
         String hoje = LocalDate.now().toString();
 
         String marca = ler(como(token, post("/api/marcas"), "{\"nome\":\"Marca\"}"), "$.id");
+        String preposto = ler(como(token, post("/api/prepostos"), "{\"nome\":\"Ana\",\"dataInicio\":\"" + hoje + "\"}"), "$.id");
         como(token, post("/api/pedidos"), "{\"marca\":{\"id\":\"" + marca + "\"},\"cliente\":\"Cliente\",\"quantPares\":1,"
-                + "\"valorTotal\":100,\"comissaoPercentual\":5,\"valorComissao\":5,\"estado\":\"CE\",\"cidade\":\"Fortaleza\"}")
+                + "\"valorTotal\":100,\"comissaoPercentual\":5,\"valorComissao\":5,\"estado\":\"CE\",\"cidade\":\"Fortaleza\","
+                + "\"prepostoId\":\"" + preposto + "\",\"comissaoPrepostoPercentual\":3}")
                 .andExpect(status().isOk());
-        como(token, post("/api/prepostos"), "{\"nome\":\"Ana\",\"dataInicio\":\"" + hoje + "\"}")
-                .andExpect(status().is2xxSuccessful());
+        como(token, post("/api/prepostos/" + preposto + "/pagamentos"),
+                "{\"valor\":1,\"data\":\"" + hoje + "\",\"forma\":\"PIX\"}").andExpect(status().isCreated());
         como(token, post("/api/categorias-despesa"), "{\"nome\":\"Lavanderia\"}").andExpect(status().is2xxSuccessful());
         String viagem = ler(como(token, post("/api/viagens"),
                 "{\"titulo\":\"Viagem\",\"dataInicio\":\"" + hoje + "\"}"), "$.id");

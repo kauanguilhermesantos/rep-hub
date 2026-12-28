@@ -23,7 +23,7 @@ test.describe("excluir marca", () => {
     await page.reload()
     await page.getByPlaceholder("Buscar marcas...").fill(marca.nome)
     await page.getByRole("button", { name: "Todas", exact: true }).click()
-    await expect(page.getByText("Nenhuma marca encontrada")).toBeVisible()
+    await expect(page.getByText(/Nenhuma marca (cadastrada|encontrada)/)).toBeVisible()
   })
 
   test("cancelar a exclusão mantém a marca", async ({ page }) => {

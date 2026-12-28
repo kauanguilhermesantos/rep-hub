@@ -9,6 +9,11 @@ const criarPreposto = (token: string, extra: object = {}) =>
   postarComo<Preposto>(token, "/api/prepostos", { nome: nomeUnico("Preposto"), dataInicio: "2025-03-01", ...extra })
 const criarMarca = (token: string) => postarComo<{ id: string; nome: string }>(token, "/api/marcas", { nome: nomeUnico("Marca") })
 
+// A página abre na semana atual
+const verTudo = async (page: Page) => {
+  await expect(page.getByRole("button", { name: "Semana", exact: true })).toHaveAttribute("aria-pressed", "true")
+  await page.getByRole("button", { name: "Tudo", exact: true }).click()
+}
 const historico = (page: Page) => page.getByRole("region", { name: "Histórico de pedidos" })
 // Linhas de dados da tabela (a primeira é o cabeçalho)
 const linhas = (page: Page) => historico(page).getByRole("row").filter({ has: page.getByRole("cell") })
@@ -36,11 +41,15 @@ test("mostra os dados, o resumo e só os pedidos do preposto", async ({ page, us
   await expect(page.getByText("Início: 01/03/2025")).toBeVisible()
   await expect(page.getByText("Fim: —")).toBeVisible()
 
+  await verTudo(page)
   await expect(valorDoCard(page, "Pedidos")).toHaveText("3")
   await expect(valorDoCard(page, "Pares")).toHaveText("34")
   await expect(valorDoCard(page, "Valor vendido")).toHaveText("R$ 3.833,33")
-  await expect(valorDoCard(page, "Comissão do preposto")).toHaveText("R$ 105,83")
+  await expect(valorDoCard(page, "Comissão total")).toHaveText("R$ 105,83")
   await expect(valorDoCard(page, "1/12 do preposto")).toHaveText("R$ 8,82")
+
+  await expect(page.getByRole("button", { name: "Pedidos", exact: true })).toHaveAttribute("aria-pressed", "true")
+  await expect(historico(page)).toContainText("R$ 105,83 de comissão no total")
 
   // Tabela (desktop): do mais novo para o mais antigo, sem pedidos de outro preposto ou sem preposto
   await expect(linhas(page)).toHaveCount(3)
@@ -82,9 +91,10 @@ test("pagina o histórico de pedidos do preposto (10 no computador, 6 no tablet 
   }
 
   await page.goto(`/prepostos/${p.id}`)
+  await verTudo(page)
   await expect(valorDoCard(page, "Pedidos")).toHaveText("12")
   await expect(valorDoCard(page, "Valor vendido")).toHaveText("R$ 1.200,00")
-  await expect(valorDoCard(page, "Comissão do preposto")).toHaveText("R$ 12,00")
+  await expect(valorDoCard(page, "Comissão total")).toHaveText("R$ 12,00")
   await expect(valorDoCard(page, "1/12 do preposto")).toHaveText("R$ 1,00")
 
   const paginacao = page.getByRole("navigation", { name: "Paginação de pedidos" })
@@ -113,11 +123,15 @@ test("mostra o estado vazio de um preposto sem pedidos", async ({ page, usuario 
   const p = await criarPreposto(usuario.token)
   await page.goto(`/prepostos/${p.id}`)
   await expect(page.getByRole("heading", { level: 1, name: p.nome })).toBeVisible()
+  await verTudo(page)
   await expect(valorDoCard(page, "Pedidos")).toHaveText("0")
   await expect(valorDoCard(page, "Valor vendido")).toHaveText("R$ 0,00")
-  await expect(valorDoCard(page, "Comissão do preposto")).toHaveText("R$ 0,00")
+  await expect(valorDoCard(page, "Comissão total")).toHaveText("R$ 0,00")
   await expect(valorDoCard(page, "1/12 do preposto")).toHaveText("R$ 0,00")
   await expect(page.getByRole("heading", { name: "Nenhum pedido deste preposto" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Registrar pagamento" })).toHaveCount(0)
+  await page.getByRole("button", { name: "Pagamentos", exact: true }).click()
+  await expect(page.getByRole("heading", { name: "Nenhum pagamento registrado" })).toBeVisible()
 })
 
 test("a contagem de inativos sobe ao inativar, e a busca não muda a faixa", async ({ page, usuario }) => {
