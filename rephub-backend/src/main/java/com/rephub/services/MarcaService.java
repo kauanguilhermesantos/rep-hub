@@ -10,6 +10,8 @@ import org.springframework.beans.BeanUtils;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.aggregation.Aggregation;
 import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
 
 import com.rephub.exceptions.RegraNegocioException;
@@ -109,7 +111,14 @@ public class MarcaService {
         marca.setAtiva(existingMarca.getAtiva()); // renomear não muda o status
 
         BeanUtils.copyProperties(marca, existingMarca);
-        return marcaRepository.save(existingMarca);
+        Marca salva = marcaRepository.save(existingMarca);
+        // Relatórios e viagens leem a cópia do nome que fica no pedido. Sem comparar com o nome anterior:
+        // salvar de novo também conserta pedidos que ficaram com um nome antigo
+        mongoTemplate.updateMulti(
+                new Query(Criteria.where("usuario.id").is(usuarioId).and("marca.id").is(salva.getId())),
+                new Update().set("marca.nome", salva.getNome()),
+                Pedido.class);
+        return salva;
     }
 
     /** Inativa/reativa só a marca do usuário; pedidos e relatórios não são tocados. */
