@@ -71,7 +71,7 @@ test("viagens: lista em cards e detalhe da viagem", async ({ page }) => {
   await esperarSemRolagemHorizontal(page)
 })
 
-test("marcas aparecem em cards", async ({ page }) => {
+test("marcas aparecem em cards e em lista compacta", async ({ page }) => {
   const nome = nomeUnico("Marca")
   await criarMarca("a", nome)
 
@@ -79,7 +79,12 @@ test("marcas aparecem em cards", async ({ page }) => {
   await page.getByPlaceholder("Buscar marcas...").fill(nome)
   const card = page.getByTestId("marca-card").filter({ hasText: nome })
   await expect(card).toBeVisible()
-  await expect(card.getByRole("button", { name: "Editar marca" })).toBeVisible()
+  await expect(card.getByRole("button", { name: `Editar ${nome}` })).toBeVisible()
+  await esperarSemRolagemHorizontal(page)
+
+  await page.getByRole("button", { name: "Visualizar em lista" }).click()
+  await expect(page.getByRole("list", { name: "Marcas" }).getByText(nome)).toBeVisible()
+  await expect(page.getByRole("table")).toHaveCount(0)
   await esperarSemRolagemHorizontal(page)
 })
 

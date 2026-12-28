@@ -17,6 +17,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.mongodb.core.MongoTemplate;
 
 import com.rephub.exceptions.RegraNegocioException;
 import com.rephub.models.Marca;
@@ -30,6 +31,7 @@ class MarcaServiceTest {
 
     @Mock private MarcaRepository marcas;
     @Mock private UsuarioRepository usuarios;
+    @Mock private MongoTemplate mongoTemplate; // renomear atualiza os pedidos: ver MarcaServiceMongoTest
     @InjectMocks private MarcaService service;
 
     private Usuario dono;

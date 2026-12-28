@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { formatarMoeda, formatarPercentual } from "@/lib/formatoMoeda"
 import { dataIsoLocal, formatarData, formatarDataIso } from "@/lib/formatoHora"
-import { iniciais, primeiroEUltimoNome } from "@/lib/formatoNome"
+import { iniciais, primeiroEUltimoNome, sigla } from "@/lib/formatoNome"
 
 // toLocaleString usa espaço não separável entre "R$" e o número
 const semNbsp = (s: string) => s.replace(/ /g, " ")
@@ -54,5 +54,12 @@ describe("nomes", () => {
     expect(primeiroEUltimoNome("Ana")).toBe("Ana")
     expect(iniciais("ana maria silva")).toBe("AS")
     expect(iniciais(undefined)).toBe("")
+  })
+
+  it("sigla da marca: duas letras, ou travessão sem nome", () => {
+    expect(sigla("Passo Firme")).toBe("PF")
+    expect(sigla(" via  das urbana ")).toBe("VU")
+    expect(sigla("Trilha")).toBe("TR")
+    expect(sigla("  ")).toBe("—")
   })
 })

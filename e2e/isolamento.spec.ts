@@ -29,5 +29,5 @@ test("usuário B não vê nem acessa por URL os dados do usuário A", async ({ p
 
   await page.goto("/marcas")
   await page.getByPlaceholder("Buscar marcas...").fill(marca.nome)
-  await expect(page.getByText("Nenhuma marca encontrada")).toBeVisible()
+  await expect(page.getByText(/^Nenhuma marca (cadastrada|encontrada)$/)).toBeVisible()
 })

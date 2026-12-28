@@ -11,17 +11,18 @@ test.describe("excluir marca", () => {
     await page.goto("/marcas")
     await page.getByPlaceholder("Buscar marcas...").fill(marca.nome)
 
-    await cardDaMarca(page, marca.nome).getByRole("button", { name: "Excluir marca" }).click()
-    await expect(page.getByText(`Tem certeza que deseja excluir a marca ${marca.nome}?`)).toBeVisible()
-    await page.getByRole("button", { name: "Excluir", exact: true }).click()
+    await page.getByRole("button", { name: `Excluir ${marca.nome}` }).click()
+    const janela = page.getByRole("dialog", { name: "Excluir esta marca?" })
+    await expect(janela).toContainText(marca.nome)
+    await janela.getByRole("button", { name: "Excluir marca" }).click()
 
-    await expect(page.getByRole("heading", { name: "Excluir Marca" })).toHaveCount(0)
+    await expect(page.getByRole("heading", { name: "Excluir esta marca?" })).toHaveCount(0)
     await expect(cardDaMarca(page, marca.nome)).toHaveCount(0)
 
     // Foi apagada no servidor, não só da tela
     await page.reload()
     await page.getByPlaceholder("Buscar marcas...").fill(marca.nome)
-    await page.getByLabel("Filtrar marcas por status").selectOption("todas")
+    await page.getByRole("button", { name: "Todas", exact: true }).click()
     await expect(page.getByText("Nenhuma marca encontrada")).toBeVisible()
   })
 
@@ -30,11 +31,11 @@ test.describe("excluir marca", () => {
     await page.goto("/marcas")
     await page.getByPlaceholder("Buscar marcas...").fill(marca.nome)
 
-    await cardDaMarca(page, marca.nome).getByRole("button", { name: "Excluir marca" }).click()
-    await expect(page.getByRole("heading", { name: "Excluir Marca" })).toBeVisible()
+    await page.getByRole("button", { name: `Excluir ${marca.nome}` }).click()
+    await expect(page.getByRole("heading", { name: "Excluir esta marca?" })).toBeVisible()
     await page.getByRole("button", { name: "Cancelar" }).click()
 
-    await expect(page.getByRole("heading", { name: "Excluir Marca" })).toHaveCount(0)
+    await expect(page.getByRole("heading", { name: "Excluir esta marca?" })).toHaveCount(0)
     await expect(cardDaMarca(page, marca.nome)).toBeVisible()
 
     await page.reload()
@@ -68,8 +69,9 @@ test("ocultar valores esconde Pedidos, Marcas e viagem e é lembrado ao recarreg
   // Marcas: total de pedidos geral e de cada marca
   await page.goto("/marcas")
   await page.getByPlaceholder("Buscar marcas...").fill(marca.nome)
-  await expect(cardDaMarca(page, marca.nome).getByLabel("Valor oculto")).toHaveText("••••")
-  await expect(ocultos).toHaveCount(2)
+  await expect(cardDaMarca(page, marca.nome)).toContainText("Pedidos••••")
+  await expect(page.getByTestId("indicador-Total de pedidos")).toHaveText("••••")
+  await expect(page.getByTestId("indicador-Total de marcas")).toContainText(/\d/) // a quantidade de marcas não é valor
   await expect(page.getByRole("button", { name: "Mostrar valores" })).toBeVisible()
 
   // Viagem: indicadores financeiros

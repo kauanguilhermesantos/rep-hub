@@ -25,6 +25,7 @@ class MarcaServiceMongoTest {
     @Autowired private MongoTemplate mongoTemplate;
 
     private Usuario dono;
+    private Usuario outro;
     private Marca nike;
     private Marca puma;
 
@@ -35,7 +36,7 @@ class MarcaServiceMongoTest {
         mongoTemplate.dropCollection(Marca.class);
         mongoTemplate.dropCollection(Usuario.class);
         dono = usuario("dono@teste.com");
-        Usuario outro = usuario("outro@teste.com");
+        outro = usuario("outro@teste.com");
         nike = marca("Nike", dono);
         puma = marca("Puma", dono);
         Marca adidas = marca("Adidas", outro);
@@ -66,6 +67,26 @@ class MarcaServiceMongoTest {
         marca("Olympikus", novo);
 
         assertThat(service.getAllMarcas(novo.getId())).extracting(Marca::getTotalPedidos).containsExactly(0);
+    }
+
+    @Test
+    void renomearMarcaAtualizaONomeNosPedidos() {
+        pedido(dono, puma);
+        Marca edicao = new Marca();
+        edicao.setId(nike.getId());
+        edicao.setNome("Nike Brasil");
+
+        service.updateMarca(edicao, dono.getId());
+
+        assertThat(nomesNosPedidos(dono)).containsExactlyInAnyOrder("Nike Brasil", "Nike Brasil", "Puma");
+        assertThat(nomesNosPedidos(outro)).containsExactlyInAnyOrder("Nike", "Adidas"); // nada muda para outro dono
+    }
+
+    private List<String> nomesNosPedidos(Usuario usuario) {
+        return mongoTemplate.findAll(Pedido.class).stream()
+                .filter(p -> p.getUsuario().getId().equals(usuario.getId()))
+                .map(p -> p.getMarca().getNome())
+                .toList();
     }
 
     private Usuario usuario(String email) {

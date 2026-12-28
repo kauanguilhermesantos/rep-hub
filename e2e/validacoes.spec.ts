@@ -300,14 +300,16 @@ test.describe("preposto", () => {
   })
 })
 
-test("marca: Adicionar fica desabilitado com o nome vazio ou só com espaços", async ({ page }) => {
+test("marca: nome vazio ou só com espaços mostra a mensagem e não envia", async ({ page }) => {
+  const envios = registrarEnvios(page, "POST", /\/api\/marcas$/)
   await page.goto("/marcas")
-  const adicionar = page.getByRole("button", { name: "Adicionar" })
-  await expect(adicionar).toBeDisabled()
+  await page.getByRole("button", { name: "Nova marca" }).click()
+  const janela = page.getByRole("dialog", { name: "Nova marca" })
+  await janela.getByRole("button", { name: "Cadastrar marca" }).click()
+  await expect(janela.getByText("O nome é obrigatório")).toBeVisible()
 
-  await page.getByPlaceholder("Nome da marca").fill("   ")
-  await expect(adicionar).toBeDisabled()
-
-  await page.getByPlaceholder("Nome da marca").fill(nomeUnico("Marca"))
-  await expect(adicionar).toBeEnabled()
+  await janela.getByLabel("Nome da marca").fill("   ")
+  await janela.getByRole("button", { name: "Cadastrar marca" }).click()
+  await expect(janela.getByText("O nome é obrigatório")).toBeVisible()
+  expect(envios).toHaveLength(0)
 })
