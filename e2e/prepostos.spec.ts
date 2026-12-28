@@ -1,9 +1,9 @@
 import type { Page } from "@playwright/test"
 import { test, expect, criarMarca, criarPreposto, hojeIso, nomeUnico } from "./apoio"
 
-const linkDoPreposto = (page: Page, nome: string) => page.getByRole("link", { name: nome, exact: true })
+const linkDoPreposto = (page: Page, nome: string) => page.getByRole("link", { name: `Ver detalhes de ${nome}`, exact: true })
 const filtro = (page: Page, situacao: "Ativos" | "Inativos" | "Todos") =>
-  page.getByRole("group", { name: "Filtrar por situação" }).getByRole("button", { name: situacao, exact: true })
+  page.getByRole("group", { name: "Filtrar prepostos por situação" }).getByRole("button", { name: situacao, exact: true })
 
 async function abrirPrepostos(page: Page, busca: string) {
   await page.goto("/prepostos")

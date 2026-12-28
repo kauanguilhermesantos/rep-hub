@@ -21,7 +21,7 @@ test("usuário B não vê nem acessa por URL os dados do usuário A", async ({ p
   // Listagens: nada do usuário A aparece
   await page.goto("/prepostos")
   await page.getByLabel("Buscar prepostos").fill(preposto.nome)
-  await expect(page.getByText("Nenhum preposto encontrado")).toBeVisible()
+  await expect(page.getByText(/^Nenhum preposto (cadastrado|encontrado)$/)).toBeVisible()
 
   await page.goto("/pedidos")
   await page.getByPlaceholder("Buscar por cliente ou marca...").fill(cliente)

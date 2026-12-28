@@ -15,4 +15,14 @@ test("no celular, navega pela barra de baixo e vê os prepostos em cards", async
   await expect(card).toContainText("Ativo")
   await expect(card.getByRole("button", { name: `Editar ${nome}` })).toBeVisible()
   await expect(page.getByRole("table")).toBeHidden()
+
+  // Em lista, a linha inteira leva aos detalhes, menos os botões
+  await page.getByRole("button", { name: "Visualizar em lista" }).click()
+  await expect(page.getByRole("table")).toHaveCount(0)
+  await card.getByRole("button", { name: `Inativar ${nome}` }).click()
+  await page.getByRole("dialog", { name: "Inativar este preposto?" }).getByRole("button", { name: "Cancelar" }).click()
+  await card.click({ position: { x: 20, y: 20 } }) // sobre a sigla, longe do nome
+  await expect(page.getByRole("heading", { level: 1, name: nome })).toBeVisible()
+  const { largura, visivel } = await page.evaluate(() => ({ largura: document.documentElement.scrollWidth, visivel: document.documentElement.clientWidth }))
+  expect(largura).toBeLessThanOrEqual(visivel)
 })
