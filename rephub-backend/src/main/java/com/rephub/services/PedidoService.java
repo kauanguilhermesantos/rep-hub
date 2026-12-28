@@ -6,6 +6,7 @@ import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -82,16 +83,23 @@ public class PedidoService {
 
     /**
      * Histórico de pedidos de um preposto do usuário, do mais recente para o mais antigo.
-     * Preposto de outro usuário ou inexistente dá 404 (mesma regra de vincular).
+     * Preposto de outro usuário ou inexistente dá 404 (mesma regra de vincular). Período como em noPeriodo.
      */
-    public PaginaPedidosResponse listarDoPreposto(String usuarioId, String prepostoId, int page, int size) {
-        Criteria doPreposto = criteriosDoPreposto(usuarioId, prepostoId);
+    public PaginaPedidosResponse listarDoPreposto(String usuarioId, String prepostoId, LocalDate inicio, LocalDate fim,
+                                                  int page, int size) {
+        Criteria doPreposto = noPeriodo(criteriosDoPreposto(usuarioId, prepostoId), inicio, fim);
         return paginar(doPreposto, doPreposto, page, size);
     }
 
-    /** Totais de todos os pedidos do preposto, com a comissão dele e o 1/12 dessa comissão. */
-    public ResumoPrepostoResponse resumirPreposto(String usuarioId, String prepostoId) {
-        return totalizar(buscarParaTotais(criteriosDoPreposto(usuarioId, prepostoId)));
+    /** Totais dos pedidos do preposto no período (sem datas, todos), com a comissão dele e o 1/12 dela. */
+    public ResumoPrepostoResponse resumirPreposto(String usuarioId, String prepostoId, LocalDate inicio, LocalDate fim) {
+        return totalizar(buscarParaTotais(noPeriodo(criteriosDoPreposto(usuarioId, prepostoId), inicio, fim)));
+    }
+
+    /** Comissão de todo o histórico de cada preposto, numa consulta só; quem não tem pedido fica fora do mapa. */
+    public Map<String, BigDecimal> comissaoPorPreposto(String usuarioId, Collection<String> prepostoIds) {
+        return buscarParaTotais(Criteria.where("usuario.id").is(usuarioId).and("prepostoId").in(prepostoIds)).stream()
+                .collect(Collectors.toMap(Pedido::getPrepostoId, Pedido::getValorComissaoPreposto, BigDecimal::add));
     }
 
     /**
@@ -226,13 +234,17 @@ public class PedidoService {
                 : criteriosDoPreposto(usuarioId, prepostoId), inicio, fim);
     }
 
-    private Criteria noPeriodo(Criteria criterios, LocalDate inicio, LocalDate fim) {
+    static void validarPeriodo(LocalDate inicio, LocalDate fim) {
         if ((inicio == null) != (fim == null)) {
             throw new CampoInvalidoException(inicio == null ? "inicio" : "fim", "Informe o início e o fim do período");
         }
         if (inicio != null && fim.isBefore(inicio)) {
             throw new CampoInvalidoException("fim", "O fim do período deve ser igual ou depois do início");
         }
+    }
+
+    private Criteria noPeriodo(Criteria criterios, LocalDate inicio, LocalDate fim) {
+        validarPeriodo(inicio, fim);
         if (inicio != null) {
             return criterios.and("dataCadastro").gte(inicio.atStartOfDay()).lt(fim.plusDays(1).atStartOfDay());
         }

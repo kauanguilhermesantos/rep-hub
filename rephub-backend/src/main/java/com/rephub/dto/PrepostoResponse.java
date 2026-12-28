@@ -1,5 +1,6 @@
 package com.rephub.dto;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 import com.rephub.models.Preposto;
@@ -17,6 +18,8 @@ public class PrepostoResponse {
     private LocalDate dataInicio;
     private LocalDate dataFim;
     private boolean ativo;
+    // Comissão a pagar (negativo = pago a mais); só vem na listagem com comSaldo=true
+    private BigDecimal saldo;
 
     public static PrepostoResponse from(Preposto p) {
         return PrepostoResponse.builder()

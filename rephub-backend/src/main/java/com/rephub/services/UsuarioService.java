@@ -17,6 +17,7 @@ import com.rephub.exceptions.SenhaInvalidaException;
 import com.rephub.models.CategoriaPersonalizada;
 import com.rephub.models.Despesa;
 import com.rephub.models.Marca;
+import com.rephub.models.PagamentoComissao;
 import com.rephub.models.Pedido;
 import com.rephub.models.Preposto;
 import com.rephub.models.TokenRedefinicaoSenha;
@@ -129,8 +130,8 @@ public class UsuarioService {
         for (Class<?> tipo : List.of(Pedido.class, Marca.class)) {
             mongoTemplate.remove(new Query(Criteria.where("usuario.id").is(id)), tipo);
         }
-        for (Class<?> tipo : List.of(Despesa.class, Viagem.class, Preposto.class, CategoriaPersonalizada.class,
-                TokenRedefinicaoSenha.class)) {
+        for (Class<?> tipo : List.of(Despesa.class, Viagem.class, Preposto.class, PagamentoComissao.class,
+                CategoriaPersonalizada.class, TokenRedefinicaoSenha.class)) {
             mongoTemplate.remove(new Query(Criteria.where("usuarioId").is(id)), tipo);
         }
         refreshTokenService.revogarTodosDoUsuario(id);
