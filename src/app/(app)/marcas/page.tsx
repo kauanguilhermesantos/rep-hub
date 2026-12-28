@@ -1,286 +1,210 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import {
-  Tag,
-  Plus,
-  Search,
-  AlertCircle
-} from 'lucide-react'
-import MarcaCard, { DeleteModal, EditModal, Marca } from '@/components/MarcaCard'
-import { listarMarcas, criarMarca, editarMarca, excluirMarca, alterarStatusMarca } from '@/services/marcaService'
-import { ApiError } from '@/lib/ApiError'
-import BotaoOcultarValores from '@/components/BotaoOcultarValores'
+import { useCallback, useEffect, useState } from 'react'
+import { CirclePause, CircleCheck, Package, Plus, Search, Tag } from 'lucide-react'
+
+import AlternadorVisualizacao from '@/components/AlternadorVisualizacao'
+import CabecalhoPagina from '@/components/CabecalhoPagina'
+import ErroCarregamento from '@/components/ErroCarregamento'
+import { Carregando, EsqueletoFaixa, EsqueletoLista } from '@/components/Esqueleto'
+import ExcluirMarcaModal from '@/components/ExcluirMarcaModal'
+import FaixaIndicadores from '@/components/FaixaIndicadores'
+import MarcaCard, { Marca } from '@/components/MarcaCard'
+import MarcaModal from '@/components/MarcaModal'
 import Paginacao from '@/components/Paginacao'
+import TabelaMarcas, { ListaCompactaMarcas } from '@/components/TabelaMarcas'
+import TituloSecao from '@/components/TituloSecao'
+import { useCelular } from '@/lib/useCelular'
+import { useOcultarValores } from '@/lib/useOcultarValores'
 import { usePaginacao } from '@/lib/usePaginacao'
-import { useOcultarValores, CONTAGEM_OCULTA } from '@/lib/useOcultarValores'
+import { useVisualizacao } from '@/lib/useVisualizacao'
+import { alterarStatusMarca, criarMarca, editarMarca, excluirMarca, listarMarcas } from '@/services/marcaService'
+import { notificar } from '@/services/notificacoesService'
+import { normalizarBusca } from '@/services/viagensService'
+
+type Janela = { tipo: 'nova' } | { tipo: 'editar' | 'excluir'; marca: Marca }
+
+const FILTROS = [
+  { id: 'ativas', rotulo: 'Ativas', titulo: 'Marcas ativas' },
+  { id: 'inativas', rotulo: 'Inativas', titulo: 'Marcas inativas' },
+  { id: 'todas', rotulo: 'Todas', titulo: 'Todas as marcas' },
+] as const
 
 export default function MarcasPage() {
-  const [marcas, setMarcas] = useState<Marca[]>([])
-  const [carregando, setCarregando] = useState(true)
-  const [erroCarregamento, setErroCarregamento] = useState('')
-  const [mensagem, setMensagem] = useState<{ tipo: 'success' | 'error'; texto: string } | null>(null)
-
-  const [novaMarca, setNovaMarca] = useState('')
-  const [adicionando, setAdicionando] = useState(false)
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
-  const [searchTerm, setSearchTerm] = useState('')
-  const [filtroStatus, setFiltroStatus] = useState<'ativas' | 'inativas' | 'todas'>('ativas')
+  const [marcas, setMarcas] = useState<Marca[] | null>(null)
+  const [erro, setErro] = useState('')
+  const [filtro, setFiltro] = useState<(typeof FILTROS)[number]['id']>('ativas')
+  const [busca, setBusca] = useState('')
+  const [janela, setJanela] = useState<Janela | null>(null)
   const { oculto, alternar } = useOcultarValores()
+  const { visualizacao, definir } = useVisualizacao('marcas')
+  const celular = useCelular()
+  const tamanho = celular ? 5 : 10
 
-  const [editModalOpen, setEditModalOpen] = useState(false)
-  const [marcaParaEditar, setMarcaParaEditar] = useState<Marca | null>(null)
-
-  const [deleteModalOpen, setDeleteModalOpen] = useState(false)
-  const [marcaParaExcluir, setMarcaParaExcluir] = useState<Marca | null>(null)
-
-  // Carrega as marcas reais do backend ao abrir a página
-  useEffect(() => {
-    listarMarcas()
-      .then(setMarcas)
-      .catch(() => setErroCarregamento('Não foi possível carregar as marcas. Tente recarregar a página.'))
-      .finally(() => setCarregando(false))
+  const carregar = useCallback(() => {
+    setErro('')
+    listarMarcas().then(setMarcas, () => setErro('Não foi possível carregar as marcas.'))
   }, [])
+  useEffect(carregar, [carregar])
 
-  function mostrarErro(texto: string) {
-    setMensagem({ tipo: 'error', texto })
-    setTimeout(() => setMensagem(null), 4000)
-  }
+  const todas = marcas ?? []
+  const termo = normalizarBusca(busca)
+  const achadas = todas.filter((m) => (filtro === 'todas' || m.ativa === (filtro === 'ativas')) && normalizarBusca(m.nome).includes(termo))
+  const paginacao = usePaginacao(achadas, `${filtro}|${termo}`, tamanho)
 
-  // Adicionar nova marca
-  const handleAddMarca = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!novaMarca.trim() || adicionando) return
+  const fechar = () => setJanela(null)
+  // O total de pedidos só é recalculado na listagem: a resposta de editar e inativar traz um valor antigo
+  const trocar = (nova: Marca) =>
+    setMarcas((atuais) => atuais!.map((m) => (m.id === nova.id ? { ...nova, totalPedidos: m.totalPedidos } : m)))
 
-    setFieldErrors({})
-    setAdicionando(true)
+  async function alternarStatus(marca: Marca) {
     try {
-      const criada = await criarMarca(novaMarca.trim())
-      setMarcas(prev => [criada, ...prev])
-      setNovaMarca('')
+      trocar(await alterarStatusMarca(marca.id, !marca.ativa))
+      notificar.sucesso(`Marca ${marca.ativa ? 'inativada' : 'reativada'} com sucesso.`)
     } catch (err) {
-      if (err instanceof ApiError && err.fieldErrors) {
-        setFieldErrors(err.fieldErrors)
-      }
-      mostrarErro(err instanceof Error ? err.message : 'Não foi possível criar a marca')
-    } finally {
-      setAdicionando(false)
+      notificar.erro(err instanceof Error ? err.message : 'Não foi possível alterar a situação da marca.')
     }
   }
 
-  // Abre o modal de edição
-  const handleEditMarca = (marca: Marca) => {
-    setMarcaParaEditar(marca)
-    setEditModalOpen(true)
-  }
-
-  // Salva a edição (chamado pelo EditModal, que já trata e exibe o próprio erro)
-  const handleSaveEdit = async (id: string, novoNome: string) => {
-    const atualizada = await editarMarca(id, novoNome)
-    setMarcas(prev => prev.map(marca => (marca.id === id ? atualizada : marca)))
-  }
-
-  // Abre o modal de confirmação de exclusão (em vez de excluir direto)
-  const handleRequestDelete = (id: string) => {
-    const marca = marcas.find(m => m.id === id) || null
-    setMarcaParaExcluir(marca)
-    setDeleteModalOpen(true)
-  }
-
-  // Exclui de fato (chamado pelo DeleteModal, após confirmação)
-  const handleConfirmDelete = async (id: string) => {
-    try {
-      await excluirMarca(id)
-      setMarcas(prev => prev.filter(marca => marca.id !== id))
-    } catch (err) {
-      mostrarErro(err instanceof Error ? err.message : 'Não foi possível excluir a marca')
+  async function salvar(nome: string) {
+    if (janela?.tipo === 'editar') {
+      trocar(await editarMarca(janela.marca.id, nome))
+      notificar.sucesso('Marca atualizada com sucesso.')
+      return
     }
+    const criada = await criarMarca(nome)
+    setMarcas((atuais) => [criada, ...atuais!])
+    // Busca, filtro ou página escolhidos antes poderiam esconder a marca nova
+    setBusca('')
+    if (filtro === 'inativas') setFiltro('ativas')
+    paginacao.irParaPagina(1)
+    notificar.sucesso('Marca cadastrada com sucesso.')
   }
 
-  // Inativa/reativa sem apagar nada: pedidos e relatórios continuam com a marca
-  const handleAlternarStatus = async (marca: Marca) => {
-    try {
-      const atualizada = await alterarStatusMarca(marca.id, !marca.ativa)
-      setMarcas(prev => prev.map(m => (m.id === marca.id ? atualizada : m)))
-    } catch (err) {
-      mostrarErro(err instanceof Error ? err.message : 'Não foi possível alterar o status da marca')
-    }
-  }
-
-  // Filtragem de marcas
-  const marcasFiltradas = marcas.filter(marca =>
-    marca.nome.toLowerCase().includes(searchTerm.toLowerCase()) &&
-    (filtroStatus === 'todas' || marca.ativa === (filtroStatus === 'ativas'))
-  )
-
-  // Paginação sobre a lista já filtrada; nova busca/filtro volta à página 1.
-  // (Hook chamado antes dos returns antecipados para manter a ordem dos hooks.)
-  const paginacao = usePaginacao(marcasFiltradas, searchTerm + filtroStatus)
-
-  if (carregando) {
-    return (
-      <div className="flex items-center justify-center py-24">
-        <div className="w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
-      </div>
-    )
-  }
-
-  if (erroCarregamento) {
-    return (
-      <div className="p-6 bg-red-50 text-red-700 rounded-lg flex items-center gap-2">
-        <AlertCircle size={20} />
-        <span>{erroCarregamento}</span>
-      </div>
-    )
+  const ativas = todas.filter((m) => m.ativa).length
+  const lista = {
+    marcas: paginacao.itensPagina,
+    oculto,
+    onAlternarStatus: alternarStatus,
+    onEditar: (marca: Marca) => setJanela({ tipo: 'editar', marca }),
+    onExcluir: (marca: Marca) => setJanela({ tipo: 'excluir', marca }),
   }
 
   return (
-    <div className="space-y-8">
-      {/* Cabeçalho */}
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-bold text-gray-800">Marcas</h1>
-          <p className="text-gray-600 mt-1">
-            Gerencie as marcas que você trabalha
-          </p>
-        </div>
-        <BotaoOcultarValores oculto={oculto} onClick={alternar} />
-      </div>
+    <div className="flex flex-col gap-8">
+      <CabecalhoPagina
+        titulo="Marcas"
+        subtitulo="As marcas que você representa e quantos pedidos cada uma já teve."
+        ocultar={{ oculto, alternar }}
+      >
+        <button
+          type="button"
+          onClick={() => setJanela({ tipo: 'nova' })}
+          disabled={!marcas}
+          className="inline-flex min-h-11 items-center justify-center gap-2 bg-acao px-5 text-[15px] font-semibold whitespace-nowrap text-white transition-colors hover:bg-acao-hover disabled:cursor-not-allowed disabled:opacity-60 max-md:w-full"
+        >
+          <Plus size={18} aria-hidden="true" />
+          Nova marca
+        </button>
+      </CabecalhoPagina>
 
-      {/* Mensagem de feedback (erros de criar/editar/excluir) */}
-      {mensagem && (
-        <div className="p-4 rounded-lg flex items-center gap-2 bg-red-50 text-red-700">
-          <AlertCircle size={20} />
-          <span>{mensagem.texto}</span>
-        </div>
+      {marcas ? (
+        <FaixaIndicadores
+          rotulo="Resumo das marcas"
+          oculto={oculto}
+          destaque={{
+            rotulo: 'Total de marcas', valor: todas.length, formato: 'inteiro', icone: Tag, sempreVisivel: true,
+            nota: todas.length === 1 ? 'marca cadastrada' : 'marcas cadastradas',
+          }}
+          itens={[
+            { rotulo: 'Ativas', valor: ativas, formato: 'inteiro', icone: CircleCheck, sempreVisivel: true, nota: 'Aparecem no novo pedido' },
+            { rotulo: 'Inativas', valor: todas.length - ativas, formato: 'inteiro', icone: CirclePause, sempreVisivel: true, nota: 'Pedidos antigos continuam' },
+            { rotulo: 'Total de pedidos', valor: todas.reduce((soma, m) => soma + m.totalPedidos, 0), formato: 'inteiro', icone: Package, nota: 'Somando todas as marcas' },
+          ]}
+        />
+      ) : !erro && (
+        <Carregando rotulo="Carregando resumo das marcas"><EsqueletoFaixa itens={3} /></Carregando>
       )}
 
-      {/* Barra de ações */}
-      <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
-        {/* Formulário de cadastro */}
-        <form onSubmit={handleAddMarca} className="flex-1 min-w-0 flex flex-col gap-1 w-full sm:max-w-md">
-          <div className="flex gap-2">
-            <div className="relative flex-1 min-w-0">
-              <Tag className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={20} />
-              <input
-                type="text"
-                value={novaMarca}
-                onChange={(e) => setNovaMarca(e.target.value)}
-                placeholder="Nome da marca"
-                className={`w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 outline-none transition-colors ${
-                  fieldErrors.nome
-                    ? "border-red-400 focus:ring-red-400 focus:border-red-400"
-                    : "border-gray-300 focus:ring-blue-500 focus:border-blue-500"
+      <section aria-labelledby="t-lista" className="border border-gray-200 bg-white">
+        <div className="flex flex-wrap items-end gap-x-3 gap-y-4 px-4 pt-5 pb-4 md:px-8 md:pt-7 md:pb-6">
+          <div className="min-w-0 flex-1 md:max-lg:mr-auto md:max-lg:flex-none md:max-lg:basis-full"><TituloSecao rotulo="Suas marcas" titulo={FILTROS.find((f) => f.id === filtro)!.titulo} id="t-lista" /></div>
+          <div role="group" aria-label="Filtrar marcas por situação" className="flex gap-px border border-gray-300 bg-gray-200 max-md:order-1 max-md:w-full">
+            {FILTROS.map(({ id, rotulo }) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={filtro === id}
+                onClick={() => setFiltro(id)}
+                className={`min-h-11 px-4 text-xs font-bold uppercase tracking-widest transition-colors focus-visible:z-10 max-md:flex-1 ${
+                  filtro === id ? 'bg-acao text-white' : 'bg-white text-gray-600 hover:bg-gray-100'
                 }`}
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={!novaMarca.trim() || adicionando}
-              className="flex items-center gap-2 shrink-0 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-medium px-3 sm:px-4 py-2 rounded-lg transition-colors"
-            >
-              <Plus size={20} />
-              {adicionando ? 'Adicionando...' : 'Adicionar'}
-            </button>
-          </div>
-          {fieldErrors.nome && (
-            <p className="text-xs text-red-600">{fieldErrors.nome}</p>
-          )}
-        </form>
-
-        {/* Filtro de status */}
-        <select
-          value={filtroStatus}
-          onChange={(e) => setFiltroStatus(e.target.value as typeof filtroStatus)}
-          aria-label="Filtrar marcas por status"
-          className="w-full sm:w-auto px-3 py-2 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
-        >
-          <option value="ativas">Ativas</option>
-          <option value="inativas">Inativas</option>
-          <option value="todas">Todas</option>
-        </select>
-
-        {/* Busca */}
-        <div className="relative w-full sm:w-56 lg:w-64">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={20} />
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Buscar marcas..."
-            className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
-          />
-        </div>
-      </div>
-
-      {/* Estatísticas rápidas */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="bg-white rounded-lg shadow-sm p-4 border border-gray-100">
-          <p className="text-sm text-gray-500 mb-1">Total de Marcas</p>
-          <p className="text-2xl font-bold text-gray-800">{marcas.length}</p>
-        </div>
-        <div className="bg-white rounded-lg shadow-sm p-4 border border-gray-100">
-          <p className="text-sm text-gray-500 mb-1">Total de Pedidos</p>
-          <p
-            className="text-2xl font-bold text-gray-800"
-            aria-label={oculto ? 'Valor oculto' : undefined}
-          >
-            {oculto ? CONTAGEM_OCULTA : marcas.reduce((acc, marca) => acc + marca.totalPedidos, 0)}
-          </p>
-        </div>
-      </div>
-
-      {/* Grid de Marcas */}
-      {marcasFiltradas.length > 0 ? (
-        <>
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6">
-            {paginacao.itensPagina.map((marca) => (
-              <MarcaCard
-                key={marca.id}
-                marca={marca}
-                onEdit={handleEditMarca}
-                onDelete={handleRequestDelete}
-                onAlternarStatus={handleAlternarStatus}
-                oculto={oculto}
-              />
+              >
+                {rotulo}
+              </button>
             ))}
           </div>
-          <Paginacao paginacao={paginacao} rotulo="marcas" />
-        </>
-      ) : (
-        <div className="text-center py-16 bg-white rounded-xl border border-gray-100">
-          <Tag className="mx-auto text-gray-300 mb-4" size={48} />
-          <h3 className="text-lg font-medium text-gray-700 mb-2">
-            {searchTerm || filtroStatus !== 'todas' ? 'Nenhuma marca encontrada' : 'Nenhuma marca cadastrada'}
-          </h3>
-          <p className="text-gray-500">
-            {searchTerm || filtroStatus !== 'todas'
-              ? 'Tente outro termo ou filtro'
-              : 'Comece adicionando sua primeira marca'}
-          </p>
+          <AlternadorVisualizacao valor={visualizacao} onChange={definir} />
+          <label className="relative order-2 w-full">
+            <span className="sr-only">Buscar marcas</span>
+            <Search size={18} className="absolute top-1/2 left-3.5 -translate-y-1/2 text-gray-500" aria-hidden="true" />
+            <input
+              type="search"
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+              placeholder="Buscar marcas..."
+              className="min-h-11 w-full border border-gray-300 bg-[#f8fafc] pr-4 pl-11 text-base text-gray-800 xl:text-[15px]"
+            />
+          </label>
         </div>
-      )}
 
-      {/* Modal de Edição */}
-      <EditModal
-        isOpen={editModalOpen}
-        onClose={() => {
-          setEditModalOpen(false)
-          setMarcaParaEditar(null)
-        }}
-        marca={marcaParaEditar}
-        onSave={handleSaveEdit}
-      />
-      {/* Modal de Exclusão */}
-      <DeleteModal
-        isOpen={deleteModalOpen}
-        onClose={() => {
-          setDeleteModalOpen(false)
-          setMarcaParaExcluir(null)
-        }}
-        marca={marcaParaExcluir}
-        onDelete={handleConfirmDelete}
-      />
+        {erro ? (
+          <div className="px-4 pb-5 md:px-8 md:pb-7"><ErroCarregamento mensagem={erro} recarregar={carregar} /></div>
+        ) : !marcas ? (
+          <Carregando rotulo="Carregando marcas">
+            <div className={visualizacao === 'cards' ? 'px-4 pb-5 md:px-8 md:pb-7' : ''}>
+              <EsqueletoLista visualizacao={visualizacao} linhas={tamanho} />
+            </div>
+          </Carregando>
+        ) : achadas.length === 0 ? (
+          <div className="border-t border-gray-200 px-4 py-16 text-center">
+            <Tag className="mx-auto mb-4 text-gray-300" size={48} aria-hidden="true" />
+            <h3 className="mb-2 text-lg font-bold text-titulo">{todas.length === 0 ? 'Nenhuma marca cadastrada' : 'Nenhuma marca encontrada'}</h3>
+            <p className="text-gray-500">{todas.length === 0 ? 'Cadastre a primeira em "Nova marca".' : 'Tente outro termo ou filtro.'}</p>
+          </div>
+        ) : (
+          <>
+            {visualizacao === 'cards' ? (
+              <ul className="grid gap-4 px-4 pb-5 md:grid-cols-[repeat(auto-fill,minmax(300px,1fr))] md:gap-5 md:px-8 md:pb-8">
+                {lista.marcas.map((marca, i) => (
+                  <li key={marca.id} className="cascata min-w-0" style={{ animationDelay: `${i * 40}ms` }}>
+                    <MarcaCard {...lista} marca={marca} />
+                  </li>
+                ))}
+              </ul>
+            ) : celular ? <ListaCompactaMarcas {...lista} /> : <TabelaMarcas {...lista} />}
+            {/* A borda da paginação fica por cima da borda da seção */}
+            <div className="-mx-px -mb-px"><Paginacao paginacao={paginacao} rotulo="marcas" /></div>
+          </>
+        )}
+      </section>
+
+      {janela && janela.tipo !== 'excluir' && (
+        <MarcaModal marca={janela.tipo === 'editar' ? janela.marca : undefined} oculto={oculto} onClose={fechar} onSalvar={salvar} />
+      )}
+      {janela?.tipo === 'excluir' && (
+        <ExcluirMarcaModal
+          marca={janela.marca}
+          oculto={oculto}
+          onClose={fechar}
+          onInativar={() => { fechar(); alternarStatus(janela.marca) }}
+          onExcluir={async () => {
+            await excluirMarca(janela.marca.id)
+            setMarcas((atuais) => atuais!.filter((m) => m.id !== janela.marca.id))
+            notificar.sucesso('Marca excluída com sucesso.')
+          }}
+        />
+      )}
     </div>
   )
 }
