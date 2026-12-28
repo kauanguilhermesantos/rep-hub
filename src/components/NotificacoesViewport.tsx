@@ -94,7 +94,7 @@ export default function NotificacoesViewport() {
   return (
     <div
       aria-label="Notificações"
-      className="pointer-events-none fixed top-4 right-4 left-4 sm:top-6 sm:right-6 sm:left-auto sm:w-[380px] z-60 flex flex-col gap-2"
+      className="pointer-events-none fixed top-[72px] right-3 left-3 sm:right-6 sm:left-auto sm:w-[380px] md:top-6 z-60 flex flex-col gap-2"
     >
       {notificacoes.map((n) => (
         <ItemNotificacao key={`${n.id}-${n.versao}`} notificacao={n} />

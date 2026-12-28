@@ -26,6 +26,7 @@ import AlterarSenhaModal from '@/components/AlterarSenhaModal'
 import ExcluirContaModal from '@/components/ExcluirContaModal'
 import { sair } from '@/lib/Auth'
 import { getMe, updateMe } from '@/services/usuarioService'
+import { notificar } from '@/services/notificacoesService'
 import { ApiError } from '@/lib/ApiError'
 import { isValidEmail, isValidTelefone } from '@/lib/validation'
 import { formatarData, formatarDataHora } from '@/lib/formatoHora'
@@ -39,7 +40,6 @@ export default function PerfilPage() {
 
   const [isEditing, setIsEditing] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
-  const [mensagem, setMensagem] = useState<{ tipo: 'success' | 'error'; texto: string } | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
 
   const [mostrarModalSenha, setMostrarModalSenha] = useState(false)
@@ -83,7 +83,6 @@ export default function PerfilPage() {
     e.preventDefault()
     if (!formData) return
 
-    setMensagem(null)
     const erros: Record<string, string> = {}
     if (!formData.nomeCompleto?.trim()) erros.nomeCompleto = 'O nome completo é obrigatório'
     if (!formData.email?.trim()) erros.email = 'O e-mail é obrigatório'
@@ -108,18 +107,14 @@ export default function PerfilPage() {
       setUsuario(usuarioComPreferencias)
       setFormData(usuarioComPreferencias)
       setIsEditing(false)
-      setMensagem({ tipo: 'success', texto: 'Perfil atualizado com sucesso!' })
+      notificar.sucesso('Perfil atualizado com sucesso.')
     } catch (err) {
       if (err instanceof ApiError && err.fieldErrors) {
         setFieldErrors(err.fieldErrors)
       }
-      setMensagem({
-        tipo: 'error',
-        texto: err instanceof Error ? err.message : 'Não foi possível salvar as alterações',
-      })
+      notificar.erro(err instanceof Error ? err.message : 'Não foi possível salvar as alterações')
     } finally {
       setIsSaving(false)
-      setTimeout(() => setMensagem(null), 3000)
     }
   }
 
@@ -239,16 +234,6 @@ export default function PerfilPage() {
 
         {/* Coluna da Direita - Formulário de Perfil */}
         <div className="lg:col-span-2 space-y-6">
-          {/* Mensagem de feedback */}
-          {mensagem && (
-            <div className={`p-4 rounded-lg flex items-center gap-2 ${
-              mensagem.tipo === 'success' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'
-            }`}>
-              <AlertCircle size={20} />
-              <span>{mensagem.texto}</span>
-            </div>
-          )}
-
           {/* Formulário de Informações Pessoais */}
           <form onSubmit={handleSubmit} noValidate className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3 mb-6">

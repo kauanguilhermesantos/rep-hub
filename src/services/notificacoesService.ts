@@ -1,7 +1,7 @@
 // Central de notificações (toasts) do RepHub.
 //
 // Uso em qualquer tela ou função (não precisa de hook nem de provider):
-//   import { notificar } from '@/lib/notificacoes'
+//   import { notificar } from '@/services/notificacoesService'
 //   notificar.sucesso('Despesa adicionada com sucesso.')
 //   notificar.erro('Não foi possível carregar as viagens.')
 //   notificar.alerta('...'); notificar.info('...')
