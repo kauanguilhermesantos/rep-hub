@@ -31,7 +31,7 @@ test("cria um pedido", async ({ page }) => {
   await page.getByLabel("Estado").selectOption("SP")
   await page.getByLabel("Cidade").selectOption("Campinas")
   await page.getByLabel("Marca").selectOption({ label: marca.nome })
-  await page.getByLabel("Quantidade de Pares").fill("12")
+  await page.getByLabel(/^Pares/).fill("12")
   await page.getByLabel("Valor Total").fill("2500")
   await page.getByLabel(/^Comissão %/).fill("4")
   await page.getByRole("button", { name: "Cadastrar Pedido" }).click()
@@ -65,8 +65,15 @@ test("exclui um pedido", async ({ page }) => {
   await criarPedido("a", marca.id, cliente)
   await abrirPedidos(page, cliente)
 
-  page.once("dialog", (dialogo) => dialogo.accept()) // "Tem certeza que deseja excluir este pedido?"
   await cardDoPedido(page, cliente).getByRole("button", { name: "Excluir pedido" }).click()
+  const janela = page.getByRole("dialog", { name: "Excluir este pedido?" })
+  await expect(janela).toContainText(cliente)
+  await expect(janela).toContainText("R$ 1.000,00")
+  await janela.getByRole("button", { name: "Cancelar" }).click()
+  await expect(cardDoPedido(page, cliente)).toBeVisible()
+
+  await cardDoPedido(page, cliente).getByRole("button", { name: "Excluir pedido" }).click()
+  await janela.getByRole("button", { name: "Excluir pedido" }).click()
 
   await expect(cardDoPedido(page, cliente)).toHaveCount(0)
   await expect(page.getByText("Nenhum pedido encontrado")).toBeVisible()

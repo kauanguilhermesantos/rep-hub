@@ -74,17 +74,17 @@ test("vincula o preposto a um pedido e mostra a comissão dele", async ({ page }
   await page.getByLabel("Marca").selectOption({ label: marca.nome })
   await page.getByLabel(/^Preposto/).selectOption({ label: preposto.nome })
   await page.getByLabel(/^Comissão do preposto/).fill("3")
-  await page.getByLabel("Quantidade de Pares").fill("20")
+  await page.getByLabel(/^Pares/).fill("20")
   await page.getByLabel("Valor Total").fill("4999")
   await page.getByLabel(/^Comissão %/).fill("5")
 
   // Prévia no formulário: 3% de R$ 4.999,00
-  await expect(page.locator("#pedido-preposto-aviso")).toContainText("R$ 149,97")
+  await expect(page.getByRole("complementary", { name: "Resumo do pedido" })).toContainText("R$ 149,97")
 
   await page.getByRole("button", { name: "Cadastrar Pedido" }).click()
 
   const card = page.getByTestId("pedido-card").filter({ hasText: cliente })
   await expect(card).toContainText(preposto.nome)
-  await expect(card).toContainText("Comissão do preposto (3%)")
+  await expect(card).toContainText("(3%)")
   await expect(card).toContainText("R$ 149,97")
 })

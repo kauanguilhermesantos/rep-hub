@@ -71,8 +71,3 @@ export async function abrirPedidos(page: Page, busca?: string) {
   await page.goto("/pedidos")
   if (busca) await page.getByPlaceholder("Buscar por cliente ou marca...").fill(busca)
 }
-
-// Valor de um ResumoCard: o card não tem rótulo acessível, então pega o bloco mais interno
-// que contém o título (h4) — título + valor
-export const valorDoResumo = (page: Page, titulo: string) =>
-  page.locator("div").filter({ has: page.getByRole("heading", { name: titulo, exact: true }) }).last()

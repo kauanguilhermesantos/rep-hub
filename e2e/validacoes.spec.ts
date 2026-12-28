@@ -113,7 +113,7 @@ test.describe("novo pedido", () => {
     await page.getByLabel("Estado").selectOption("SP")
     await page.getByLabel("Cidade").selectOption("Campinas")
     await page.getByLabel("Marca").selectOption({ label: marcaNome })
-    await page.getByLabel("Quantidade de Pares").fill("10")
+    await page.getByLabel(/^Pares/).fill("10")
     await page.getByLabel("Valor Total").fill("1000")
     await page.getByLabel(/^Comissão %/).fill("5")
   }
@@ -151,7 +151,7 @@ test.describe("novo pedido", () => {
     const cliente = nomeUnico("Cliente")
     const envios = registrarEnvios(page, "POST", /\/api\/pedidos$/)
     await abrirNovoPedidoPreenchido(page, marca.nome, cliente)
-    await page.getByLabel("Quantidade de Pares").fill("0")
+    await page.getByLabel(/^Pares/).fill("0")
     await page.getByLabel("Valor Total").fill("-50")
 
     await page.getByRole("button", { name: "Cadastrar Pedido" }).click()
@@ -185,7 +185,7 @@ test.describe("novo pedido", () => {
     expect(envios).toHaveLength(0)
   })
 
-  test("preposto sem percentual e com percentual acima de 100 não enviam", async ({ page }) => {
+  test("comissão do preposto inválida não envia; vazia é aceita", async ({ page }) => {
     const marca = await criarMarca("a", nomeUnico("Marca"))
     const preposto = await criarPreposto("a", nomeUnico("Preposto"))
     const cliente = nomeUnico("Cliente")
@@ -194,8 +194,10 @@ test.describe("novo pedido", () => {
     await page.getByLabel(/^Preposto/).selectOption({ label: preposto.nome })
     const percentual = page.getByLabel(/^Comissão do preposto/)
 
+    // Texto que não é número chega vazio ao código: não pode passar como "sem comissão"
+    await percentual.pressSequentially("-")
     await page.getByRole("button", { name: "Cadastrar Pedido" }).click()
-    await expect(page.getByText("Informe a comissão do preposto")).toBeVisible() // vazio
+    await expect(page.getByText("Informe um percentual válido")).toBeVisible()
     await expect(percentual).toHaveAttribute("aria-invalid", "true")
 
     await percentual.fill("150")
@@ -203,6 +205,11 @@ test.describe("novo pedido", () => {
     await expect(page.getByText("A comissão do preposto não pode passar de 100%")).toBeVisible()
     await expect(page.getByRole("heading", { name: "Novo Pedido" })).toBeVisible()
     expect(envios).toHaveLength(0)
+
+    await percentual.fill("")
+    await page.getByRole("button", { name: "Cadastrar Pedido" }).click()
+    await expect(page.getByRole("heading", { name: "Novo Pedido" })).toBeHidden()
+    expect(envios).toHaveLength(1)
   })
 })
 

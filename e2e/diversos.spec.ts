@@ -1,5 +1,6 @@
 import { test, expect, credenciais, nomeUnico } from "./apoio"
-import { cardDaMarca, novaMarca, novaViagem, novoPedido, valorDoResumo } from "./apoio-pedidos"
+import { cardDaMarca, novaMarca, novaViagem, novoPedido } from "./apoio-pedidos"
+import { valorDoCard } from "./apoio-relatorios"
 
 const tokenA = () => credenciais("a").token
 // Cada teste prepara vários dados pela API (Atlas): com o ambiente ocupado, 45s não bastam
@@ -48,17 +49,21 @@ test("ocultar valores esconde Pedidos, Marcas e viagem e é lembrado ao recarreg
   const viagem = await novaViagem(tokenA(), nomeUnico("Viagem"))
   const ocultos = page.getByLabel("Valor oculto")
 
-  // Pedidos: os 4 cards de resumo
+  // Pedidos: a faixa de totais e os valores da lista
+  const lista = page.getByRole("region", { name: /^Pedidos d/ })
   await page.goto("/pedidos")
-  await expect(valorDoResumo(page, "Valor em Vendas")).toContainText("R$")
-  await expect(ocultos).toHaveCount(0)
+  await expect(valorDoCard(page, "Valor em vendas")).toContainText("R$")
+  await expect(lista).toContainText(/R\$\s*\d/)
   await page.getByRole("button", { name: "Ocultar valores" }).click()
-  await expect(ocultos).toHaveCount(4)
-  await expect(valorDoResumo(page, "Valor em Vendas")).toContainText("R$ ••••")
+  await expect(page.getByTestId("indicador-Pedidos")).toHaveText("••••")
+  await expect(lista).toContainText("R$ ••••")
+  await expect(lista).not.toContainText(/R\$\s*\d/)
+  await expect(page.getByTestId("indicador-Valor em vendas")).toHaveText("R$ ••••")
   await expect(page.getByRole("button", { name: "Mostrar valores" })).toHaveAttribute("aria-pressed", "true")
 
   await page.reload()
-  await expect(ocultos).toHaveCount(4)
+  await expect(page.getByTestId("indicador-Valor em vendas")).toHaveText("R$ ••••")
+  await expect(page.getByTestId("indicador-Pedidos")).toHaveText("••••")
 
   // Marcas: total de pedidos geral e de cada marca
   await page.goto("/marcas")
@@ -79,7 +84,7 @@ test("ocultar valores esconde Pedidos, Marcas e viagem e é lembrado ao recarreg
   await expect(ocultos).toHaveCount(0)
 
   await page.goto("/pedidos")
-  await expect(valorDoResumo(page, "Valor em Vendas")).toContainText("R$")
+  await expect(valorDoCard(page, "Valor em vendas")).toContainText("R$")
   await expect(page.getByRole("button", { name: "Ocultar valores" })).toHaveAttribute("aria-pressed", "false")
   await expect(ocultos).toHaveCount(0)
 })

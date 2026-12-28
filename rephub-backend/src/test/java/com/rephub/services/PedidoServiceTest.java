@@ -72,12 +72,12 @@ class PedidoServiceTest {
     }
 
     @Test
-    void criarComPrepostoSemPercentualDa400NoCampo() {
-        assertThatThrownBy(() -> service.createPedido(pedido(ativo.getId(), null)))
-                .isInstanceOf(CampoInvalidoException.class)
-                .extracting(e -> ((CampoInvalidoException) e).getCampo())
-                .isEqualTo("comissaoPrepostoPercentual");
-        assertThat(pedidos.count()).isZero();
+    void criarComPrepostoSemPercentualGravaOVinculoComComissaoZero() {
+        Pedido criado = service.createPedido(pedido(ativo.getId(), null));
+
+        assertThat(criado.getPrepostoId()).isEqualTo(ativo.getId());
+        assertThat(criado.getComissaoPrepostoPercentual()).isNull();
+        assertThat(criado.getValorComissaoPreposto()).isEqualTo("0.00");
     }
 
     @Test
@@ -126,13 +126,13 @@ class PedidoServiceTest {
     }
 
     @Test
-    void editarComPrepostoSemPercentualDa400ENaoAlteraOPedido() {
+    void editarApagandoOPercentualMantemOPreposto() {
         Pedido criado = service.createPedido(pedido(ativo.getId(), "2.50"));
 
-        assertThatThrownBy(() -> service.updatePedido(edicao(criado.getId(), ativo.getId(), null)))
-                .isInstanceOf(CampoInvalidoException.class);
-        assertThat(pedidos.findById(criado.getId()).orElseThrow().getComissaoPrepostoPercentual())
-                .isEqualByComparingTo("2.50");
+        Pedido editado = service.updatePedido(edicao(criado.getId(), ativo.getId(), null));
+
+        assertThat(editado.getPrepostoId()).isEqualTo(ativo.getId());
+        assertThat(editado.getComissaoPrepostoPercentual()).isNull();
     }
 
     @Test

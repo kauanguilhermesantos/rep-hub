@@ -74,9 +74,8 @@ describe("validarPedido", () => {
       .toBe("O valor total deve ser maior que zero")
   })
 
-  it("com preposto exige a comissão dele", () => {
-    expect(validarPedido({ ...valido, prepostoId: "p1" }, { exigirLocal: true }))
-      .toEqual({ comissaoPrepostoPercentual: "Informe a comissão do preposto" })
+  it("a comissão do preposto é opcional, mas validada quando preenchida", () => {
+    expect(validarPedido({ ...valido, prepostoId: "p1" }, { exigirLocal: true })).toEqual({})
     expect(validarPedido({ ...valido, prepostoId: "p1", percentualPreposto: "-1" }, { exigirLocal: true }))
       .toEqual({ comissaoPrepostoPercentual: "A comissão do preposto não pode ser negativa" })
     expect(validarPedido({ ...valido, prepostoId: "p1", percentualPreposto: "2.5" }, { exigirLocal: true })).toEqual({})

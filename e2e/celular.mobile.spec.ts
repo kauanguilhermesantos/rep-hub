@@ -31,7 +31,7 @@ test("pedidos aparecem em cards e dá para criar um pedido pelo modal", async ({
   await page.getByLabel("Estado").selectOption("SP")
   await page.getByLabel("Cidade").selectOption("São Paulo")
   await page.getByLabel("Marca").selectOption({ label: marca.nome })
-  await page.getByLabel("Quantidade de Pares").fill("6")
+  await page.getByLabel(/^Pares/).fill("6")
   await page.getByLabel("Valor Total").fill("900")
   await page.getByLabel(/^Comissão %/).fill("10")
   await page.getByRole("button", { name: "Cadastrar Pedido" }).click()
@@ -40,6 +40,18 @@ test("pedidos aparecem em cards e dá para criar um pedido pelo modal", async ({
   await expect(card).toBeVisible()
   await expect(card).toContainText("R$ 900,00")
   await expect(card).toContainText("R$ 90,00")
+
+  // Em lista, tocar na linha abre os detalhes, onde ficam Editar e Excluir
+  await page.getByRole("button", { name: "Visualizar em lista" }).click()
+  await expect(page.getByRole("table")).toHaveCount(0)
+  await esperarSemRolagemHorizontal(page)
+  await page.getByRole("button", { name: `Ver pedido: ` }).filter({ hasText: cliente }).click()
+  const detalhes = page.getByRole("dialog", { name: cliente })
+  await expect(detalhes).toContainText("São Paulo/SP")
+  await expect(detalhes.getByRole("button", { name: "Excluir" })).toBeVisible()
+  await detalhes.getByRole("button", { name: "Editar pedido" }).click()
+  await expect(page.getByRole("dialog", { name: "Editar pedido" }).getByLabel("Cliente")).toHaveValue(cliente)
+  await esperarSemRolagemHorizontal(page)
 })
 
 test("viagens: lista em cards e detalhe da viagem", async ({ page }) => {

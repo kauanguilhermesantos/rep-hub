@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test"
-import { test, expect, criarPreposto, hojeIso, nomeUnico } from "./apoio"
+import { test, expect, criarMarca, criarPedido, criarPreposto, hojeIso, nomeUnico } from "./apoio"
 
 // Avisos de sucesso usam role="status"; erros e alertas, role="alert"
 const aviso = (page: Page, mensagem: string) => page.getByRole("status").filter({ hasText: mensagem })
@@ -42,4 +42,20 @@ test("aviso de preposto cadastrado aparece ao salvar pelo modal", async ({ page 
   await page.getByRole("button", { name: "Cadastrar preposto" }).click()
 
   await expect(aviso(page, `Preposto "${nome}" cadastrado.`)).toBeVisible({ timeout: 20_000 })
+})
+
+test("aviso de pedido atualizado e excluído", async ({ page }) => {
+  const cliente = nomeUnico("Cliente")
+  await criarPedido("a", (await criarMarca("a", nomeUnico("Marca"))).id, cliente)
+  await page.goto("/pedidos")
+  await page.getByPlaceholder("Buscar por cliente ou marca...").fill(cliente)
+  const card = page.getByTestId("pedido-card").filter({ hasText: cliente })
+
+  await card.getByRole("button", { name: "Editar pedido" }).click()
+  await page.getByRole("button", { name: "Salvar alterações" }).click()
+  await expect(aviso(page, "Pedido atualizado com sucesso.")).toBeVisible({ timeout: 20_000 })
+
+  await card.getByRole("button", { name: "Excluir pedido" }).click()
+  await page.getByRole("dialog").getByRole("button", { name: "Excluir pedido" }).click()
+  await expect(aviso(page, "Pedido excluído com sucesso.")).toBeVisible({ timeout: 20_000 })
 })

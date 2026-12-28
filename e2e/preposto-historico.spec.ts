@@ -46,7 +46,7 @@ test("mostra os dados, o resumo e só os pedidos do preposto", async ({ page, us
   await expect(linhas(page).nth(0)).toContainText("Cliente Novo")
   await expect(linhas(page).nth(0)).toContainText(`Preposto: ${p.nome} · R$ 13,33 (4%)`)
   await expect(linhas(page).nth(1)).toContainText("Cliente Meio")
-  await expect(linhas(page).nth(1)).toContainText("R$ 62,50 (2.5%)")
+  await expect(linhas(page).nth(1)).toContainText("R$ 62,50 (2,5%)")
   await expect(linhas(page).nth(2)).toContainText("Cliente Antigo")
   await expect(linhas(page).nth(2)).toContainText("R$ 30,00 (3%)")
   await expect(historico(page)).not.toContainText("Cliente do Outro")
@@ -54,16 +54,16 @@ test("mostra os dados, o resumo e só os pedidos do preposto", async ({ page, us
   await expect(historico(page).getByRole("navigation", { name: "Paginação de pedidos" })).toHaveCount(0)
 
   await linhas(page).nth(0).getByRole("button", { name: "Visualizar pedido" }).click()
-  await expect(page.getByRole("heading", { level: 3, name: "Detalhes do Pedido" })).toBeVisible()
-  await page.getByRole("button", { name: "Fechar" }).first().click() // há o X do cabeçalho e o botão "Fechar" do rodapé
-  await expect(page.getByRole("heading", { level: 3, name: "Detalhes do Pedido" })).toHaveCount(0)
+  await expect(page.getByRole("heading", { level: 2, name: "Cliente Novo" })).toBeVisible()
+  await page.getByRole("button", { name: "Fechar" }).click()
+  await expect(page.getByRole("heading", { level: 2, name: "Cliente Novo" })).toHaveCount(0)
 
   // Celular: os mesmos pedidos em cards
   await page.setViewportSize({ width: 390, height: 844 })
   const cards = historico(page).getByTestId("pedido-card")
   await expect(cards).toHaveCount(3)
   await expect(cards.nth(0)).toContainText("Cliente Novo")
-  await expect(cards.nth(0)).toContainText("Comissão do preposto (4%)")
+  await expect(cards.nth(0)).toContainText("(4%)")
   await expect(cards.nth(0)).toContainText("R$ 13,33")
   await expect(cards.nth(2)).toContainText("Cliente Antigo")
 })
