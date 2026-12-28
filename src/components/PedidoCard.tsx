@@ -1,177 +1,68 @@
-'use client'
-
-import { User, Paperclip, Eye, Edit2, Trash2 } from 'lucide-react'
+import { Users } from 'lucide-react'
 import { Pedido } from '@/app/(app)/pedidos/page'
+import AcoesPedido, { AcoesDoPedido } from '@/components/AcoesPedido'
+import { formatarMoeda, formatarPercentual } from '@/lib/formatoMoeda'
+import { localDe, nomeDoPreposto } from '@/lib/pedido'
+import { VALOR_OCULTO } from '@/lib/useOcultarValores'
 
-interface PedidoCardProps {
-  pedido: Pedido
-  onView: (pedido: Pedido) => void
-  // Sem onEdit/onDelete (ex.: histórico do preposto) os botões não aparecem
-  onEdit?: (pedido: Pedido) => void
-  onDelete?: (id: string) => void
-}
+const ROTULO = 'text-[11px] font-bold uppercase tracking-widest text-gray-600'
 
-export default function PedidoCard({ pedido, onView, onEdit, onDelete }: PedidoCardProps) {
-  // Função para gerar cor gradiente baseada no nome da marca
-  const getAvatarColor = (marcaNome: string) => {
-    const cores = [
-      'from-blue-500 to-blue-600',
-      'from-green-500 to-green-600',
-      'from-purple-500 to-purple-600',
-      'from-yellow-500 to-yellow-600',
-      'from-pink-500 to-pink-600',
-      'from-indigo-500 to-indigo-600',
-      'from-red-500 to-red-600',
-      'from-teal-500 to-teal-600',
-    ]
-    const index = marcaNome.length % cores.length
-    return cores[index]
-  }
-
-  // Formatar valor para moeda brasileira
-  const formatCurrency = (valor: number) => {
-    return valor.toLocaleString('pt-BR', { 
-      style: 'currency', 
-      currency: 'BRL' 
-    })
-  }
+export default function PedidoCard({ pedido, oculto, ...acoes }: AcoesDoPedido & { pedido: Pedido; oculto: boolean }) {
+  const moeda = (valor: number) => (oculto ? VALOR_OCULTO : formatarMoeda(valor))
+  const preposto = nomeDoPreposto(pedido)
 
   return (
-    <div data-testid="pedido-card" className="bg-white rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition-all group min-w-0">
-      <div className="p-4 sm:p-6">
-        {/* Cabeçalho do Card */}
-        <div className="flex items-start justify-between mb-4">
-          <div className="flex items-center gap-3 min-w-0">
-            {/* Avatar com gradiente baseado na marca */}
-            <div className={`w-12 h-12 shrink-0 rounded-lg bg-linear-to-br ${getAvatarColor(pedido.marcaNome)} flex items-center justify-center text-white font-bold text-lg shadow-sm`}>
-              {pedido.marcaNome.charAt(0).toUpperCase()}
-            </div>
-            <div className="min-w-0">
-              <h3 className="font-semibold text-gray-800 truncate" title={pedido.marcaNome}>{pedido.marcaNome}</h3>
-              <div className="flex items-center gap-1 text-sm text-gray-500 mt-1 min-w-0">
-                <User size={14} className="text-gray-400 shrink-0" />
-                <span className="truncate" title={pedido.cliente}>{pedido.cliente}</span>
-              </div>
-            </div>
-          </div>
+    <div data-testid="pedido-card" className="flex h-full min-w-0 flex-col border border-gray-200 bg-white">
+      <div className="flex flex-col gap-3 py-4 pr-3 pl-5">
+        <div className="flex items-center justify-between gap-3">
+          <span className="min-w-0 truncate bg-selo px-2.5 py-1 text-xs font-bold text-marca" title={pedido.marcaNome}>{pedido.marcaNome}</span>
+          <AcoesPedido pedido={pedido} tamanho="size-9" {...acoes} />
         </div>
-
-        {/* Detalhes do Pedido */}
-        <div className="space-y-3 mb-4 bg-gray-50 p-3 sm:p-4 rounded-lg">
-          {/* ID do Pedido */}
-          <div className="flex justify-between gap-3 text-sm">
-            <span className="text-gray-500 shrink-0 flex items-center gap-1">
-              Pedido #:
-            </span>
-            <span className="font-medium text-gray-800 font-mono text-right">
-              {pedido.id.slice(-6).toUpperCase()}
-            </span>
-          </div>
-
-          {/* Pares */}
-          <div className="flex justify-between gap-3 text-sm">
-            <span className="text-gray-500 shrink-0">Pares:</span>
-            <span className="font-medium text-gray-800 text-right wrap-break-word min-w-0">{pedido.pares}</span>
-          </div>
-
-          {/* Valor Total */}
-          <div className="flex justify-between gap-3 text-sm">
-            <span className="text-gray-500 shrink-0">Valor Total:</span>
-            <span className="font-medium text-gray-800 text-right wrap-break-word min-w-0">
-              {formatCurrency(pedido.valorTotal)}
-            </span>
-          </div>
-
-          {/* Comissão */}
-          <div className="flex justify-between gap-3 text-sm">
-            <span className="text-gray-500 shrink-0">Comissão ({pedido.comissaoPercentual}%):</span>
-            <span className="font-medium text-green-600 text-right wrap-break-word min-w-0">
-              {formatCurrency(pedido.valorComissao)}
-            </span>
-          </div>
-
-          {/* Preposto (só quando houver; sem nome = preposto apagado) */}
-          {pedido.prepostoId && (
-            <div className="flex justify-between gap-3 text-sm">
-              <span className="text-gray-500 shrink-0">Preposto:</span>
-              <span className="font-medium text-gray-800 text-right wrap-break-word min-w-0">
-                {pedido.prepostoNome || 'Preposto removido'}
-              </span>
-            </div>
-          )}
-          {pedido.prepostoId && (
-            <div className="flex justify-between gap-3 text-sm">
-              <span className="text-gray-500 shrink-0">Comissão do preposto ({pedido.comissaoPrepostoPercentual ?? 0}%):</span>
-              <span className="font-medium text-gray-800 text-right wrap-break-word min-w-0">
-                {formatCurrency(pedido.valorComissaoPreposto ?? 0)}
-              </span>
-            </div>
-          )}
-
-          {/* Condição de Pagamento */}
-          <div className="flex justify-between gap-3 text-sm">
-            <span className="text-gray-500 shrink-0">Pagamento:</span>
-            <span className="font-medium text-gray-800 text-right wrap-break-word min-w-0">{pedido.condicaoPagamento || '—'}</span>
-          </div>
-
-          {/* Data de Cadastro */}
-          <div className="flex justify-between gap-3 text-sm">
-            <span className="text-gray-500 shrink-0">Data:</span>
-            <span className="font-medium text-gray-800 text-right wrap-break-word min-w-0">{pedido.dataCadastro}</span>
-          </div>
+        <div className="pr-2">
+          <h3 className="text-[17px] font-bold text-titulo wrap-anywhere">{pedido.cliente}</h3>
+          <p className="mt-0.5 text-[13px] text-gray-500">{[localDe(pedido), pedido.dataCadastro].filter(Boolean).join(' · ')}</p>
         </div>
+      </div>
 
-        {/* Anexo e Ações */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-4 border-t border-gray-100">
-          {/* Anexo */}
-          <div className="min-w-0">
-            {pedido.anexo ? (
-              <a 
-                href={pedido.anexo.url} 
-                target="_blank" 
-                rel="noopener noreferrer"
-                className="flex items-center gap-1.5 text-xs text-blue-600 hover:text-blue-700 transition-colors bg-blue-50 hover:bg-blue-100 px-2 py-1 rounded-lg"
-              >
-                <Paperclip size={14} />
-                <span className="truncate max-w-32">{pedido.anexo.nome}</span>
-              </a>
-            ) : (
-              <span className="text-xs text-gray-400 flex items-center gap-1">
-                <Paperclip size={14} />
-                Sem anexo
-              </span>
-            )}
-          </div>
-
-          {/* Botões de ação */}
-          <div className="flex items-center gap-1">
-            <button
-              onClick={() => onView(pedido)}
-              className="p-2 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-              title="Visualizar pedido"
-            >
-              <Eye size={18} />
-            </button>
-            {onEdit && (
-              <button
-                onClick={() => onEdit(pedido)}
-                className="p-2 text-gray-400 hover:text-green-600 hover:bg-green-50 rounded-lg transition-colors"
-                title="Editar pedido"
-              >
-                <Edit2 size={18} />
-              </button>
-            )}
-            {onDelete && (
-              <button
-                onClick={() => onDelete(pedido.id)}
-                className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                title="Excluir pedido"
-              >
-                <Trash2 size={18} />
-              </button>
-            )}
-          </div>
+      <dl className="flex divide-x divide-gray-100 border-t border-gray-100 tabular-nums">
+        <div className="shrink-0 py-3 pr-3 pl-5">
+          <dt className={ROTULO}>Pares</dt>
+          <dd className="mt-1 text-[15px] font-semibold">{pedido.pares.toLocaleString('pt-BR')}</dd>
         </div>
+        <div className="flex-1 px-3 py-3">
+          <dt className={ROTULO}>Valor</dt>
+          <dd className="mt-1 text-[15px] font-semibold whitespace-nowrap">{moeda(pedido.valorTotal)}</dd>
+        </div>
+        <div className="min-w-0 flex-1 px-3 py-3">
+          <dt className={`${ROTULO} truncate`}>Pagamento</dt>
+          <dd className="mt-1 truncate text-sm leading-[22px] text-gray-700" title={pedido.condicaoPagamento}>{pedido.condicaoPagamento || '—'}</dd>
+        </div>
+      </dl>
+
+      <p className={`flex items-center gap-2 border-t border-gray-100 px-5 py-2.5 text-[13px] ${preposto ? 'text-gray-600' : 'text-gray-500'}`}>
+        <Users size={16} aria-hidden="true" className={`shrink-0 ${preposto ? 'text-marca' : 'text-gray-400'}`} />
+        {preposto ? (
+          <>
+            <span>Preposto</span>{' '}
+            <strong className="min-w-0 truncate font-semibold text-gray-800" title={preposto}>{preposto}</strong>
+            <span className="ml-auto whitespace-nowrap">
+              <strong className="text-marca">{moeda(pedido.valorComissaoPreposto ?? 0)}</strong> ({formatarPercentual(pedido.comissaoPrepostoPercentual ?? 0)})
+            </span>
+          </>
+        ) : (
+          <>
+            <span>Sem preposto</span>
+            <span className="ml-auto whitespace-nowrap">Comissão só sua</span>
+          </>
+        )}
+      </p>
+
+      <div className="mt-auto flex items-center justify-between gap-3 border-t border-[#d6e2ff] bg-selo px-5 py-3.5 text-marca">
+        <p className="flex items-baseline gap-2 text-xs font-bold uppercase tracking-widest">
+          Comissão
+          <span className="bg-white px-2 py-0.5 text-[13px] font-semibold tracking-normal">{formatarPercentual(pedido.comissaoPercentual)}</span>
+        </p>
+        <p className="text-xl leading-6 font-extrabold tracking-[-0.02em] whitespace-nowrap tabular-nums">{moeda(pedido.valorComissao)}</p>
       </div>
     </div>
   )

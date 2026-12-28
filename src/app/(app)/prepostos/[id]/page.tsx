@@ -7,7 +7,7 @@ import { AlertCircle, ArrowLeft, Calculator, DollarSign, Package, Percent } from
 import ResumoCard from '@/components/ResumoCard'
 import BotaoOcultarValores from '@/components/BotaoOcultarValores'
 import PedidoCard from '@/components/PedidoCard'
-import PedidoTabela from '@/components/Pedidotabela'
+import TabelaPedidos from '@/components/TabelaPedidos'
 import VisualizarPedidoModal from '@/components/VisualizarPedidoModal'
 import Paginacao from '@/components/Paginacao'
 import { paginacaoRemota, TAMANHO_PAGINA } from '@/lib/usePaginacao'
@@ -139,17 +139,17 @@ export default function PrepostoDetalhePage() {
           <div className={`space-y-6 transition-opacity ${carregandoPedidos ? 'opacity-60' : ''}`} aria-busy={carregandoPedidos}>
             {/* Celular: cards; telas maiores: tabela */}
             <div className="md:hidden grid grid-cols-1 gap-4">
-              {pedidos.map((p) => <PedidoCard key={p.id} pedido={p} onView={setPedidoAberto} />)}
+              {pedidos.map((p) => <PedidoCard key={p.id} pedido={p} oculto={oculto} onView={setPedidoAberto} />)}
             </div>
             <div className="hidden md:block">
-              <PedidoTabela pedidos={pedidos} onView={setPedidoAberto} />
+              <TabelaPedidos pedidos={pedidos} oculto={oculto} onView={setPedidoAberto} />
             </div>
             <Paginacao paginacao={paginacao} rotulo="pedidos" />
           </div>
         )}
       </section>
 
-      <VisualizarPedidoModal isOpen={!!pedidoAberto} onClose={() => setPedidoAberto(null)} pedido={pedidoAberto} />
+      {pedidoAberto && <VisualizarPedidoModal onClose={() => setPedidoAberto(null)} pedido={pedidoAberto} oculto={oculto} />}
     </div>
   )
 }

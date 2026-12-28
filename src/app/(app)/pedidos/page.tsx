@@ -1,32 +1,36 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
-import {
-  Package,
-  ShoppingBag,
-  DollarSign,
-  Percent,
-  Plus,
-  Search,
-  AlertCircle,
-  LayoutGrid,
-  List
-} from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { AlertCircle, DollarSign, Package, Plus, Search, ShoppingBag } from 'lucide-react'
 
-import { Marca } from '@/components/MarcaCard'
-import NovoPedidoModal from '@/components/NovoPedidoModal'
+import AlternadorVisualizacao from '@/components/AlternadorVisualizacao'
+import CabecalhoPagina from '@/components/CabecalhoPagina'
 import EditarPedidoModal from '@/components/EditarPedidoModal'
-import ResumoCard from '@/components/ResumoCard'
-import PedidoCard from '@/components/PedidoCard'
-import PedidoTabela from '@/components/Pedidotabela'
-import VisualizarPedidoModal from '@/components/VisualizarPedidoModal'
-import BotaoOcultarValores from '@/components/BotaoOcultarValores'
-import { useOcultarValores } from '@/lib/useOcultarValores'
-import FiltroPeriodo, { PeriodoSelecionado } from '@/components/Filtroperiodo'
+import ErroCarregamento from '@/components/ErroCarregamento'
+import { Carregando, EsqueletoFaixa, EsqueletoLista } from '@/components/Esqueleto'
+import FaixaIndicadores from '@/components/FaixaIndicadores'
+import { Marca } from '@/components/MarcaCard'
+import ModalConfirmacao from '@/components/ModalConfirmacao'
+import NovoPedidoModal from '@/components/NovoPedidoModal'
 import Paginacao from '@/components/Paginacao'
+import PedidoCard from '@/components/PedidoCard'
+import SeletorPeriodo from '@/components/SeletorPeriodo'
+import TabelaPedidos, { ListaCompactaPedidos } from '@/components/TabelaPedidos'
+import TituloSecao from '@/components/TituloSecao'
+import VisualizarPedidoModal from '@/components/VisualizarPedidoModal'
+import { formatarMoeda, formatarPercentual } from '@/lib/formatoMoeda'
+import { contarPares, suaParte } from '@/lib/pedido'
+import { MESES, OPCOES_PERIODO, PeriodoEscolhido, periodoDe, variacao } from '@/lib/periodo'
+import { useCelular } from '@/lib/useCelular'
+import { useConsulta } from '@/lib/useConsulta'
+import { useNoNavegador } from '@/lib/useNoNavegador'
+import { CONTAGEM_OCULTA, useOcultarValores, VALOR_OCULTO } from '@/lib/useOcultarValores'
 import { paginacaoRemota } from '@/lib/usePaginacao'
-import { listarPedidos, criarPedido, editarPedido, excluirPedido, PedidoFormPayload, ResumoPedidos } from '@/services/pedidoService'
+import { useRelatorioComparado } from '@/lib/useRelatorioComparado'
+import { useVisualizacao } from '@/lib/useVisualizacao'
 import { listarMarcas } from '@/services/marcaService'
+import { notificar } from '@/services/notificacoesService'
+import { criarPedido, editarPedido, excluirPedido, listarPedidos } from '@/services/pedidoService'
 
 export interface Pedido {
   id: string
@@ -52,316 +56,248 @@ export interface Pedido {
   valorComissaoPreposto?: number // calculado pelo servidor
 }
 
-// O que define a consulta à API. Mudar busca ou período volta para a página 1;
-// `recarga` força nova requisição da mesma consulta (após criar/editar/excluir).
-interface Consulta {
-  pagina: number
-  busca: string
-  inicio?: string
-  fim?: string
-  recarga: number
-}
+type Janela = { tipo: 'novo' } | { tipo: 'ver' | 'editar' | 'excluir'; pedido: Pedido }
 
-const RESUMO_VAZIO: ResumoPedidos = { totalPedidos: 0, totalPares: 0, valorTotalVendas: 0, valorTotalComissao: 0 }
 const ATRASO_BUSCA_MS = 400
 
-export default function PedidosPage() {
-  const [pedidos, setPedidos] = useState<Pedido[]>([])
+// Rótulo de periodoAnterior -> "sobre outubro", "sobre a semana anterior"
+function sobre(rotulo: string) {
+  if (rotulo === 'semana anterior') return `sobre a ${rotulo}`
+  if (rotulo === 'período anterior') return `sobre o ${rotulo}`
+  if (rotulo.endsWith('dias antes')) return `sobre os ${rotulo.replace('antes', 'anteriores')}`
+  return `sobre ${rotulo}`
+}
+
+function Painel() {
+  const [periodo, setPeriodo] = useState<PeriodoEscolhido>(() => periodoDe('semana', new Date()))
+  const [digitado, setDigitado] = useState('') // vira `busca` após uma pausa
+  const [busca, setBusca] = useState('')
+  const [pagina, setPagina] = useState(1)
+  const [janela, setJanela] = useState<Janela | null>(null)
   const [marcas, setMarcas] = useState<Marca[]>([])
-  const [carregando, setCarregando] = useState(true)   // primeira carga
-  const [atualizando, setAtualizando] = useState(false) // troca de página/filtro mantendo a tela
-  const [consulta, setConsulta] = useState<Consulta>({ pagina: 1, busca: '', recarga: 0 })
-  const [paginaExibida, setPaginaExibida] = useState(1) // página dos registros que estão na tela
-  const [totalItens, setTotalItens] = useState(0)
-  const [resumo, setResumo] = useState<ResumoPedidos>(RESUMO_VAZIO)
-  const requisicaoAtual = useRef(0) // descarta respostas antigas
-  const [erroCarregamento, setErroCarregamento] = useState('')
-  const [mensagem, setMensagem] = useState('')
   const { oculto, alternar } = useOcultarValores()
+  const { visualizacao, definir } = useVisualizacao('pedidos')
+  const celular = useCelular()
+  const tamanho = celular ? 5 : 10
+  const { inicio, fim } = periodo
 
-  const [searchTerm, setSearchTerm] = useState('') // texto digitado; vira `consulta.busca` após uma pausa
-  const [visualizacao, setVisualizacao] = useState<'cards' | 'lista'>('cards')
-  const [modalNovoPedidoOpen, setModalNovoPedidoOpen] = useState(false)
-  const [modalVisualizarOpen, setModalVisualizarOpen] = useState(false)
-  const [modalEditarOpen, setModalEditarOpen] = useState(false)
-  const [pedidoSelecionado, setPedidoSelecionado] = useState<Pedido | null>(null)
+  // A faixa vale para o período inteiro; a busca só filtra a lista
+  const relatorio = useRelatorioComparado(periodo)
+  const lista = useConsulta(`${inicio}|${fim}|${busca}|${pagina}|${tamanho}`, async () => {
+    const consulta = { tamanho, inicio, fim, busca }
+    const resposta = await listarPedidos({ ...consulta, pagina })
+    // A página sumiu (ex.: excluiu o único pedido da última): mostra a última que existe
+    return resposta.pedidos.length === 0 && resposta.totalPaginas > 0 && pagina > resposta.totalPaginas
+      ? listarPedidos({ ...consulta, pagina: resposta.totalPaginas })
+      : resposta
+  }, 'Não foi possível carregar os pedidos.')
 
-  // Uma requisição por consulta: só a página pedida é buscada na API
   useEffect(() => {
-    const id = ++requisicaoAtual.current
-    setErroCarregamento('')
-    setAtualizando(true)
-    listarPedidos({ pagina: consulta.pagina, inicio: consulta.inicio, fim: consulta.fim, busca: consulta.busca })
-      .then((resposta) => {
-        if (id !== requisicaoAtual.current) return
-        // Página sumiu (ex.: excluiu o último pedido da última página): vai para a última existente
-        if (resposta.pedidos.length === 0 && resposta.pagina > 1 && resposta.totalPaginas > 0) {
-          setConsulta((c) => ({ ...c, pagina: resposta.totalPaginas }))
-          return
-        }
-        setPedidos(resposta.pedidos)
-        setPaginaExibida(resposta.pagina)
-        setTotalItens(resposta.totalItens)
-        setResumo(resposta.resumo)
-        setCarregando(false)
-        setAtualizando(false)
-      })
-      .catch(() => {
-        if (id !== requisicaoAtual.current) return
-        setErroCarregamento('Não foi possível carregar os pedidos. Tente recarregar a página.')
-        setCarregando(false)
-        setAtualizando(false)
-      })
-  }, [consulta])
-
-  // Carrega as marcas (usadas nos formulários) ao abrir a página
-  useEffect(() => {
-    listarMarcas()
-      .then(setMarcas)
-      .catch(() => mostrarErro('Não foi possível carregar as marcas'))
+    listarMarcas().then(setMarcas).catch(() => notificar.erro('Não foi possível carregar as marcas.'))
   }, [])
 
-  // Pesquisa: espera o usuário parar de digitar e volta para a página 1
   useEffect(() => {
-    const termo = searchTerm.trim()
-    if (termo === consulta.busca) return
-    const timer = setTimeout(() => setConsulta((c) => ({ ...c, busca: termo, pagina: 1 })), ATRASO_BUSCA_MS)
-    return () => clearTimeout(timer)
-  }, [searchTerm, consulta.busca])
+    const termo = digitado.trim()
+    if (termo === busca) return
+    const espera = setTimeout(() => { setBusca(termo); setPagina(1) }, ATRASO_BUSCA_MS)
+    return () => clearTimeout(espera)
+  }, [digitado, busca])
 
-  function handlePeriodoChange(periodo: PeriodoSelecionado) {
-    setConsulta((c) => ({ ...c, inicio: periodo.inicio, fim: periodo.fim, pagina: 1 }))
+  const fechar = () => setJanela(null)
+  const ver = (pedido: Pedido) => setJanela({ tipo: 'ver', pedido })
+  const editar = (pedido: Pedido) => setJanela({ tipo: 'editar', pedido })
+  const excluir = (pedido: Pedido) => setJanela({ tipo: 'excluir', pedido })
+
+  function aposMudar(aviso: string) {
+    notificar.sucesso(aviso)
+    relatorio.recarregar()
+    lista.recarregar()
   }
 
-  const recarregar = (voltarParaPrimeira = false) =>
-    setConsulta((c) => ({ ...c, pagina: voltarParaPrimeira ? 1 : c.pagina, recarga: c.recarga + 1 }))
+  const moeda = (valor: number) => (oculto ? VALOR_OCULTO : formatarMoeda(valor))
 
-  function mostrarErro(texto: string) {
-    setMensagem(texto)
-    setTimeout(() => setMensagem(''), 4000)
+  const { atual, anterior, rotuloAnterior } = relatorio
+  function comparar(campo: 'totalPedidos' | 'totalPares' | 'valorTotalVendas' | 'valorTotalComissao') {
+    const emQuantidade = campo === 'totalPedidos'
+    const diferenca = !atual || !anterior ? null : emQuantidade ? atual[campo] - anterior[campo] : variacao(atual[campo], anterior[campo])
+    if (diferenca === null || !rotuloAnterior) return 'Sem período anterior para comparar'
+    const cor = campo === 'valorTotalComissao' ? 'text-white' : diferenca < 0 ? 'text-perigo' : 'text-marca'
+    const texto = emQuantidade && oculto ? CONTAGEM_OCULTA : `${diferenca > 0 ? '+' : ''}${diferenca.toLocaleString('pt-BR')}${emQuantidade ? '' : '%'}`
+    return <><span className={`font-bold ${cor}`}>{texto}</span> {sobre(rotuloAnterior)}</>
   }
 
-  // Totais dos cards: calculados pelo backend sobre todos os pedidos do período
-  const { totalPedidos, totalPares, valorTotalVendas: totalVendas, valorTotalComissao: totalComissao } = resumo
-
-  // Funções CRUD
-  const handleSavePedido = async (payload: PedidoFormPayload) => {
-    await criarPedido(payload)
-    recarregar(true) // o novo pedido é o mais recente: aparece na página 1
-  }
-
-  const handleEditPedido = (pedido: Pedido) => {
-    setPedidoSelecionado(pedido)
-    setModalEditarOpen(true)
-  }
-
-  const handleUpdatePedido = async (id: string, payload: PedidoFormPayload) => {
-    await editarPedido(id, payload)
-    recarregar()
-  }
-
-  const handleViewPedido = (pedido: Pedido) => {
-    setPedidoSelecionado(pedido)
-    setModalVisualizarOpen(true)
-  }
-
-  const handleDeletePedido = async (id: string) => {
-    if (!window.confirm('Tem certeza que deseja excluir este pedido?')) return
-
-    try {
-      await excluirPedido(id)
-      recarregar() // total e páginas são recalculados pelo backend
-    } catch (err) {
-      mostrarErro(err instanceof Error ? err.message : 'Não foi possível excluir o pedido')
-    }
-  }
-
-  // Alimenta o componente de paginação existente com os metadados da API
-  const paginacao = paginacaoRemota(paginaExibida, totalItens, (pagina) =>
-    setConsulta((c) => ({ ...c, pagina }))
-  )
+  const titulo = periodo.id === 'mes' ? `Pedidos de ${MESES[Number(inicio!.slice(5, 7)) - 1]}` : periodo.id === 'semana' ? 'Pedidos da semana' : 'Pedidos do período'
+  const dados = lista.dados
+  const acoes = { oculto, onView: ver, onEdit: editar, onDelete: excluir }
 
   return (
-    <div className="space-y-8">
-      {/* Cabeçalho */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-800">Pedidos</h1>
-          <p className="text-gray-600 mt-1">
-            Gerencie todos os pedidos realizados
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <BotaoOcultarValores oculto={oculto} onClick={alternar} />
+    <div className="flex flex-col gap-8">
+      <CabecalhoPagina
+        titulo="Pedidos"
+        subtitulo="Todos os pedidos que você registrou, com valor e comissão."
+        ocultar={{ oculto, alternar }}
+        acao={
           <button
-            onClick={() => setModalNovoPedidoOpen(true)}
-            className="flex flex-1 sm:flex-none items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-medium px-4 py-2 rounded-lg transition-colors"
+            type="button"
+            onClick={() => setJanela({ tipo: 'novo' })}
+            className="inline-flex min-h-11 items-center justify-center gap-2 bg-acao px-5 text-[15px] font-semibold whitespace-nowrap text-white transition-colors hover:bg-acao-hover"
           >
-            <Plus size={20} />
-            Novo Pedido
+            <Plus size={18} aria-hidden="true" />
+            Novo pedido
           </button>
-        </div>
-      </div>
+        }
+      >
+        <SeletorPeriodo opcoes={OPCOES_PERIODO} valor={periodo} onChange={(p) => { setPeriodo(p); setPagina(1) }} />
+      </CabecalhoPagina>
 
-      {/* Mensagem de feedback (erros de excluir, por ex.) */}
-      {mensagem && (
-        <div className="p-4 rounded-lg flex items-center gap-2 bg-red-50 text-red-700">
-          <AlertCircle size={20} />
-          <span>{mensagem}</span>
+      {relatorio.erro ? (
+        <ErroCarregamento mensagem={relatorio.erro} recarregar={relatorio.recarregar} />
+      ) : !atual ? (
+        <Carregando rotulo="Carregando resumo do período"><EsqueletoFaixa itens={3} /></Carregando>
+      ) : (
+        <div aria-busy={relatorio.carregando} className={relatorio.carregando ? 'opacity-60' : ''}>
+          <FaixaIndicadores
+            rotulo="Resumo do período"
+            oculto={oculto}
+            destaque={{
+              rotulo: 'Comissão no período', valor: atual.valorTotalComissao, formato: 'moeda',
+              nota: (
+                <>
+                  {atual.valorTotalVendas > 0 && (
+                    <>Média de <span className="font-bold text-white">{formatarPercentual(Math.round((atual.valorTotalComissao / atual.valorTotalVendas) * 1000) / 10)}</span> · </>
+                  )}
+                  {comparar('valorTotalComissao')}
+                </>
+              ),
+            }}
+            itens={[
+              { rotulo: 'Pedidos', valor: atual.totalPedidos, formato: 'inteiro', icone: Package, nota: comparar('totalPedidos') },
+              { rotulo: 'Pares', valor: atual.totalPares, formato: 'inteiro', icone: ShoppingBag, nota: comparar('totalPares') },
+              { rotulo: 'Valor em vendas', valor: atual.valorTotalVendas, formato: 'moeda', icone: DollarSign, nota: comparar('valorTotalVendas') },
+            ]}
+          />
         </div>
       )}
 
-      {/* Filtro de período */}
-      <FiltroPeriodo onChange={handlePeriodoChange} />
-
-      {erroCarregamento && (
-        <div className="p-4 rounded-lg flex items-center gap-2 bg-red-50 text-red-700">
-          <AlertCircle size={20} />
-          <span>{erroCarregamento}</span>
+      <section aria-labelledby="t-lista" className="border border-gray-200 bg-white">
+        <div className="flex flex-wrap items-end gap-x-2 gap-y-4 px-4 pt-5 pb-4 md:gap-y-6 md:px-8 md:pt-7 md:pb-6">
+          <div className="w-full md:w-auto md:flex-1"><TituloSecao rotulo="Lista de pedidos" titulo={titulo} id="t-lista" /></div>
+          <label className="relative min-w-0 flex-1 md:order-last md:basis-full">
+            <span className="sr-only">Buscar pedidos</span>
+            <Search size={18} className="absolute top-1/2 left-3.5 -translate-y-1/2 text-gray-500" aria-hidden="true" />
+            <input
+              type="search"
+              value={digitado}
+              onChange={(e) => setDigitado(e.target.value)}
+              placeholder="Buscar por cliente ou marca..."
+              className="min-h-11 w-full border border-gray-300 bg-[#f8fafc] pr-4 pl-11 text-base text-gray-800 xl:text-[15px]"
+            />
+          </label>
+          <AlternadorVisualizacao valor={visualizacao} onChange={definir} />
         </div>
-      )}
 
-      {carregando ? (
-        <div className="flex items-center justify-center py-24">
-          <div className="w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
-        </div>
-      ) : !erroCarregamento && (
-        <>
-          {/* Cards de Resumo */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-6">
-            <ResumoCard
-              oculto={oculto}
-              title="Total de Pedidos"
-              value={totalPedidos}
-              icon={Package}
-              color="blue"
-            />
-            <ResumoCard
-              oculto={oculto}
-              title="Total de Pares"
-              value={totalPares}
-              icon={ShoppingBag}
-              color="green"
-            />
-            <ResumoCard
-              oculto={oculto}
-              title="Valor em Vendas"
-              value={totalVendas.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
-              icon={DollarSign}
-              color="yellow"
-            />
-            <ResumoCard
-              oculto={oculto}
-              title="Comissão Total"
-              value={totalComissao.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
-              icon={Percent}
-              color="purple"
-            />
-          </div>
-
-          {/* Busca e alternância de visualização */}
-          <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
-            <div className="relative w-full sm:max-w-md">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={20} />
-              <input
-                type="text"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Buscar por cliente ou marca..."
-                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
-              />
+        {lista.erro ? (
+          <div className="px-4 pb-5 md:px-8 md:pb-7"><ErroCarregamento mensagem={lista.erro} recarregar={lista.recarregar} /></div>
+        ) : !dados ? (
+          <Carregando rotulo="Carregando pedidos">
+            <div className={visualizacao === 'cards' ? 'px-4 pb-5 md:px-8 md:pb-7' : ''}>
+              <EsqueletoLista visualizacao={visualizacao} linhas={tamanho} />
             </div>
-
-            <div className="flex items-center gap-1 bg-gray-100 p-1 rounded-lg self-end sm:self-auto">
-              <button
-                onClick={() => setVisualizacao('cards')}
-                className={`p-2 rounded-md transition-colors ${
-                  visualizacao === 'cards' ? 'bg-white shadow-sm text-blue-600' : 'text-gray-500 hover:text-gray-700'
-                }`}
-                title="Visualizar em cards"
-              >
-                <LayoutGrid size={18} />
-              </button>
-              <button
-                onClick={() => setVisualizacao('lista')}
-                className={`p-2 rounded-md transition-colors ${
-                  visualizacao === 'lista' ? 'bg-white shadow-sm text-blue-600' : 'text-gray-500 hover:text-gray-700'
-                }`}
-                title="Visualizar em lista"
-              >
-                <List size={18} />
-              </button>
+          </Carregando>
+        ) : dados.pedidos.length === 0 ? (
+          <div className="border-t border-gray-200 px-4 py-16 text-center">
+            <Package className="mx-auto mb-4 text-gray-300" size={48} aria-hidden="true" />
+            <h3 className="mb-2 text-lg font-bold text-titulo">{busca ? 'Nenhum pedido encontrado' : 'Nenhum pedido neste período'}</h3>
+            <p className="text-gray-500">
+              {busca ? 'Tente outro termo ou um período maior.' : 'Escolha outro período ou cadastre um em "Novo pedido".'}
+            </p>
+          </div>
+        ) : (
+          <div aria-busy={lista.carregando} className={lista.carregando ? 'opacity-60' : ''}>
+            {visualizacao === 'cards' ? (
+              <ul className="grid gap-4 px-4 pb-5 md:grid-cols-[repeat(auto-fill,minmax(300px,1fr))] md:px-8 md:pb-7">
+                {dados.pedidos.map((pedido, i) => (
+                  <li key={pedido.id} className="cascata min-w-0" style={{ animationDelay: `${i * 40}ms` }}>
+                    <PedidoCard pedido={pedido} {...acoes} />
+                  </li>
+                ))}
+              </ul>
+            ) : celular ? (
+              <ListaCompactaPedidos pedidos={dados.pedidos} oculto={oculto} onView={ver} />
+            ) : (
+              <TabelaPedidos pedidos={dados.pedidos} {...acoes} />
+            )}
+            {/* A borda da paginação fica por cima da borda da seção */}
+            <div className="-mx-px -mb-px">
+              <Paginacao paginacao={paginacaoRemota(dados.pagina, dados.totalItens, setPagina, dados.tamanho)} rotulo="pedidos" />
             </div>
           </div>
+        )}
+      </section>
 
-          {/* Lista de Pedidos */}
-          {pedidos.length > 0 ? (
-            <div className={`space-y-8 transition-opacity ${atualizando ? 'opacity-60' : ''}`} aria-busy={atualizando}>
-              {visualizacao === 'cards' ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6">
-                  {pedidos.map((pedido) => (
-                    <PedidoCard
-                      key={pedido.id}
-                      pedido={pedido}
-                      onView={handleViewPedido}
-                      onEdit={handleEditPedido}
-                      onDelete={handleDeletePedido}
-                    />
-                  ))}
-                </div>
-              ) : (
-                <PedidoTabela
-                  pedidos={pedidos}
-                  onView={handleViewPedido}
-                  onEdit={handleEditPedido}
-                  onDelete={handleDeletePedido}
-                />
-              )}
-              <Paginacao paginacao={paginacao} rotulo="pedidos" />
-            </div>
-          ) : (
-            <div className="text-center py-16 bg-white rounded-xl border border-gray-100">
-              <Package className="mx-auto text-gray-300 mb-4" size={48} />
-              <h3 className="text-lg font-medium text-gray-700 mb-2">
-                {consulta.busca ? 'Nenhum pedido encontrado' : 'Nenhum pedido cadastrado'}
-              </h3>
-              <p className="text-gray-500">
-                {consulta.busca
-                  ? 'Tente buscar por outro termo'
-                  : 'Clique em "Novo Pedido" para começar'}
-              </p>
-            </div>
-          )}
-        </>
+      {janela?.tipo === 'novo' && (
+        <NovoPedidoModal
+          marcas={marcas.filter((m) => m.ativa)}
+          onClose={fechar}
+          onSave={async (payload) => {
+            await criarPedido(payload)
+            setPagina(1) // o pedido novo é o mais recente
+            // Com data antiga ele não aparece na lista: sem o aviso, pareceria perdido
+            const fora = payload.data! < inicio! || payload.data! > fim!
+            aposMudar(`Pedido cadastrado com sucesso.${fora ? ' A data dele fica fora do período escolhido.' : ''}`)
+          }}
+        />
       )}
-
-      {/* Modais */}
-      <NovoPedidoModal
-        isOpen={modalNovoPedidoOpen}
-        onClose={() => setModalNovoPedidoOpen(false)}
-        onSave={handleSavePedido}
-        marcas={marcas.filter(m => m.ativa)}
-      />
-
-      <EditarPedidoModal
-        isOpen={modalEditarOpen}
-        onClose={() => {
-          setModalEditarOpen(false)
-          setPedidoSelecionado(null)
-        }}
-        onSave={handleUpdatePedido}
-        pedido={pedidoSelecionado}
-        marcas={marcas.filter(m => m.ativa || m.id === pedidoSelecionado?.marcaId)}
-      />
-
-      <VisualizarPedidoModal
-        isOpen={modalVisualizarOpen}
-        onClose={() => {
-          setModalVisualizarOpen(false)
-          setPedidoSelecionado(null)
-        }}
-        pedido={pedidoSelecionado}
-      />
+      {janela?.tipo === 'ver' && (
+        <VisualizarPedidoModal
+          pedido={janela.pedido}
+          oculto={oculto}
+          onClose={fechar}
+          onEditar={() => editar(janela.pedido)}
+          onExcluir={() => excluir(janela.pedido)}
+        />
+      )}
+      {janela?.tipo === 'editar' && (
+        <EditarPedidoModal
+          pedido={janela.pedido}
+          marcas={marcas.filter((m) => m.ativa || m.id === janela.pedido.marcaId)}
+          onClose={fechar}
+          onSave={async (id, payload) => {
+            await editarPedido(id, payload)
+            aposMudar('Pedido atualizado com sucesso.')
+          }}
+        />
+      )}
+      {janela?.tipo === 'excluir' && (
+        <ModalConfirmacao
+          isOpen
+          onClose={fechar}
+          title="Excluir este pedido?"
+          confirmar="Excluir pedido"
+          onConfirmar={async () => {
+            await excluirPedido(janela.pedido.id)
+            aposMudar('Pedido excluído com sucesso.')
+          }}
+        >
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border border-gray-200 bg-[#f8fafc] px-4 py-3.5">
+            <div className="min-w-0">
+              <p className="font-bold text-gray-800">{janela.pedido.cliente}</p>
+              <p className="text-[13px] text-gray-500">{janela.pedido.marcaNome} · {janela.pedido.dataCadastro} · {contarPares(janela.pedido.pares)}</p>
+            </div>
+            <p className="text-[17px] font-extrabold whitespace-nowrap text-titulo">{moeda(janela.pedido.valorTotal)}</p>
+          </div>
+          <p className="flex gap-2.5">
+            <AlertCircle size={18} className="mt-0.5 shrink-0 text-perigo" aria-hidden="true" />
+            <span>
+              O pedido e a comissão de <strong className="text-gray-800">{moeda(suaParte(janela.pedido))}</strong> saem dos totais do período. Essa ação não pode ser desfeita.
+            </span>
+          </p>
+        </ModalConfirmacao>
+      )}
     </div>
   )
+}
+
+export default function PedidosPage() {
+  return useNoNavegador() ? <Painel /> : null
 }

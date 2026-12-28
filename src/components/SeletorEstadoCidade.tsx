@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useId, useState } from 'react'
-import { MapPin } from 'lucide-react'
+import Campo, { doCampo } from '@/components/Campo'
 import { ESTADOS, listarCidades } from '@/lib/localidades'
 
 interface SeletorEstadoCidadeProps {
@@ -12,13 +12,6 @@ interface SeletorEstadoCidadeProps {
   erroEstado?: string
   erroCidade?: string
 }
-
-const selectClass = (erro?: string) =>
-  `w-full px-4 py-2 border rounded-lg focus:ring-2 outline-none transition-colors bg-white disabled:bg-gray-50 disabled:text-gray-400 ${
-    erro
-      ? 'border-red-400 focus:ring-red-400 focus:border-red-400'
-      : 'border-gray-300 focus:ring-blue-500 focus:border-blue-500'
-  }`
 
 // Select de estado + select de cidade; a lista de cidades depende do estado escolhido
 export default function SeletorEstadoCidade({
@@ -69,23 +62,8 @@ export default function SeletorEstadoCidade({
 
   return (
     <>
-      <div>
-        <label htmlFor={`${id}-estado`} className="block text-sm font-medium text-gray-700 mb-2">
-          <div className="flex items-center gap-1">
-            <MapPin size={16} />
-            <span>Estado</span>
-            {obrigatorio && <span className="text-red-500">*</span>}
-          </div>
-        </label>
-        <select
-          id={`${id}-estado`}
-          value={estado}
-          onChange={(e) => onChange(e.target.value, '')}
-          required={obrigatorio}
-          className={selectClass(erroEstado)}
-          aria-describedby={erroEstado ? `${id}-estado-erro` : undefined}
-          aria-invalid={!!erroEstado}
-        >
+      <Campo id={`${id}-estado`} rotulo="Estado" obrigatorio={obrigatorio} erro={erroEstado}>
+        <select {...doCampo(`${id}-estado`, erroEstado)} value={estado} onChange={(e) => onChange(e.target.value, '')} required={obrigatorio}>
           <option value="">Selecione o estado</option>
           {ESTADOS.map((e) => (
             <option key={e.uf} value={e.uf}>
@@ -93,26 +71,27 @@ export default function SeletorEstadoCidade({
             </option>
           ))}
         </select>
-        {erroEstado && <p id={`${id}-estado-erro`} className="text-xs text-red-600 mt-1">{erroEstado}</p>}
-      </div>
+      </Campo>
 
-      <div>
-        <label htmlFor={`${id}-cidade`} className="block text-sm font-medium text-gray-700 mb-2">
-          <div className="flex items-center gap-1">
-            <MapPin size={16} />
-            <span>Cidade</span>
-            {obrigatorio && <span className="text-red-500">*</span>}
-          </div>
-        </label>
+      <Campo
+        id={`${id}-cidade`}
+        rotulo="Cidade"
+        obrigatorio={obrigatorio}
+        erro={erroCarregamento ? (
+          <>
+            Não foi possível carregar as cidades.{' '}
+            <button type="button" className="underline" onClick={() => setTentativa((t) => t + 1)}>
+              Tentar novamente
+            </button>
+          </>
+        ) : erroCidade}
+      >
         <select
-          id={`${id}-cidade`}
+          {...doCampo(`${id}-cidade`, erroCidade || (erroCarregamento ? 'erro' : undefined))}
           value={cidade}
           onChange={(e) => onChange(estado, e.target.value)}
           required={obrigatorio}
           disabled={!estado || carregando}
-          className={selectClass(erroCidade)}
-          aria-describedby={[(erroCidade) && `${id}-cidade-erro`, (erroCarregamento) && `${id}-cidade-erro2`].filter(Boolean).join(' ') || undefined}
-          aria-invalid={!!erroCidade || !!erroCarregamento}
         >
           <option value="">
             {!estado ? 'Selecione o estado primeiro' : carregando ? 'Carregando cidades...' : 'Selecione a cidade'}
@@ -123,16 +102,7 @@ export default function SeletorEstadoCidade({
             </option>
           ))}
         </select>
-        {erroCidade && <p id={`${id}-cidade-erro`} className="text-xs text-red-600 mt-1">{erroCidade}</p>}
-        {erroCarregamento && (
-          <p id={`${id}-cidade-erro2`} className="text-xs text-red-600 mt-1">
-            Não foi possível carregar as cidades.{' '}
-            <button type="button" className="underline" onClick={() => setTentativa((t) => t + 1)}>
-              Tentar novamente
-            </button>
-          </p>
-        )}
-      </div>
+      </Campo>
     </>
   )
 }
