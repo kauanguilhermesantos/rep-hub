@@ -12,7 +12,7 @@ vi.mock("@/services/marcaService", () => ({
   excluirMarca: vi.fn(),
   alterarStatusMarca: vi.fn(),
 }))
-vi.mock("@/lib/useCelular", () => ({ useCelular: () => false }))
+vi.mock("@/lib/useCelular", () => ({ useCelular: () => false, useTamanhoPagina: () => 10 }))
 const listar = vi.mocked(listarMarcas)
 
 const marca = (i: number, ativa = true): Marca =>

@@ -29,7 +29,7 @@ const abrir = async () => {
 const clicar = (nome: string, dentro = document.body) =>
   act(async () => { fireEvent.click(within(dentro).getAllByRole("button", { name: nome })[0]) })
 
-vi.mock("@/lib/useCelular", () => ({ useCelular: () => false }))
+vi.mock("@/lib/useCelular", () => ({ useCelular: () => false, useTamanhoPagina: () => 10 }))
 
 beforeEach(() => {
   localStorage.clear()

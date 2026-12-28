@@ -21,7 +21,7 @@ import VisualizarPedidoModal from '@/components/VisualizarPedidoModal'
 import { formatarMoeda, formatarPercentual } from '@/lib/formatoMoeda'
 import { contarPares, suaParte } from '@/lib/pedido'
 import { MESES, OPCOES_PERIODO, PeriodoEscolhido, periodoDe, variacao } from '@/lib/periodo'
-import { useCelular } from '@/lib/useCelular'
+import { useCelular, useTamanhoPagina } from '@/lib/useCelular'
 import { useConsulta } from '@/lib/useConsulta'
 import { useNoNavegador } from '@/lib/useNoNavegador'
 import { CONTAGEM_OCULTA, useOcultarValores, VALOR_OCULTO } from '@/lib/useOcultarValores'
@@ -78,7 +78,7 @@ function Painel() {
   const { oculto, alternar } = useOcultarValores()
   const { visualizacao, definir } = useVisualizacao('pedidos')
   const celular = useCelular()
-  const tamanho = celular ? 5 : 10
+  const tamanho = useTamanhoPagina()
   const { inicio, fim } = periodo
 
   // A faixa vale para o período inteiro; a busca só filtra a lista

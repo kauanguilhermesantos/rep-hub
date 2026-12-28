@@ -14,7 +14,7 @@ import MarcaModal from '@/components/MarcaModal'
 import Paginacao from '@/components/Paginacao'
 import TabelaMarcas, { ListaCompactaMarcas } from '@/components/TabelaMarcas'
 import TituloSecao from '@/components/TituloSecao'
-import { useCelular } from '@/lib/useCelular'
+import { useCelular, useTamanhoPagina } from '@/lib/useCelular'
 import { useOcultarValores } from '@/lib/useOcultarValores'
 import { usePaginacao } from '@/lib/usePaginacao'
 import { useVisualizacao } from '@/lib/useVisualizacao'
@@ -39,7 +39,7 @@ export default function MarcasPage() {
   const { oculto, alternar } = useOcultarValores()
   const { visualizacao, definir } = useVisualizacao('marcas')
   const celular = useCelular()
-  const tamanho = celular ? 5 : 10
+  const tamanho = useTamanhoPagina()
 
   const carregar = useCallback(() => {
     setErro('')
