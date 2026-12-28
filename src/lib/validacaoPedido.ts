@@ -38,7 +38,7 @@ export function validarPedido(c: CamposPedido, { exigirLocal }: { exigirLocal: b
 
   if (!c.marcaId) erros['marca.id'] = 'Selecione uma marca'
 
-  if (c.prepostoId) {
+  if (c.prepostoId && c.percentualPreposto.trim()) {
     const erro = validarPercentual(c.percentualPreposto, 'a comissão do preposto')
     if (erro) erros.comissaoPrepostoPercentual = erro
   }

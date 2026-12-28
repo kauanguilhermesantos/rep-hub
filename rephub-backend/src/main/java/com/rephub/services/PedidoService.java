@@ -519,7 +519,7 @@ public class PedidoService {
      * Vincula, troca ou remove o preposto do pedido.
      * O preposto não tem comissão fixa: o percentual vem sempre no próprio pedido.
      * - vazio: remove o vínculo e o percentual;
-     * - com preposto: o percentual é obrigatório (400 no campo comissaoPrepostoPercentual);
+     * - com preposto: o percentual é opcional (sem ele, a comissão do preposto vale zero);
      * - mesmo preposto: só atualiza o percentual (vale mesmo se o preposto foi inativado depois);
      * - novo preposto: precisa ser do dono (404) e estar ativo (409).
      */
@@ -528,9 +528,6 @@ public class PedidoService {
             pedido.setPrepostoId(null);
             pedido.setComissaoPrepostoPercentual(null);
             return;
-        }
-        if (percentual == null) {
-            throw new CampoInvalidoException("comissaoPrepostoPercentual", "Informe a comissão do preposto");
         }
         if (prepostoId.equals(pedido.getPrepostoId())) {
             pedido.setComissaoPrepostoPercentual(percentual);
