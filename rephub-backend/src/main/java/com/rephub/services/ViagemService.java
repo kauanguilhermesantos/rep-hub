@@ -8,6 +8,7 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
@@ -65,6 +66,9 @@ public class ViagemService {
 
     /** Igual ao LIMITE_PEDIDOS_DISPONIVEIS do front, que avisa quando a lista foi cortada. */
     static final int MAXIMO_DISPONIVEIS = 200;
+
+    /** O mesmo do ViagemRequest: acima dele, a tela não conseguiria salvar de volta o roteiro recebido. */
+    static final int MAXIMO_PARADAS = 30;
 
     private final ViagemRepository viagemRepository;
     private final DespesaRepository despesaRepository;
@@ -377,9 +381,37 @@ public class ViagemService {
     private ViagemResponse resposta(Viagem viagem, List<Despesa> despesas, Map<String, Pedido> pedidos) {
         long total = despesas.stream().mapToLong(Despesa::getValorCentavos).sum();
         int quantidade = viagem.getPedidoIds() != null ? viagem.getPedidoIds().size() : 0;
-        return ViagemResponse.of(viagem, total, despesas.size(), quantidade,
+        ViagemResponse resposta = ViagemResponse.of(viagem, total, despesas.size(), quantidade,
                 somar(viagem.getPedidoIds(), pedidos, Pedido::getValorTotal),
                 somar(viagem.getPedidoIds(), pedidos, Pedido::getValorComissao));
+        resposta.setRoteiro(roteiroComPedidos(viagem, pedidos));
+        return resposta;
+    }
+
+    /**
+     * As paradas gravadas, na ordem do usuário, seguidas das cidades dos pedidos que ainda não estão nelas (do pedido
+     * mais antigo ao mais novo). É montado na leitura: associar, remover ou editar um pedido aparece na hora.
+     */
+    static List<String> roteiroComPedidos(Viagem viagem, Map<String, Pedido> pedidos) {
+        List<String> roteiro = new ArrayList<>(viagem.getRoteiro() != null ? viagem.getRoteiro() : List.of());
+        if (viagem.getPedidoIds() == null) {
+            return roteiro;
+        }
+        Set<String> presentes = roteiro.stream().map(CategoriaDespesaService::normalizar).collect(Collectors.toCollection(HashSet::new));
+        viagem.getPedidoIds().stream().map(pedidos::get)
+                .filter(p -> p != null && p.getCidade() != null && !p.getCidade().isBlank())
+                .sorted(Comparator.comparing(Pedido::getDataCadastro, Comparator.nullsLast(Comparator.naturalOrder())))
+                .forEach(p -> {
+                    String cidade = p.getCidade().trim();
+                    boolean semUf = p.getEstado() == null || p.getEstado().isBlank();
+                    String parada = semUf ? cidade : cidade + " - " + p.getEstado().trim().toUpperCase(Locale.ROOT);
+                    // Viagens antigas têm paradas só com o nome da cidade: valem para qualquer estado
+                    if (roteiro.size() < MAXIMO_PARADAS && !presentes.contains(CategoriaDespesaService.normalizar(cidade))
+                            && presentes.add(CategoriaDespesaService.normalizar(parada))) {
+                        roteiro.add(parada);
+                    }
+                });
+        return roteiro;
     }
 
     /**

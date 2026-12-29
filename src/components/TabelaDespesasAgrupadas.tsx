@@ -1,8 +1,10 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { AlertCircle } from 'lucide-react'
-import dynamic from 'next/dynamic'
+import BarrasHorizontais from '@/components/BarrasHorizontais'
+import ErroCarregamento from '@/components/ErroCarregamento'
+import { Bloco, Carregando } from '@/components/Esqueleto'
+import TituloSecao from '@/components/TituloSecao'
 
 import { FORMAS_PAGAMENTO } from '@/services/despesasService'
 import { buscarDespesasAgrupadas } from '@/services/relatorioService'
@@ -10,13 +12,12 @@ import type { AgrupamentoDespesas, RelatorioDespesas } from '@/types/relatorio'
 import { formatarMoeda, formatarPercentual } from '@/lib/formatoMoeda'
 import { VALOR_OCULTO } from '@/lib/useOcultarValores'
 
-// recharts só é baixado quando o gráfico aparece; a caixa com altura fixa já reserva o espaço
-const GraficoDespesasDesenho = dynamic(() => import('@/components/GraficoDespesasDesenho'), { ssr: false })
-
 const AGRUPAMENTOS: Record<AgrupamentoDespesas, string> = {
   FORMA_PAGAMENTO: 'Forma de pagamento',
-  CATEGORIA: 'Categoria de despesa',
+  CATEGORIA: 'Categoria',
 }
+const CELULA = 'px-4 py-3.5 text-right whitespace-nowrap md:px-5 md:last:pr-8'
+const PRIMEIRA = 'px-4 py-3.5 text-left md:px-8'
 const ROTULOS_FORMA: Record<string, string> = FORMAS_PAGAMENTO
 
 interface Props {
@@ -57,79 +58,70 @@ export default function TabelaDespesasAgrupadas({ viagemId, oculto, recarregarQu
   const grupos = dados?.grupos ?? []
 
   return (
-    <section aria-labelledby="titulo-despesas-agrupadas" className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 sm:p-6 min-w-0">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4">
-        <div>
-          <h2 id="titulo-despesas-agrupadas" className="text-lg font-semibold text-gray-800">Resumo das despesas</h2>
-          <p className="text-sm text-gray-500">Considera todas as despesas da viagem.</p>
+    <section aria-labelledby="titulo-despesas-agrupadas" className="min-w-0 border border-gray-200 bg-white">
+      <div className="flex flex-wrap items-end justify-between gap-4 px-4 pt-5 pb-6 md:px-8 md:pt-7">
+        <TituloSecao rotulo="Para onde foi o dinheiro" titulo="Resumo das despesas" id="titulo-despesas-agrupadas" />
+        <div role="group" aria-label="Agrupar despesas por" className="flex gap-px border border-gray-300 bg-gray-200 max-md:w-full">
+          {(Object.keys(AGRUPAMENTOS) as AgrupamentoDespesas[]).map((opcao) => (
+            <button
+              key={opcao}
+              type="button"
+              aria-pressed={agruparPor === opcao}
+              onClick={() => setAgruparPor(opcao)}
+              className={`min-h-11 px-3 text-xs font-bold uppercase tracking-widest transition-colors focus-visible:z-10 max-md:flex-1 md:px-4 ${
+                agruparPor === opcao ? 'bg-acao text-white' : 'bg-white text-gray-600 hover:bg-gray-100'
+              }`}
+            >
+              {AGRUPAMENTOS[opcao]}
+            </button>
+          ))}
         </div>
-        <label className="w-full sm:w-auto">
-          <span className="sr-only">Agrupar por</span>
-          <select
-            value={agruparPor}
-            onChange={(e) => setAgruparPor(e.target.value as AgrupamentoDespesas)}
-            className="w-full sm:w-auto px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none bg-white"
-          >
-            {Object.entries(AGRUPAMENTOS).map(([valor, rotulo]) => (
-              <option key={valor} value={valor}>{rotulo}</option>
-            ))}
-          </select>
-        </label>
       </div>
 
-      {erro && (
-        <div role="alert" className="flex items-start gap-2 p-3 mb-4 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
-          <AlertCircle size={18} className="shrink-0 mt-0.5" aria-hidden="true" />
-          <span className="flex-1 wrap-break-word">{erro}</span>
-          <button type="button" onClick={carregar} className="underline shrink-0">Tentar novamente</button>
+      {erro && <div className="px-4 pb-5 md:px-8"><ErroCarregamento mensagem={erro} recarregar={carregar} /></div>}
+
+      {!dados ? carregando && (
+        <Carregando rotulo="Carregando resumo das despesas"><div className="flex flex-col gap-4 px-4 pb-7 md:px-8"><Bloco className="h-8" /><Bloco className="h-8 w-3/4" /><Bloco className="h-32" /></div></Carregando>
+      ) : (
+        <div className={carregando ? 'opacity-60' : ''} aria-busy={carregando}>
+          {/* As barras são só visuais; a tabela abaixo traz os mesmos números para leitores de tela */}
+          <div aria-hidden="true" className="px-4 pb-6 md:px-8 md:pb-7">
+            <BarrasHorizontais itens={grupos.map((g) => ({
+              id: g.chave, nome: nomeGrupo(g.chave, g.nome), valor: g.total, texto: moeda(g.total), nota: `${Math.round(g.percentual)}%`,
+            }))} />
+          </div>
+          <div className="relative overflow-x-auto overscroll-x-contain border-t border-gray-200">
+            <table className="w-full min-w-[480px] text-sm tabular-nums">
+              <thead>
+                <tr className="border-b border-gray-200 bg-[#f8fafc] text-xs font-bold uppercase tracking-widest text-gray-600">
+                  <th scope="col" className={PRIMEIRA}>{AGRUPAMENTOS[agruparPor]}</th>
+                  <th scope="col" className={CELULA}>Despesas</th>
+                  <th scope="col" className={CELULA}>Valor total</th>
+                  <th scope="col" className={CELULA}>% do total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {grupos.map((g) => (
+                  <tr key={g.chave} className="border-b border-gray-100 text-gray-600">
+                    <td className={`${PRIMEIRA} font-semibold text-gray-800 wrap-anywhere`}>{nomeGrupo(g.chave, g.nome)}</td>
+                    <td className={CELULA}>{g.quantidade}</td>
+                    <td className={CELULA}>{moeda(g.total)}</td>
+                    <td className={CELULA}>{formatarPercentual(g.percentual)}</td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr className="bg-titulo font-bold text-white">
+                  <td className={`${PRIMEIRA} text-xs uppercase tracking-[0.12em]`}>Total</td>
+                  <td className={CELULA}>{dados.quantidadeDespesas}</td>
+                  <td className={CELULA}>{moeda(dados.totalDespesas)}</td>
+                  <td className={CELULA}>{formatarPercentual(100)}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
         </div>
       )}
-
-      {carregando && !dados ? (
-        <div className="flex justify-center py-10" role="status" aria-live="polite">
-          <div className="w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" aria-hidden="true" />
-          <span className="sr-only">Carregando resumo…</span>
-        </div>
-      ) : dados && (grupos.length === 0 ? (
-        <p className="py-8 text-center text-sm text-gray-500">Nenhuma despesa registrada nesta viagem.</p>
-      ) : (
-        <div className={`transition-opacity ${carregando ? 'opacity-60' : ''}`} aria-busy={carregando}>
-        {/* Gráfico é só visual; a tabela abaixo traz os mesmos números para leitores de tela */}
-        <div aria-hidden="true" className="mb-6" style={{ height: grupos.length * 40 + 16 }}>
-          <GraficoDespesasDesenho dados={grupos.map((g) => ({ ...g, rotulo: nomeGrupo(g.chave, g.nome) }))} moeda={moeda} />
-        </div>
-        <div className="overflow-x-auto overscroll-x-contain">
-          <table className="w-full min-w-120">
-            <thead>
-              <tr className="border-b border-gray-200 text-sm font-medium text-gray-500">
-                <th className="text-left py-3 px-3 sm:px-4 whitespace-nowrap">{AGRUPAMENTOS[agruparPor]}</th>
-                <th className="text-right py-3 px-3 sm:px-4 whitespace-nowrap">Despesas</th>
-                <th className="text-right py-3 px-3 sm:px-4 whitespace-nowrap">Valor total</th>
-                <th className="text-right py-3 px-3 sm:px-4 whitespace-nowrap">% do total</th>
-              </tr>
-            </thead>
-            <tbody>
-              {grupos.map((g, i) => (
-                <tr key={g.chave} className={`border-b border-gray-100 ${i % 2 === 0 ? 'bg-white' : 'bg-gray-50/50'}`}>
-                  <td className="py-3 px-3 sm:px-4 whitespace-nowrap font-medium text-gray-800">{nomeGrupo(g.chave, g.nome)}</td>
-                  <td className="py-3 px-3 sm:px-4 whitespace-nowrap text-right text-gray-600">{g.quantidade}</td>
-                  <td className="py-3 px-3 sm:px-4 whitespace-nowrap text-right text-gray-600">{moeda(g.total)}</td>
-                  <td className="py-3 px-3 sm:px-4 whitespace-nowrap text-right text-gray-600">{formatarPercentual(g.percentual)}</td>
-                </tr>
-              ))}
-            </tbody>
-            <tfoot>
-              <tr className="bg-gray-100 font-semibold text-gray-800">
-                <td className="py-4 px-3 sm:px-4 whitespace-nowrap">Total</td>
-                <td className="py-4 px-3 sm:px-4 whitespace-nowrap text-right">{dados.quantidadeDespesas}</td>
-                <td className="py-4 px-3 sm:px-4 whitespace-nowrap text-right">{moeda(dados.totalDespesas)}</td>
-                <td className="py-4 px-3 sm:px-4 whitespace-nowrap text-right">{formatarPercentual(100)}</td>
-              </tr>
-            </tfoot>
-          </table>
-        </div>
-        </div>
-      ))}
     </section>
   )
 }

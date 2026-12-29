@@ -1,40 +1,63 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import {
-  AlertCircle, ArrowLeft, CalendarCheck, CalendarDays, Info,
-  Flag, Lock, MapPin, Pencil, Percent, Plus, ShoppingBag, Tag, Trash2, Unlink, Wallet,
+  ArrowLeft, CalendarDays, Flag, Info, type LucideIcon, Lock, MapPin, Pencil, Percent, Plus, ShoppingBag, Tag, TrendingUp, Wallet,
 } from 'lucide-react'
 
-import ResumoCard from '@/components/ResumoCard'
-import ResultadoFinanceiroCard from '@/components/ResultadoFinanceiroCard'
-import StatusViagemBadge from '@/components/StatusViagemBadge'
-import BotaoOcultarValores from '@/components/BotaoOcultarValores'
-import DespesaModal from '@/components/DespesaModal'
 import AssociarPedidosModal from '@/components/AssociarPedidosModal'
-import FinalizarViagemModal from '@/components/FinalizarViagemModal'
+import BotaoOcultarValores from '@/components/BotaoOcultarValores'
 import CategoriasModal from '@/components/CategoriasModal'
+import DespesaModal from '@/components/DespesaModal'
+import ErroCarregamento from '@/components/ErroCarregamento'
+import { Bloco, Carregando, EsqueletoFaixa, EsqueletoLista } from '@/components/Esqueleto'
+import FaixaIndicadores from '@/components/FaixaIndicadores'
+import FinalizarViagemModal from '@/components/FinalizarViagemModal'
+import { ListaDespesas, ListaPedidosDaViagem } from '@/components/ListasViagem'
+import NumeroAnimado from '@/components/NumeroAnimado'
 import Paginacao from '@/components/Paginacao'
+import RoteiroViagem from '@/components/RoteiroViagem'
 import TabelaDespesasAgrupadas from '@/components/TabelaDespesasAgrupadas'
+import TituloSecao from '@/components/TituloSecao'
+import { formatarData, formatarDataIso } from '@/lib/formatoHora'
+import { useTamanhoPagina } from '@/lib/useCelular'
+import { useOcultarValores } from '@/lib/useOcultarValores'
 import { usePaginacao } from '@/lib/usePaginacao'
-import { useOcultarValores, VALOR_OCULTO } from '@/lib/useOcultarValores'
-import { buscarViagem, finalizarViagem, Viagem } from '@/services/viagensService'
-import { listarPedidosDaViagem, PedidosDaViagem, removerPedidoDaViagem } from '@/services/viagemPedidosService'
 import {
-  atualizarDespesa, criarDespesa, DespesaPayload, Despesa, DespesasViagem, FORMAS_PAGAMENTO,
-  excluirDespesa, listarDespesas,
+  atualizarDespesa, criarDespesa, DespesaPayload, Despesa, DespesasViagem, excluirDespesa, listarDespesas,
 } from '@/services/despesasService'
 import { notificar } from '@/services/notificacoesService'
-import { PedidoDaViagem } from '@/services/viagemPedidosService'
-import { formatarData, formatarDataHora, formatarDataIso } from '@/lib/formatoHora'
-import { formatarMoeda, formatarPercentual } from '@/lib/formatoMoeda'
+import { listarPedidosDaViagem, PedidoDaViagem, PedidosDaViagem, removerPedidoDaViagem } from '@/services/viagemPedidosService'
+import { buscarViagem, contarCidades, finalizarViagem, Viagem } from '@/services/viagensService'
 
-// Nesta página, despesas e pedidos associados são paginados de 5 em 5
-const ITENS_POR_PAGINA = 5
 const SEM_DESPESAS: Despesa[] = []
 const SEM_PEDIDOS: PedidoDaViagem[] = []
+
+const BOTAO = 'inline-flex min-h-11 items-center justify-center gap-2 text-[15px] font-semibold whitespace-nowrap transition-colors'
+const BOTAO_PRIMARIO = `${BOTAO} bg-acao px-5 text-white hover:bg-acao-hover`
+const BOTAO_SECUNDARIO = `${BOTAO} border border-gray-300 bg-white px-[18px] text-gray-700 hover:bg-gray-100`
+const CABECALHO = 'flex flex-wrap items-end justify-between gap-4 px-4 pt-5 pb-4 md:px-8 md:pt-7 md:pb-6'
+
+function Aviso({ icone: Icone, children }: { icone: LucideIcon; children: ReactNode }) {
+  return (
+    <p className="flex items-start gap-2.5 border-t border-gray-200 bg-selo px-4 py-3 text-sm leading-5 text-marca md:px-8">
+      <Icone size={18} className="mt-px shrink-0" aria-hidden="true" />
+      {children}
+    </p>
+  )
+}
+
+function Vazio({ icone: Icone, titulo, children }: { icone: LucideIcon; titulo: string; children: ReactNode }) {
+  return (
+    <div className="border-t border-gray-200 px-4 py-14 text-center">
+      <Icone className="mx-auto mb-4 text-gray-300" size={48} aria-hidden="true" />
+      <h3 className="mb-2 text-lg font-bold text-titulo">{titulo}</h3>
+      <p className="text-gray-500">{children}</p>
+    </div>
+  )
+}
 
 export default function DetalheViagemPage() {
   const params = useParams<{ id: string }>()
@@ -55,10 +78,13 @@ export default function DetalheViagemPage() {
   const [modalCategorias, setModalCategorias] = useState(false)
   const [removendoPedidoId, setRemovendoPedidoId] = useState<string | null>(null)
   const { oculto, alternar } = useOcultarValores()
+  const tamanho = useTamanhoPagina()
   const requisicaoAtual = useRef(0)
+  const buscando = useRef(false)
 
   const carregar = useCallback(async () => {
     const req = ++requisicaoAtual.current
+    buscando.current = true
     setErro('')
     setAtualizando(true)
     try {
@@ -72,6 +98,7 @@ export default function DetalheViagemPage() {
       setErro(err instanceof Error ? err.message : 'Não foi possível carregar a viagem')
     } finally {
       if (req === requisicaoAtual.current) {
+        buscando.current = false
         setCarregando(false)
         setAtualizando(false)
       }
@@ -82,10 +109,15 @@ export default function DetalheViagemPage() {
     carregar()
   }, [carregar])
 
-  // Paginação de 5 em 5 (hooks antes dos returns antecipados). Os totais continuam vindo
-  // do backend sobre TODOS os registros; se a lista encolher, a página é ajustada sozinha.
-  const paginacaoDespesas = usePaginacao(despesas?.despesas ?? SEM_DESPESAS, '', ITENS_POR_PAGINA)
-  const paginacaoPedidos = usePaginacao(pedidos?.pedidos ?? SEM_PEDIDOS, '', ITENS_POR_PAGINA)
+  // Os totais vêm do backend sobre todos os registros; se a lista encolher, a página é ajustada sozinha
+  const paginacaoDespesas = usePaginacao(despesas?.despesas ?? SEM_DESPESAS, '', tamanho)
+  const paginacaoPedidos = usePaginacao(pedidos?.pedidos ?? SEM_PEDIDOS, '', tamanho)
+
+  function aposSalvarRoteiro(nova: Viagem) {
+    setViagem(nova)
+    // Uma busca que começou antes do salvamento traria o roteiro antigo de volta
+    if (buscando.current) carregar()
+  }
 
   function abrirNova() {
     setEmEdicao(null)
@@ -147,306 +179,127 @@ export default function DetalheViagemPage() {
     await carregar() // status, data de finalização e totais vêm do backend
   }
 
-  if (carregando) {
-    return (
-      <div className="flex justify-center py-16" role="status" aria-live="polite">
-        <div className="w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" aria-hidden="true" />
-        <span className="sr-only">Carregando viagem…</span>
-      </div>
-    )
-  }
+  const voltar = (
+    <Link href="/viagens" className="inline-flex min-h-8 items-center gap-1.5 self-start text-sm font-semibold text-acao transition-colors hover:text-acao-hover">
+      <ArrowLeft size={16} aria-hidden="true" />
+      Viagens
+    </Link>
+  )
 
   if (!viagem || !despesas || !pedidos) {
     return (
-      <div className="space-y-4">
-        <Link href="/viagens" className="inline-flex items-center gap-2 text-sm text-gray-600 hover:text-gray-800">
-          <ArrowLeft size={16} aria-hidden="true" /> Voltar para viagens
-        </Link>
-        <div role="alert" className="flex flex-col sm:flex-row sm:items-center gap-3 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
-          <div className="flex items-start gap-2 min-w-0">
-            <AlertCircle size={20} className="shrink-0" aria-hidden="true" />
-            <span className="wrap-break-word">{erro || 'Não foi possível carregar a viagem'}</span>
-          </div>
-          <button type="button" onClick={carregar} className="sm:ml-auto px-3 py-1.5 font-medium bg-white border border-red-300 rounded-lg hover:bg-red-100 transition-colors">
-            Tentar novamente
-          </button>
-        </div>
+      <div className="flex flex-col gap-8">
+        {voltar}
+        {carregando ? (
+          <Carregando rotulo="Carregando viagem">
+            <div className="flex flex-col gap-8">
+              <div className="flex flex-col gap-3"><Bloco className="h-12 w-96 max-w-full md:h-16" /><Bloco className="h-7 w-80 max-w-full" /></div>
+              <EsqueletoFaixa itens={3} />
+              <EsqueletoLista visualizacao="lista" linhas={3} />
+              <EsqueletoLista visualizacao="lista" linhas={5} />
+              <EsqueletoLista visualizacao="lista" linhas={5} />
+            </div>
+          </Carregando>
+        ) : (
+          <ErroCarregamento mensagem={erro || 'Não foi possível carregar a viagem'} recarregar={carregar} />
+        )}
       </div>
     )
   }
 
   const finalizada = viagem.status === 'FINALIZADA'
-  const roteiro = viagem.roteiro ?? []
-  const mostrarValor = (valor: number) => (oculto ? VALOR_OCULTO : formatarMoeda(valor))
+  const municipios = contarCidades(viagem.roteiro)
+  const qtdDespesas = despesas.despesas.length
+  const qtdPedidos = pedidos.pedidos.length
 
   return (
-    <div className="space-y-6">
-      <Link href="/viagens" className="inline-flex items-center gap-2 text-sm text-gray-600 hover:text-gray-800">
-        <ArrowLeft size={16} aria-hidden="true" /> Voltar para viagens
-      </Link>
-
-      {/* Cabeçalho */}
-      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-bold text-gray-800 wrap-break-word min-w-0">{viagem.titulo}</h1>
-            <StatusViagemBadge status={viagem.status} />
+    <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-3">
+        {voltar}
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <div className="flex min-w-0 flex-col gap-3 max-xl:basis-full xl:flex-1">
+            <div className="flex items-center gap-4">
+              <h1 className="min-w-0 text-[34px] leading-10 font-extrabold tracking-[-0.035em] text-titulo wrap-anywhere md:text-5xl md:leading-[54px]">{viagem.titulo}</h1>
+              <BotaoOcultarValores oculto={oculto} onClick={alternar} />
+            </div>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-3 text-[15px] text-gray-600">
+              <span className={`inline-flex items-center gap-2 px-3 py-1.5 text-xs font-bold uppercase tracking-widest ${finalizada ? 'bg-[#ecfdf5] text-[#047857]' : 'bg-selo text-marca'}`}>
+                <span aria-hidden="true" className={`size-2 ${finalizada ? 'bg-[#047857]' : 'bg-acao'}`} />
+                {finalizada ? `Finalizada em ${formatarData(viagem.dataFinalizacao ?? undefined)}` : 'Em andamento'}
+              </span>
+              <span className="inline-flex items-center gap-1.5"><CalendarDays size={16} className="text-gray-400" aria-hidden="true" />Iniciada em {formatarDataIso(viagem.dataInicio)}</span>
+              <span className="inline-flex items-center gap-1.5"><MapPin size={16} className="text-gray-400" aria-hidden="true" />{municipios} {municipios === 1 ? 'município' : 'municípios'}</span>
+            </div>
           </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <BotaoOcultarValores oculto={oculto} onClick={alternar} />
-          {!finalizada && (
-            <button
-              type="button"
-              onClick={() => setModalFinalizar(true)}
-              className="flex items-center justify-center gap-2 px-3 py-2 text-sm font-medium text-white bg-green-600 rounded-lg hover:bg-green-700 transition-colors"
-            >
-              <Flag size={16} aria-hidden="true" /> Finalizar viagem
-            </button>
-          )}
-          <Link
-            href={`/viagens/${viagem.id}/editar`}
-            className="flex items-center justify-center gap-2 px-3 py-2 text-sm text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
-          >
-            <Pencil size={16} aria-hidden="true" /> Editar viagem
-          </Link>
+          <div className="flex flex-wrap gap-3 max-md:w-full max-md:*:flex-1">
+            <Link href={`/viagens/${viagem.id}/editar`} className={BOTAO_SECUNDARIO}><Pencil size={16} aria-hidden="true" />Editar viagem</Link>
+            {!finalizada && <button type="button" onClick={() => setModalFinalizar(true)} className={BOTAO_PRIMARIO}><Flag size={16} aria-hidden="true" />Finalizar viagem</button>}
+          </div>
         </div>
       </div>
 
-      {erro && (
-        <div role="alert" className="flex items-start gap-2 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
-          <AlertCircle size={18} className="shrink-0 mt-0.5" aria-hidden="true" />
-          <span className="flex-1 wrap-break-word">{erro} Os dados exibidos podem estar desatualizados.</span>
-          <button type="button" onClick={carregar} className="underline shrink-0">Tentar novamente</button>
-        </div>
-      )}
+      {erro && <ErroCarregamento mensagem={`${erro} Os dados exibidos podem estar desatualizados.`} recarregar={carregar} />}
 
-      {/* Informações gerais */}
-      <section aria-labelledby="titulo-geral" className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 sm:p-6 space-y-4">
-        <h2 id="titulo-geral" className="text-lg font-semibold text-gray-800">Informações gerais</h2>
-        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 text-sm">
-          <div className="flex items-start gap-2 min-w-0">
-            <CalendarDays size={16} className="shrink-0 mt-0.5 text-gray-400" aria-hidden="true" />
-            <div className="min-w-0">
-              <dt className="text-gray-500">Data de início</dt>
-              <dd className="font-medium text-gray-800">{formatarDataIso(viagem.dataInicio)}</dd>
-            </div>
-          </div>
-          {finalizada && (
-            <div className="flex items-start gap-2 min-w-0">
-              <CalendarCheck size={16} className="shrink-0 mt-0.5 text-gray-400" aria-hidden="true" />
-              <div className="min-w-0">
-                <dt className="text-gray-500">Finalizada em</dt>
-                <dd className="font-medium text-gray-800">{formatarDataHora(viagem.dataFinalizacao ?? undefined)}</dd>
-              </div>
-            </div>
-          )}
-          <div className="flex items-start gap-2 min-w-0 sm:col-span-2">
-            <MapPin size={16} className="shrink-0 mt-0.5 text-gray-400" aria-hidden="true" />
-            <div className="min-w-0">
-              <dt className="text-gray-500">Municípios visitados</dt>
-              <dd className="font-medium text-gray-800 wrap-break-word">
-                {roteiro.length > 0 ? roteiro.join(' → ') : <span className="text-gray-400 font-normal">Não informado</span>}
-              </dd>
-            </div>
-          </div>
-          <div className="sm:col-span-2 min-w-0">
-            <dt className="text-gray-500">Observações</dt>
-            <dd className="font-medium text-gray-800 whitespace-pre-line wrap-break-word">
-              {viagem.observacoes ? viagem.observacoes : <span className="text-gray-400 font-normal">Sem observações</span>}
-            </dd>
-          </div>
-        </dl>
-      </section>
+      <FaixaIndicadores
+        rotulo="Indicadores financeiros"
+        oculto={oculto}
+        destaque={{ rotulo: 'Lucro da viagem', valor: viagem.lucro ?? 0, formato: 'moeda', icone: TrendingUp }}
+        itens={[
+          { rotulo: 'Comissão total', valor: viagem.totalComissao ?? 0, formato: 'moeda', icone: ShoppingBag, nota: `De ${qtdPedidos} ${qtdPedidos === 1 ? 'pedido associado' : 'pedidos associados'}` },
+          { rotulo: 'Despesas totais', valor: viagem.totalDespesas ?? despesas.totalDespesas, formato: 'moeda', icone: Wallet, nota: `${qtdDespesas} ${qtdDespesas === 1 ? 'despesa registrada' : 'despesas registradas'}` },
+          { rotulo: 'Lucro sobre a comissão', valor: viagem.percentualLucro, formato: 'percentual', icone: Percent, nota: viagem.percentualLucro === null ? 'Ainda sem comissão' : 'Quanto da comissão sobrou' },
+        ]}
+      />
 
-      {/* Indicadores financeiros: todos calculados e devolvidos pelo backend */}
-      <section aria-label="Indicadores financeiros" className="space-y-2">
-        <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
-          <ResumoCard title="Comissão total" value={formatarMoeda(viagem.totalComissao ?? 0)} icon={ShoppingBag} color="purple" oculto={oculto} />
-          <ResumoCard title="Despesas totais" value={formatarMoeda(viagem.totalDespesas ?? despesas.totalDespesas)} icon={Wallet} color="red" oculto={oculto} />
-          <ResultadoFinanceiroCard titulo="Lucro da viagem" resultado={viagem.lucro ?? 0} oculto={oculto} />
-          <ResumoCard
-            title="Lucro sobre a comissão"
-            value={viagem.percentualLucro == null ? '—' : formatarPercentual(viagem.percentualLucro)}
-            icon={Percent}
-            color="blue"
-            oculto={oculto}
-          />
-        </div>
-        <p className="flex items-start gap-1.5 text-xs text-gray-500">
-          <Info size={14} className="shrink-0 mt-0.5" aria-hidden="true" />
-          <span>
-            Lucro = comissão dos pedidos associados − despesas registradas na viagem. O percentual é o lucro sobre a
-            comissão total e não é exibido enquanto não houver comissão.
-          </span>
-        </p>
-      </section>
+      <RoteiroViagem viagem={viagem} pedidos={pedidos.pedidos} oculto={oculto} onSalvo={aposSalvarRoteiro} />
 
-      <section aria-label="Resumo da viagem" className="grid grid-cols-2 gap-3 sm:gap-4">
-        <ResumoCard title="Despesas registradas" value={String(despesas.despesas.length)} icon={Wallet} color="gray" oculto={oculto} />
-        <ResumoCard title="Pedidos associados" value={String(viagem.quantidadePedidos ?? 0)} icon={ShoppingBag} color="blue" oculto={oculto} />
-      </section>
+      {/* Agregado no backend: considera todas as despesas, não só a página */}
+      {qtdDespesas > 0 && <TabelaDespesasAgrupadas viagemId={viagem.id} oculto={oculto} recarregarQuando={despesas} />}
 
-      {/* Despesas */}
-      <section aria-labelledby="titulo-despesas" className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <h2 id="titulo-despesas" className="text-lg font-semibold text-gray-800">Despesas</h2>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setModalCategorias(true)}
-              className="flex items-center justify-center gap-2 px-3 py-2 text-sm text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
-            >
-              <Tag size={16} aria-hidden="true" /> Categorias
-            </button>
-            <button
-              type="button"
-              onClick={abrirNova}
-              className="flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors"
-            >
-              <Plus size={18} aria-hidden="true" /> Adicionar despesa
-            </button>
+      <section aria-labelledby="t-despesas" className="border border-gray-200 bg-white">
+        <div className={CABECALHO}>
+          <TituloSecao rotulo="Gastos da viagem" titulo="Despesas" id="t-despesas" nota={qtdDespesas > 0 ? `${qtdDespesas} ${qtdDespesas === 1 ? 'registrada' : 'registradas'}` : undefined} />
+          <div className="flex flex-wrap gap-3 max-md:w-full max-md:flex-col-reverse">
+            <button type="button" onClick={() => setModalCategorias(true)} className={BOTAO_SECUNDARIO}><Tag size={16} aria-hidden="true" />Categorias</button>
+            <button type="button" onClick={abrirNova} className={BOTAO_PRIMARIO}><Plus size={18} aria-hidden="true" />Adicionar despesa</button>
           </div>
         </div>
-
-        {finalizada && (
-          <div className="flex items-start gap-2 p-3 bg-blue-50 border border-blue-200 rounded-lg text-blue-800 text-sm">
-            <Info size={18} className="shrink-0 mt-0.5" aria-hidden="true" />
-            <span>Esta viagem está finalizada, mas as despesas ainda podem ser adicionadas, editadas e excluídas.</span>
-          </div>
-        )}
-
-        {despesas.despesas.length === 0 ? (
-          <div className="bg-white rounded-xl shadow-sm border border-gray-100 py-10 px-4 text-center">
-            <Wallet size={36} className="mx-auto text-gray-300 mb-3" aria-hidden="true" />
-            <p className="text-gray-700 font-medium">Nenhuma despesa registrada nesta viagem</p>
-            <p className="text-sm text-gray-500 mt-1">Use “Adicionar despesa” para registrar o primeiro gasto.</p>
-          </div>
+        {finalizada && <Aviso icone={Info}>Esta viagem está finalizada, mas as despesas ainda podem ser adicionadas, editadas e excluídas.</Aviso>}
+        {qtdDespesas === 0 ? (
+          <Vazio icone={Wallet} titulo="Nenhuma despesa registrada nesta viagem">Use “Adicionar despesa” para registrar o primeiro gasto.</Vazio>
         ) : (
-          <>
-          <ul className={`space-y-3 transition-opacity ${atualizando ? 'opacity-60' : ''}`} aria-busy={atualizando}>
-            {paginacaoDespesas.itensPagina.map((d) => (
-              <li key={d.id} className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 min-w-0">
-                <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="px-2.5 py-0.5 text-xs font-medium rounded-full bg-gray-100 text-gray-700">
-                        {d.categoriaNome}
-                      </span>
-                      <span className="text-xs text-gray-500">{formatarDataIso(d.data)}</span>
-                      {d.formaPagamento && (
-                        <span className="text-xs text-gray-500">· {FORMAS_PAGAMENTO[d.formaPagamento]}</span>
-                      )}
-                    </div>
-                    <p className="mt-1 font-medium text-gray-800 wrap-break-word">{d.descricao}</p>
-                    {d.observacoes && <p className="mt-0.5 text-sm text-gray-500 wrap-break-word whitespace-pre-line">{d.observacoes}</p>}
-                  </div>
-
-                  <div className="flex items-center justify-between sm:justify-end gap-3">
-                    <p className="text-lg font-semibold text-gray-800 whitespace-nowrap" aria-label={oculto ? 'Valor oculto' : undefined}>
-                      {mostrarValor(d.valor)}
-                    </p>
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => abrirEdicao(d)}
-                        aria-label={`Editar despesa ${d.descricao}`}
-                        className="p-2 rounded-lg text-gray-600 hover:bg-gray-100 transition-colors"
-                      >
-                        <Pencil size={18} aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => excluir(d)}
-                        disabled={excluindoId === d.id}
-                        aria-label={`Excluir despesa ${d.descricao}`}
-                        className="p-2 rounded-lg text-red-600 hover:bg-red-50 transition-colors disabled:opacity-40"
-                      >
-                        <Trash2 size={18} aria-hidden="true" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-          <Paginacao paginacao={paginacaoDespesas} rotulo="despesas" />
-          </>
+          <div aria-busy={atualizando} className={atualizando ? 'opacity-60' : ''}>
+            <ListaDespesas despesas={paginacaoDespesas.itensPagina} oculto={oculto} excluindoId={excluindoId} onEditar={abrirEdicao} onExcluir={excluir} />
+            {/* A borda da paginação fica por cima da borda da seção */}
+            <div className="-mx-px -mb-px"><Paginacao paginacao={paginacaoDespesas} rotulo="despesas" /></div>
+          </div>
         )}
       </section>
 
-      {/* Resumo das despesas por forma de pagamento ou categoria: agregado no backend, independe da paginação acima */}
-      <TabelaDespesasAgrupadas viagemId={viagem.id} oculto={oculto} recarregarQuando={despesas} />
-
-      {/* Pedidos associados (referências a pedidos existentes) */}
-      <section aria-labelledby="titulo-pedidos" className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <h2 id="titulo-pedidos" className="text-lg font-semibold text-gray-800">Pedidos associados</h2>
-          {!finalizada && (
-            <button
-              type="button"
-              onClick={() => setModalPedidos(true)}
-              className="flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors"
-            >
-              <Plus size={18} aria-hidden="true" /> Adicionar pedidos
-            </button>
-          )}
+      <section aria-labelledby="t-pedidos" className="border border-gray-200 bg-white">
+        <div className={CABECALHO}>
+          <TituloSecao rotulo="Vendas na viagem" titulo="Pedidos associados" id="t-pedidos" nota={qtdPedidos > 0 ? String(qtdPedidos) : undefined} />
+          {!finalizada && <button type="button" onClick={() => setModalPedidos(true)} className={`${BOTAO_PRIMARIO} max-md:w-full`}><Plus size={18} aria-hidden="true" />Adicionar pedidos</button>}
         </div>
-
-        {finalizada && (
-          <div className="flex items-start gap-2 p-3 bg-gray-50 border border-gray-200 rounded-lg text-gray-700 text-sm">
-            <Lock size={18} className="shrink-0 mt-0.5" aria-hidden="true" />
-            <span>Os pedidos desta viagem estão bloqueados porque ela foi finalizada. A consulta continua disponível.</span>
-          </div>
-        )}
-
-        {pedidos.pedidos.length > 0 && (
-          <div className="grid grid-cols-2 gap-3 sm:gap-4">
-            <ResumoCard title="Valor dos pedidos" value={formatarMoeda(pedidos.valorTotalPedidos)} icon={ShoppingBag} color="green" oculto={oculto} />
-            <ResumoCard title="Comissão dos pedidos" value={formatarMoeda(pedidos.valorTotalComissao)} icon={ShoppingBag} color="purple" oculto={oculto} />
-          </div>
-        )}
-
-        {pedidos.pedidos.length === 0 ? (
-          <div className="bg-white rounded-xl shadow-sm border border-gray-100 py-10 px-4 text-center">
-            <ShoppingBag size={36} className="mx-auto text-gray-300 mb-3" aria-hidden="true" />
-            <p className="text-gray-700 font-medium">Nenhum pedido associado a esta viagem</p>
-            {!finalizada && <p className="text-sm text-gray-500 mt-1">Use “Adicionar pedidos” para vincular pedidos já cadastrados.</p>}
-          </div>
+        {finalizada && <Aviso icone={Lock}>Os pedidos desta viagem estão bloqueados porque ela foi finalizada. A consulta continua disponível.</Aviso>}
+        {qtdPedidos === 0 ? (
+          <Vazio icone={ShoppingBag} titulo="Nenhum pedido associado a esta viagem">{!finalizada && 'Use “Adicionar pedidos” para vincular pedidos já cadastrados.'}</Vazio>
         ) : (
-          <>
-          <ul className={`space-y-3 transition-opacity ${atualizando ? 'opacity-60' : ''}`} aria-busy={atualizando}>
-            {paginacaoPedidos.itensPagina.map((p) => (
-              <li key={p.id} className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 min-w-0">
-                <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium text-gray-800 wrap-break-word">{p.cliente}</p>
-                    <p className="text-sm text-gray-500 wrap-break-word">
-                      {p.marcaNome ?? 'Marca removida'} · {p.cidade ? `${p.cidade}${p.estado ? ` - ${p.estado}` : ''}` : '—'} · {formatarData(p.dataCadastro)}
-                    </p>
-                  </div>
-                  <div className="flex items-center justify-between sm:justify-end gap-3">
-                    <p className="text-lg font-semibold text-gray-800 whitespace-nowrap" aria-label={oculto ? 'Valor oculto' : undefined}>
-                      {mostrarValor(p.valorTotal)}
-                    </p>
-                    {!finalizada && (
-                      <button
-                        type="button"
-                        onClick={() => removerPedido(p)}
-                        disabled={removendoPedidoId === p.id}
-                        aria-label={`Remover o pedido de ${p.cliente} da viagem`}
-                        className="p-2 rounded-lg text-red-600 hover:bg-red-50 transition-colors disabled:opacity-40"
-                      >
-                        <Unlink size={18} aria-hidden="true" />
-                      </button>
-                    )}
-                  </div>
+          <div aria-busy={atualizando} className={atualizando ? 'opacity-60' : ''}>
+            {/* As divisórias são o fundo cinza aparecendo no vão */}
+            <dl className="flex flex-wrap gap-px border-t border-gray-200 bg-gray-200">
+              {[['Valor dos pedidos', pedidos.valorTotalPedidos], ['Comissão dos pedidos', pedidos.valorTotalComissao]].map(([rotulo, valor], i) => (
+                <div key={rotulo} className="flex-[1_1_160px] bg-[#f8fafc] px-4 py-3.5 md:px-8 md:py-[18px]">
+                  <dt className="text-[13px] text-gray-500">{rotulo}</dt>
+                  <dd data-testid={`indicador-${rotulo}`} className={`mt-1 text-[22px] leading-7 font-extrabold tracking-[-0.02em] ${i ? 'text-marca' : 'text-titulo'}`}>
+                    <NumeroAnimado valor={Number(valor)} formato="moeda" oculto={oculto} />
+                  </dd>
                 </div>
-              </li>
-            ))}
-          </ul>
-          <Paginacao paginacao={paginacaoPedidos} rotulo="pedidos" />
-          </>
+              ))}
+            </dl>
+            <ListaPedidosDaViagem pedidos={paginacaoPedidos.itensPagina} oculto={oculto} removendoId={removendoPedidoId} onRemover={finalizada ? undefined : removerPedido} />
+            <div className="-mx-px -mb-px"><Paginacao paginacao={paginacaoPedidos} rotulo="pedidos" /></div>
+          </div>
         )}
       </section>
 

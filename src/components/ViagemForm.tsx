@@ -4,13 +4,13 @@ import { useRef, useState } from 'react'
 import Link from 'next/link'
 import { AlertCircle, ArrowDown, ArrowUp, Info, Loader2, Plus, X } from 'lucide-react'
 import SeletorEstadoCidade from '@/components/SeletorEstadoCidade'
+import { MAX_MUNICIPIOS } from '@/lib/roteiro'
 import { ApiError } from '@/lib/ApiError'
 import { Viagem, ViagemPayload } from '@/services/viagensService'
 import { formatarDataIso, formatarDataHora } from '@/lib/formatoHora'
 
 const MAX_TITULO = 120
 const MAX_OBSERVACOES = 1000
-const MAX_MUNICIPIOS = 30
 
 interface ViagemFormProps {
   modo: 'criar' | 'editar'
