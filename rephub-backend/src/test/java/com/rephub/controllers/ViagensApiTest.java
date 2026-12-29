@@ -1,5 +1,6 @@
 package com.rephub.controllers;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -59,6 +60,48 @@ class ViagensApiTest extends ApiIntegracao {
         como(token, get("/api/viagens/" + viagem + "/despesas"))
                 .andExpect(jsonPath("$.totalDespesas").value(20.25))
                 .andExpect(jsonPath("$.totalPorCategoria[0].categoriaNome").value("Hospedagem"));
+    }
+
+    @Test
+    void pedidosDaViagemTrazemCidadeEEstado() throws Exception {
+        String viagem = viagem("Sertão", HOJE);
+        String comCidade = pedido("200", "10");
+        Pedido antigo = mongoTemplate.findById(pedido("100", "10"), Pedido.class);
+        antigo.setCidade(null); // pedidos antigos podem não ter local
+        antigo.setEstado(null);
+        antigo.setDataCadastro(antigo.getDataCadastro().minusDays(1)); // fica depois na lista
+        mongoTemplate.save(antigo);
+        como(token, post("/api/viagens/" + viagem + "/pedidos"),
+                "{\"pedidoIds\":[\"" + comCidade + "\",\"" + antigo.getId() + "\"]}").andExpect(status().isOk());
+
+        como(token, get("/api/viagens/" + viagem + "/pedidos")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.pedidos[0].cidade").value("Fortaleza"))
+                .andExpect(jsonPath("$.pedidos[0].estado").value("CE"))
+                .andExpect(jsonPath("$.pedidos[1].id").value(antigo.getId()))
+                .andExpect(jsonPath("$.pedidos[1].cidade").isEmpty());
+
+        como(cadastrarELogar("outro-cidade@teste.com"), get("/api/viagens/" + viagem + "/pedidos"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void cidadesDosPedidosEntramNoRoteiroSemRepetir() throws Exception {
+        String viagem = ler(como(token, post("/api/viagens"), "{\"titulo\":\"Sertão\",\"dataInicio\":\"" + HOJE
+                + "\",\"roteiro\":[\"Sobral - CE\",\"Axixa\"]}"), "$.id");
+        String fortaleza = pedidoEm("Fortaleza", "CE");
+        Thread.sleep(5); // a ordem segue a data do pedido
+        String natal = pedidoEm("Natal", "RN");
+        String ids = String.join("\",\"", natal, fortaleza, pedidoEm("FORTALEZA", "ce"), pedidoEm("sobral", "CE"), pedidoEm("Axixá", "MA"));
+        como(token, post("/api/viagens/" + viagem + "/pedidos"), "{\"pedidoIds\":[\"" + ids + "\"]}").andExpect(status().isOk());
+
+        Object esperado = List.of("Sobral - CE", "Axixa", "Fortaleza - CE", "Natal - RN");
+        assertEquals(esperado, ler(como(token, get("/api/viagens/" + viagem)), "$.roteiro"));
+        assertEquals(esperado, ler(como(token, get("/api/viagens")), "$[0].roteiro"));
+
+        // o pedido sai da viagem: a parada que só existia por ele sai junto
+        como(token, delete("/api/viagens/" + viagem + "/pedidos/" + natal)).andExpect(status().isOk());
+        assertEquals(List.of("Sobral - CE", "Axixa", "Fortaleza - CE"),
+                ler(como(token, get("/api/viagens/" + viagem)), "$.roteiro"));
     }
 
     @Test
@@ -220,6 +263,15 @@ class ViagensApiTest extends ApiIntegracao {
 
     private String viagem(String titulo, LocalDate inicio) throws Exception {
         return ler(como(token, post("/api/viagens"), "{\"titulo\":\"" + titulo + "\",\"dataInicio\":\"" + inicio + "\"}"), "$.id");
+    }
+
+    private String pedidoEm(String cidade, String estado) throws Exception {
+        String id = pedido("100", "10");
+        Pedido p = mongoTemplate.findById(id, Pedido.class);
+        p.setCidade(cidade);
+        p.setEstado(estado);
+        mongoTemplate.save(p);
+        return id;
     }
 
     private String pedido(String valorTotal, String percentual) throws Exception {

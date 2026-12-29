@@ -47,12 +47,12 @@ const despesaComo = (token: string, viagemId: string, descricao: string, valor: 
 const associarComo = (token: string, viagemId: string, pedidoIds: string[]) =>
   postarComo(token, `/api/viagens/${viagemId}/pedidos`, { pedidoIds })
 
-// Cards de resumo (ResumoCard/ResultadoFinanceiroCard): o título é um h4 e o valor fica ao lado dele
-const card = (page: Page, titulo: string) => page.getByRole("heading", { name: titulo, exact: true, level: 4 }).locator("..")
+const card = (page: Page, titulo: string) => page.getByTestId(`indicador-${titulo}`)
 
 const modal = (page: Page, titulo: string) => page.getByRole("dialog", { name: titulo, exact: true })
 
 const infoGerais = (page: Page) => page.getByRole("region", { name: "Informações gerais" })
+const paradas = (page: Page) => page.getByRole("list", { name: /^Municípios visitados/ }).getByRole("listitem")
 
 async function buscarNaLista(page: Page, termo: string) {
   await page.getByPlaceholder("Buscar viagem pelo nome...").fill(termo)
@@ -94,10 +94,43 @@ test("edita título, data, observações e roteiro da viagem e mostra no detalhe
   await page.goto(`/viagens/${viagem.id}`)
   await expect(page.getByRole("heading", { name: `${titulo} editada`, level: 1 })).toBeVisible()
   const info = infoGerais(page)
-  await expect(info).toContainText("Data de início15/01/2026")
-  await expect(info).toContainText("São Paulo - SP → Campinas - SP")
+  await expect(page.getByText("Iniciada em 15/01/2026")).toBeVisible()
+  await expect(paradas(page)).toHaveText([/São PauloSP/, /CampinasSP/])
   await expect(info).not.toContainText("Sobral")
   await expect(info).toContainText("Visitar lojistas do centro")
+})
+
+test("roteiro no detalhe: adiciona, move e remove paradas, e tudo continua lá depois de recarregar", async ({ page }) => {
+  const titulo = nomeUnico("Roteiro")
+  const viagem = await novaViagem(tokenA(), titulo, { roteiro: ["Bacabal - MA", "Caxias - MA"], observacoes: "Levar amostras" })
+  const marca = await criarMarca("a", nomeUnico("Marca"))
+  const pedido = await pedidoComo(tokenA(), marca.id, nomeUnico("Cliente"), 1200, 10) // Campinas - SP
+  await associarComo(tokenA(), viagem.id, [pedido.id])
+
+  await page.goto(`/viagens/${viagem.id}`)
+  // A cidade do pedido associado já entra como parada
+  await expect(paradas(page)).toHaveText([/BacabalMANenhum pedido/, /CaxiasMANenhum pedido/, /CampinasSP1 pedido · R\$\s1\.200,00/])
+  await page.getByRole("button", { name: "Remover Campinas - SP do roteiro" }).click()
+  await expect(page.getByText("Campinas - SP está no roteiro porque tem pedidos desta viagem.")).toBeVisible()
+
+  await page.getByLabel("Estado").selectOption("SP")
+  await page.getByLabel("Cidade").selectOption("São Paulo")
+  await page.getByRole("button", { name: "Adicionar parada" }).click()
+  await expect(page.getByRole("status").filter({ hasText: "Parada adicionada ao roteiro." })).toBeVisible()
+  await expect(paradas(page).nth(3)).toHaveText(/São PauloSPNenhum pedido/)
+  await expect(page.getByText("4 municípios")).toBeVisible()
+
+  const subir = page.getByRole("button", { name: "Mover Campinas - SP para cima" })
+  await subir.click()
+  await expect(paradas(page)).toHaveText([/Bacabal/, /Campinas/, /Caxias/, /São Paulo/])
+  await expect(subir).toBeEnabled() // terminou de salvar
+  await page.getByRole("button", { name: "Remover Bacabal - MA do roteiro" }).click()
+  await expect(page.getByRole("status").filter({ hasText: "Parada removida do roteiro." })).toBeVisible()
+
+  await page.reload()
+  await expect(paradas(page)).toHaveText([/Campinas/, /Caxias/, /São Paulo/])
+  await expect(page.getByRole("heading", { name: titulo, level: 1 })).toBeVisible()
+  await expect(infoGerais(page)).toContainText("Levar amostras") // o resto da viagem não muda
 })
 
 test("lista de viagens: busca por nome e filtro de status", async ({ page }) => {
@@ -194,7 +227,7 @@ test("finaliza a viagem: bloqueia pedidos, mas os dados gerais continuam editáv
 
   await page.goto(`/viagens/${viagem.id}`)
   await expect(page.getByRole("button", { name: "Adicionar pedidos" })).toBeVisible()
-  await expect(infoGerais(page)).not.toContainText("Finalizada em")
+  await expect(page.getByText("Em andamento", { exact: true })).toBeVisible()
 
   await page.getByRole("button", { name: "Finalizar viagem" }).click()
   const janela = modal(page, "Finalizar viagem")
@@ -202,8 +235,7 @@ test("finaliza a viagem: bloqueia pedidos, mas os dados gerais continuam editáv
   await janela.getByRole("button", { name: "Finalizar viagem" }).click()
 
   await expect(page.getByRole("heading", { name: "Finalizar viagem", level: 3 })).toHaveCount(0)
-  await expect(page.getByText("Finalizada", { exact: true })).toBeVisible()
-  await expect(infoGerais(page).getByRole("term").filter({ hasText: "Finalizada em" })).toBeVisible()
+  await expect(page.getByText(/^Finalizada em \d{2}\/\d{2}\/\d{4}$/)).toBeVisible()
   await expect(page.getByRole("button", { name: "Finalizar viagem" })).toHaveCount(0)
   await expect(page.getByRole("button", { name: "Adicionar pedidos" })).toHaveCount(0)
   await expect(page.getByText("Os pedidos desta viagem estão bloqueados porque ela foi finalizada.")).toBeVisible()
@@ -217,7 +249,7 @@ test("finaliza a viagem: bloqueia pedidos, mas os dados gerais continuam editáv
 
   await page.goto(`/viagens/${viagem.id}`)
   await expect(page.getByRole("heading", { name: `${titulo} editada`, level: 1 })).toBeVisible()
-  await expect(page.getByText("Finalizada", { exact: true })).toBeVisible()
+  await expect(page.getByText(/^Finalizada em \d{2}\/\d{2}\/\d{4}$/)).toBeVisible()
   await expect(infoGerais(page)).toContainText("Editada depois de finalizar")
 })
 
@@ -242,9 +274,10 @@ test("associa pedidos à viagem e remove um deles, atualizando os totais", async
   const pedidos = page.getByRole("region", { name: "Pedidos associados" })
   await expect(pedidos.getByText(`${base} Um`)).toBeVisible()
   await expect(pedidos.getByText(`${base} Dois`)).toBeVisible()
+  await expect(pedidos.getByText(/Campinas - SP/)).toHaveCount(2)
   await expect(card(page, "Valor dos pedidos")).toContainText("R$ 2.000,00")
   await expect(card(page, "Comissão dos pedidos")).toContainText("R$ 100,00")
-  await expect(card(page, "Pedidos associados")).toContainText("2")
+  await expect(page.getByText("De 2 pedidos associados")).toBeVisible()
 
   page.once("dialog", (dialogo) => dialogo.accept()) // "Remover o pedido de ... desta viagem?"
   await page.getByRole("button", { name: `Remover o pedido de ${base} Um da viagem` }).click()
@@ -253,7 +286,7 @@ test("associa pedidos à viagem e remove um deles, atualizando os totais", async
   await expect(pedidos.getByText(`${base} Dois`)).toBeVisible()
   await expect(card(page, "Valor dos pedidos")).toContainText("R$ 1.000,00")
   await expect(card(page, "Comissão dos pedidos")).toContainText("R$ 50,00")
-  await expect(card(page, "Pedidos associados")).toContainText("1")
+  await expect(page.getByText("De 1 pedido associado")).toBeVisible()
 
   // O pedido removido volta a ficar disponível para associação
   await page.getByRole("button", { name: "Adicionar pedidos" }).click()
@@ -282,7 +315,7 @@ test.describe("indicadores financeiros da viagem (usuário descartável)", () =>
   }
 
   const indicador = (page: Page, titulo: string): Locator =>
-    page.getByRole("region", { name: "Indicadores financeiros" }).getByRole("heading", { name: titulo, exact: true }).locator("..")
+    page.getByRole("region", { name: "Indicadores financeiros" }).getByTestId(`indicador-${titulo}`)
 
   test("lucro positivo: comissão − despesas e percentual sobre a comissão", async ({ page }) => {
     await prepararViagem(page, [50, 150], [30, 20])
@@ -290,7 +323,6 @@ test.describe("indicadores financeiros da viagem (usuário descartável)", () =>
     await expect(indicador(page, "Comissão total")).toContainText("R$ 200,00")
     await expect(indicador(page, "Despesas totais")).toContainText("R$ 50,00")
     await expect(indicador(page, "Lucro da viagem")).toContainText("R$ 150,00")
-    await expect(indicador(page, "Lucro da viagem")).toContainText("Positivo")
     await expect(indicador(page, "Lucro sobre a comissão")).toContainText("75%")
   })
 
@@ -300,7 +332,6 @@ test.describe("indicadores financeiros da viagem (usuário descartável)", () =>
     await expect(indicador(page, "Comissão total")).toContainText("R$ 40,00")
     await expect(indicador(page, "Despesas totais")).toContainText("R$ 100,00")
     await expect(indicador(page, "Lucro da viagem")).toContainText("-R$ 60,00")
-    await expect(indicador(page, "Lucro da viagem")).toContainText("Negativo")
     await expect(indicador(page, "Lucro sobre a comissão")).toContainText("-150%")
   })
 

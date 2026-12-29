@@ -77,7 +77,7 @@ test("ocultar valores esconde Pedidos, Marcas e viagem e é lembrado ao recarreg
   // Viagem: indicadores financeiros
   await page.goto(`/viagens/${viagem.id}`)
   const indicadores = page.getByRole("region", { name: "Indicadores financeiros" })
-  await expect(indicadores.getByLabel("Valor oculto")).toHaveCount(4)
+  await expect(indicadores.getByText("R$ ••••")).toHaveCount(3)
   await expect(indicadores).not.toContainText(/R\$\s*-?\d/)
 
   // Mostrar de novo vale para as outras páginas

@@ -47,9 +47,8 @@ const minhasCategorias = (page: Page) => page.getByRole("region", { name: "Minha
 const itemCategoria = (page: Page, nome: string) =>
   minhasCategorias(page).getByRole("listitem").filter({ has: page.getByText(nome, { exact: true }) })
 
-// ResumoCard: título em <h4> e o valor no <p> logo depois
-const valorDoCard = (page: Page, titulo: string) =>
-  page.getByRole("heading", { name: titulo, exact: true }).locator("xpath=following-sibling::p[1]")
+const valorDoCard = (page: Page, titulo: string) => page.getByTestId(`indicador-${titulo}`)
+const agrupar = (page: Page, nome: string) => resumo(page).getByRole("button", { name: nome, exact: true })
 
 async function abrirViagem(page: Page, id: string) {
   await page.goto(`/viagens/${id}`, { waitUntil: "domcontentloaded" })
@@ -98,7 +97,7 @@ test.describe("despesas da viagem (usuário A)", () => {
     await expect(item).toContainText("Com o cliente da loja centro")
     await expect(item).toContainText("R$ 87,50")
     await expect(valorDoCard(page, "Despesas totais")).toHaveText("R$ 87,50")
-    await expect(valorDoCard(page, "Despesas registradas")).toHaveText("1")
+    await expect(secaoDespesas(page)).toContainText("1 registrada")
   })
 
   test("edita uma despesa e os campos vêm preenchidos", async ({ page }) => {
@@ -284,7 +283,7 @@ test.describe("despesas da viagem (usuário A)", () => {
     await expect(itemCategoria(page, `${nome} renomeada`)).toBeVisible()
     await page.getByRole("button", { name: "Fechar", exact: true }).last().click() // o do rodapé (o X do topo também se chama "Fechar")
     await expect(itemDespesa(page, descricao)).toContainText(`${nome} renomeada`)
-    await resumo(page).getByLabel("Agrupar por").selectOption("CATEGORIA")
+    await agrupar(page, "Categoria").click()
     await expect(resumo(page).getByRole("row").filter({ hasText: `${nome} renomeada` })).toBeVisible()
 
     // No formulário de edição a despesa continua com a categoria (agora com o nome novo)
@@ -361,12 +360,12 @@ test.describe("totais e paginação (usuário descartável)", () => {
     await abrirViagem(page, viagem.id)
 
     await expect(valorDoCard(page, "Despesas totais")).toHaveText("R$ 500,00")
-    await expect(valorDoCard(page, "Despesas registradas")).toHaveText("5")
+    await expect(secaoDespesas(page)).toContainText("5 registradas")
     await expect(valorDoCard(page, "Comissão total")).toHaveText("R$ 0,00")
 
     const linhas = resumo(page).getByRole("row")
     // Por forma de pagamento (padrão), maior total primeiro
-    await expect(resumo(page).getByLabel("Agrupar por")).toHaveValue("FORMA_PAGAMENTO")
+    await expect(agrupar(page, "Forma de pagamento")).toHaveAttribute("aria-pressed", "true")
     await expect(linhas.nth(0)).toContainText("Forma de pagamento")
     await expect(linhas.nth(1).getByRole("cell")).toHaveText(["Pix", "2", "R$ 200,00", "40%"])
     await expect(linhas.filter({ hasText: "Dinheiro" }).getByRole("cell")).toHaveText(["Dinheiro", "1", "R$ 150,00", "30%"])
@@ -375,8 +374,8 @@ test.describe("totais e paginação (usuário descartável)", () => {
     await expect(linhas).toHaveCount(5) // cabeçalho + 3 grupos + total
 
     // Por categoria
-    await resumo(page).getByLabel("Agrupar por").selectOption("CATEGORIA")
-    await expect(linhas.nth(0)).toContainText("Categoria de despesa")
+    await agrupar(page, "Categoria").click()
+    await expect(linhas.nth(0)).toContainText("Categoria")
     await expect(linhas.nth(1).getByRole("cell")).toHaveText(["Alimentação", "2", "R$ 250,00", "50%"])
     await expect(linhas.nth(2).getByRole("cell")).toHaveText(["Combustível", "2", "R$ 150,00", "30%"])
     await expect(linhas.nth(3).getByRole("cell")).toHaveText([categoria.nome, "1", "R$ 100,00", "20%"])
@@ -384,12 +383,12 @@ test.describe("totais e paginação (usuário descartável)", () => {
     await expect(linhas).toHaveCount(5)
   })
 
-  test("lista de despesas é paginada de 5 em 5, das mais recentes para as mais antigas", async ({ page }) => {
+  test("lista de despesas é paginada de 10 em 10 no computador, das mais recentes para as mais antigas", async ({ page }) => {
     const usuario = await criarUsuarioNovo()
     const api = await requisicao(usuario.token)
     const viagem = await postar<{ id: string }>(api, "/api/viagens", { titulo: nomeUnico("Viagem"), roteiro: [], dataInicio: hojeIso() })
-    // Despesa 1 é a mais recente (hoje), Despesa 7 a mais antiga
-    for (let i = 1; i <= 7; i++) {
+    // Despesa 1 é a mais recente (hoje), Despesa 12 a mais antiga
+    for (let i = 1; i <= 12; i++) {
       await criarDespesa(api, viagem.id, {
         categoria: "OUTROS", descricao: `Despesa ${i}`, valor: i * 10, formaPagamento: "PIX", data: diasAtras(i - 1),
       })
@@ -401,35 +400,35 @@ test.describe("totais e paginação (usuário descartável)", () => {
 
     const itens = itensDespesa(page)
     const paginacao = page.getByRole("navigation", { name: "Paginação de despesas" })
-    await expect(itens).toHaveCount(5)
-    for (let i = 1; i <= 5; i++) await expect(itens.nth(i - 1)).toContainText(`Despesa ${i}`)
-    await expect(paginacao.getByRole("status")).toContainText("Mostrando 1–5 de 7 despesas")
+    await expect(itens).toHaveCount(10)
+    for (let i = 1; i <= 10; i++) await expect(itens.nth(i - 1)).toContainText(`Despesa ${i}`)
+    await expect(paginacao.getByRole("status")).toContainText("Mostrando 1–10 de 12 despesas")
     await expect(paginacao.getByRole("button", { name: "Página anterior" })).toBeDisabled()
     await expect(paginacao.getByRole("button", { name: "Página 1" })).toHaveAttribute("aria-current", "page")
 
     await paginacao.getByRole("button", { name: "Próxima página" }).click()
     await expect(itens).toHaveCount(2)
-    await expect(itens.nth(0)).toContainText("Despesa 6")
-    await expect(itens.nth(1)).toContainText("Despesa 7")
-    await expect(paginacao.getByRole("status")).toContainText("Mostrando 6–7 de 7 despesas")
+    await expect(itens.nth(0)).toContainText("Despesa 11")
+    await expect(itens.nth(1)).toContainText("Despesa 12")
+    await expect(paginacao.getByRole("status")).toContainText("Mostrando 11–12 de 12 despesas")
     await expect(paginacao.getByRole("button", { name: "Próxima página" })).toBeDisabled()
 
     // Os totais consideram todas as despesas, não só a página
-    await expect(valorDoCard(page, "Despesas totais")).toHaveText("R$ 280,00")
-    await expect(valorDoCard(page, "Despesas registradas")).toHaveText("7")
-    await expect(resumo(page).getByRole("row").last().getByRole("cell")).toHaveText(["Total", "7", "R$ 280,00", "100%"])
+    await expect(valorDoCard(page, "Despesas totais")).toHaveText("R$ 780,00")
+    await expect(secaoDespesas(page)).toContainText("12 registradas")
+    await expect(resumo(page).getByRole("row").last().getByRole("cell")).toHaveText(["Total", "12", "R$ 780,00", "100%"])
 
     await paginacao.getByRole("button", { name: "Página 1" }).click()
     await expect(itens.nth(0)).toContainText("Despesa 1")
 
     // Excluindo as duas da página 2, a paginação some
-    for (const n of [7, 6]) {
+    for (const n of [12, 11]) {
       await paginacao.getByRole("button", { name: "Página 2" }).click()
       page.once("dialog", (dialogo) => dialogo.accept())
       await itemDespesa(page, `Despesa ${n}`).getByRole("button", { name: `Excluir despesa Despesa ${n}` }).click()
       await expect(itemDespesa(page, `Despesa ${n}`)).toHaveCount(0)
     }
     await expect(paginacao).toHaveCount(0)
-    await expect(itens).toHaveCount(5)
+    await expect(itens).toHaveCount(10)
   })
 })
