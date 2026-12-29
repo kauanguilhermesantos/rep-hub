@@ -1,4 +1,4 @@
-import type { APIRequestContext, Page } from "@playwright/test"
+import type { APIRequestContext, Locator, Page } from "@playwright/test"
 import {
   test, expect, credenciais, criarUsuarioNovo, criarViagem, entrarComo, hojeIso, nomeUnico, requisicao,
 } from "./apoio"
@@ -30,13 +30,15 @@ const criarCategoria = (api: APIRequestContext, nome: string) =>
 
 // Os campos são achados pelo rótulo: só um modal fica aberto por vez
 const campo = {
-  categoria: (page: Page) => page.getByLabel(/^Categoria/),
+  categoria: (page: Page) => page.getByRole("radiogroup", { name: /^Categoria/ }),
   descricao: (page: Page) => page.getByLabel(/^Descrição/),
-  valor: (page: Page) => page.getByLabel(/^Valor \(R\$\)/),
+  valor: (page: Page) => page.getByLabel(/^Valor/),
   data: (page: Page) => page.getByLabel(/^Data/),
-  forma: (page: Page) => page.getByLabel(/^Forma de pagamento/),
+  forma: (page: Page) => page.getByRole("radiogroup", { name: /^Forma de pagamento/ }),
   observacoes: (page: Page) => page.getByLabel(/^Observações/),
 }
+
+const opcao = (grupo: Locator, nome: string) => grupo.getByRole("radio", { name: nome, exact: true })
 
 const secaoDespesas = (page: Page) => page.getByRole("region", { name: "Despesas", exact: true })
 // A primeira lista da seção são as despesas; a paginação (com os números de página) vem depois
@@ -80,11 +82,12 @@ test.describe("despesas da viagem (usuário A)", () => {
     await secaoDespesas(page).getByRole("button", { name: "Adicionar despesa" }).click()
     await expect(page.getByRole("heading", { name: "Nova despesa" })).toBeVisible()
     await expect(campo.data(page)).toHaveValue(hojeIso()) // vem preenchida com hoje
-    await campo.categoria(page).selectOption({ label: "Alimentação" })
+    await opcao(campo.categoria(page), "Alimentação").check()
     await campo.descricao(page).fill(descricao)
     await campo.valor(page).fill("87,50")
     await campo.data(page).fill(ontem)
-    await campo.forma(page).selectOption({ label: "Cartão de crédito" })
+    await expect(page.getByRole("complementary", { name: "Impacto na viagem" })).toContainText("-R$ 87,50")
+    await opcao(campo.forma(page), "Cartão de crédito").check()
     await campo.observacoes(page).fill("Com o cliente da loja centro")
     await page.getByRole("button", { name: "Adicionar despesa" }).last().click()
 
@@ -110,13 +113,13 @@ test.describe("despesas da viagem (usuário A)", () => {
     await expect(page.getByRole("heading", { name: "Editar despesa" })).toBeVisible()
     await expect(campo.descricao(page)).toHaveValue(descricao)
     await expect(campo.valor(page)).toHaveValue("200,00")
-    await expect(campo.forma(page)).toHaveValue("PIX")
-    await expect(campo.categoria(page)).toHaveValue("HOSPEDAGEM")
+    await expect(opcao(campo.forma(page), "Pix")).toBeChecked()
+    await expect(opcao(campo.categoria(page), "Hospedagem")).toBeChecked()
 
     await campo.descricao(page).fill(`${descricao} editado`)
     await campo.valor(page).fill("250.9")
-    await campo.categoria(page).selectOption({ label: "Transporte" })
-    await campo.forma(page).selectOption({ label: "Dinheiro" })
+    await opcao(campo.categoria(page), "Transporte").check()
+    await opcao(campo.forma(page), "Dinheiro").check()
     await page.getByRole("button", { name: "Salvar alterações" }).click()
 
     await expect(page.getByText("Despesa atualizada com sucesso.")).toBeVisible()
@@ -221,7 +224,7 @@ test.describe("despesas da viagem (usuário A)", () => {
     await page.getByLabel("Nova categoria", { exact: true }).fill(nome)
     await page.getByRole("button", { name: "Adicionar", exact: true }).click()
     await expect(page.getByText(`Categoria "${nome}" criada.`)).toBeVisible()
-    await expect(itemCategoria(page, nome)).toContainText("Personalizada")
+    await expect(itemCategoria(page, nome)).toBeVisible()
 
     // Nome repetido é recusado pelo backend
     await page.getByLabel("Nova categoria", { exact: true }).fill(nome)
@@ -230,16 +233,16 @@ test.describe("despesas da viagem (usuário A)", () => {
     await page.getByLabel("Nova categoria", { exact: true }).fill("")
 
     // Renomear
-    await page.getByRole("button", { name: `Editar categoria ${nome}` }).click()
-    await page.getByRole("textbox", { name: "Nome da categoria" }).fill(`${nome} nova`)
+    await page.getByRole("button", { name: `Renomear categoria ${nome}` }).click()
+    await page.getByRole("textbox", { name: /^Renomeando/ }).fill(`${nome} nova`)
     await page.getByRole("button", { name: "Salvar nome da categoria" }).click()
     await expect(page.getByText("Categoria atualizada.")).toBeVisible()
     await expect(itemCategoria(page, `${nome} nova`)).toBeVisible()
     await expect(itemCategoria(page, nome)).toHaveCount(0)
 
     // Excluir
-    page.once("dialog", (dialogo) => dialogo.accept()) // Excluir a categoria "...?"
     await page.getByRole("button", { name: `Excluir categoria ${nome} nova` }).click()
+    await minhasCategorias(page).getByRole("button", { name: "Excluir", exact: true }).click()
     await expect(page.getByText(`Categoria "${nome} nova" excluída.`)).toBeVisible()
     await expect(itemCategoria(page, `${nome} nova`)).toHaveCount(0)
 
@@ -251,7 +254,8 @@ test.describe("despesas da viagem (usuário A)", () => {
     // Some também do select do formulário de despesa
     await page.getByRole("button", { name: "Fechar", exact: true }).last().click() // o do rodapé (o X do topo também se chama "Fechar")
     await secaoDespesas(page).getByRole("button", { name: "Adicionar despesa" }).click()
-    await expect(campo.categoria(page).getByRole("option", { name: `${nome} nova` })).toHaveCount(0)
+    await expect(opcao(campo.categoria(page), "Outros")).toBeVisible() // categorias carregadas
+    await expect(opcao(campo.categoria(page), `${nome} nova`)).toHaveCount(0)
   })
 
   test("usa uma categoria nova numa despesa; renomear reflete na despesa e excluir é bloqueado enquanto em uso", async ({ page }) => {
@@ -268,17 +272,17 @@ test.describe("despesas da viagem (usuário A)", () => {
     await page.getByRole("button", { name: "Fechar", exact: true }).last().click() // o do rodapé (o X do topo também se chama "Fechar")
 
     await secaoDespesas(page).getByRole("button", { name: "Adicionar despesa" }).click()
-    await campo.categoria(page).selectOption({ label: nome })
+    await opcao(campo.categoria(page), nome).check()
     await campo.descricao(page).fill(descricao)
     await campo.valor(page).fill("40")
-    await campo.forma(page).selectOption({ label: "Pix" })
+    await opcao(campo.forma(page), "Pix").check()
     await page.getByRole("button", { name: "Adicionar despesa" }).last().click()
     await expect(itemDespesa(page, descricao)).toContainText(nome)
 
     // Renomear: a despesa e o resumo passam a mostrar o nome novo
     await abrirCategorias(page)
-    await page.getByRole("button", { name: `Editar categoria ${nome}` }).click()
-    await page.getByRole("textbox", { name: "Nome da categoria" }).fill(`${nome} renomeada`)
+    await page.getByRole("button", { name: `Renomear categoria ${nome}` }).click()
+    await page.getByRole("textbox", { name: /^Renomeando/ }).fill(`${nome} renomeada`)
     await page.getByRole("button", { name: "Salvar nome da categoria" }).click()
     await expect(itemCategoria(page, `${nome} renomeada`)).toBeVisible()
     await page.getByRole("button", { name: "Fechar", exact: true }).last().click() // o do rodapé (o X do topo também se chama "Fechar")
@@ -288,13 +292,13 @@ test.describe("despesas da viagem (usuário A)", () => {
 
     // No formulário de edição a despesa continua com a categoria (agora com o nome novo)
     await itemDespesa(page, descricao).getByRole("button", { name: `Editar despesa ${descricao}` }).click()
-    await expect.poll(() => campo.categoria(page).evaluate((s: HTMLSelectElement) => s.selectedOptions[0]?.text)).toBe(`${nome} renomeada`)
+    await expect(opcao(campo.categoria(page), `${nome} renomeada`)).toBeChecked()
     await page.getByRole("button", { name: "Cancelar" }).click()
 
     // Excluir com despesa usando: o backend recusa e a categoria fica
     await abrirCategorias(page)
-    page.once("dialog", (dialogo) => dialogo.accept())
     await page.getByRole("button", { name: `Excluir categoria ${nome} renomeada` }).click()
+    await minhasCategorias(page).getByRole("button", { name: "Excluir", exact: true }).click()
     await expect(
       page.getByRole("alert").filter({ hasText: `Não é possível excluir a categoria "${nome} renomeada": 1 despesa usa essa categoria.` })
     ).toBeVisible()
@@ -320,10 +324,10 @@ test.describe("despesas da viagem (usuário A)", () => {
 
     // Adicionar
     await secaoDespesas(page).getByRole("button", { name: "Adicionar despesa" }).click()
-    await campo.categoria(page).selectOption({ label: "Estacionamento" })
+    await opcao(campo.categoria(page), "Estacionamento").check()
     await campo.descricao(page).fill(nova)
     await campo.valor(page).fill("25")
-    await campo.forma(page).selectOption({ label: "Cartão de débito" })
+    await opcao(campo.forma(page), "Cartão de débito").check()
     await page.getByRole("button", { name: "Adicionar despesa" }).last().click()
     await expect(itemDespesa(page, nova)).toContainText("R$ 25,00")
     await expect(valorDoCard(page, "Despesas totais")).toHaveText("R$ 100,00")
