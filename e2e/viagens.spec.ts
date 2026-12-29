@@ -230,11 +230,11 @@ test("finaliza a viagem: bloqueia pedidos, mas os dados gerais continuam editáv
   await expect(page.getByText("Em andamento", { exact: true })).toBeVisible()
 
   await page.getByRole("button", { name: "Finalizar viagem" }).click()
-  const janela = modal(page, "Finalizar viagem")
+  const janela = modal(page, "Finalizar esta viagem?")
   await expect(janela).toContainText(titulo)
   await janela.getByRole("button", { name: "Finalizar viagem" }).click()
 
-  await expect(page.getByRole("heading", { name: "Finalizar viagem", level: 3 })).toHaveCount(0)
+  await expect(janela).toHaveCount(0)
   await expect(page.getByText(/^Finalizada em \d{2}\/\d{2}\/\d{4}$/)).toBeVisible()
   await expect(page.getByRole("button", { name: "Finalizar viagem" })).toHaveCount(0)
   await expect(page.getByRole("button", { name: "Adicionar pedidos" })).toHaveCount(0)
@@ -279,8 +279,10 @@ test("associa pedidos à viagem e remove um deles, atualizando os totais", async
   await expect(card(page, "Comissão dos pedidos")).toContainText("R$ 100,00")
   await expect(page.getByText("De 2 pedidos associados")).toBeVisible()
 
-  page.once("dialog", (dialogo) => dialogo.accept()) // "Remover o pedido de ... desta viagem?"
   await page.getByRole("button", { name: `Remover o pedido de ${base} Um da viagem` }).click()
+  const remocao = modal(page, "Remover este pedido da viagem?")
+  await expect(remocao).toContainText(/Comissão da viagemR\$\s100,00.*R\$\s50,00/)
+  await remocao.getByRole("button", { name: "Remover da viagem" }).click()
 
   await expect(pedidos.getByText(`${base} Um`)).toHaveCount(0)
   await expect(pedidos.getByText(`${base} Dois`)).toBeVisible()

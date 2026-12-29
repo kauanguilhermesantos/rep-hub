@@ -11,7 +11,6 @@ it("mostra a cidade e o estado de cada pedido, ou um traço quando não há cida
     <ListaPedidosDaViagem
       pedidos={[pedido("1", "Caxias", "MA"), pedido("2", "Sobral", null), pedido("3", null, null)]}
       oculto={false}
-      removendoId={null}
     />
   )
   const textos = screen.getAllByRole("listitem").map((li) => li.textContent)

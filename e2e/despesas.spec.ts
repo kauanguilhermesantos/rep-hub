@@ -137,28 +137,28 @@ test.describe("despesas da viagem (usuário A)", () => {
     await criarDespesa(api, viagem.id, { categoria: "TRANSPORTE", descricao, valor: 30, formaPagamento: "DINHEIRO" })
     await abrirViagem(page, viagem.id)
 
-    let mensagem = ""
-    page.once("dialog", (dialogo) => {
-      mensagem = dialogo.message()
-      dialogo.accept()
-    })
     await itemDespesa(page, descricao).getByRole("button", { name: `Excluir despesa ${descricao}` }).click()
+    const janela = page.getByRole("dialog", { name: "Excluir esta despesa?" })
+    await expect(janela).toContainText(descricao)
+    await expect(janela).toContainText(/Lucro da viagem-R\$\s30,00.*R\$\s0,00/)
+    await janela.getByRole("button", { name: "Excluir despesa" }).click()
 
     await expect(page.getByText("Despesa excluída com sucesso.")).toBeVisible()
-    expect(mensagem).toBe(`Excluir a despesa "${descricao}"?`)
+    await expect(janela).toHaveCount(0)
     await expect(itemDespesa(page, descricao)).toHaveCount(0)
     await expect(secaoDespesas(page).getByText("Nenhuma despesa registrada nesta viagem")).toBeVisible()
     await expect(valorDoCard(page, "Despesas totais")).toHaveText("R$ 0,00")
   })
 
-  test("não exclui a despesa quando o confirm é cancelado", async ({ page }) => {
+  test("não exclui a despesa quando a confirmação é cancelada", async ({ page }) => {
     const viagem = await criarViagem("a", nomeUnico("Viagem"))
     const descricao = nomeUnico("Pedágio")
     await criarDespesa(api, viagem.id, { categoria: "OUTROS", descricao, valor: 12, formaPagamento: "DINHEIRO" })
     await abrirViagem(page, viagem.id)
 
-    page.once("dialog", (dialogo) => dialogo.dismiss())
     await itemDespesa(page, descricao).getByRole("button", { name: `Excluir despesa ${descricao}` }).click()
+    await page.getByRole("dialog").getByRole("button", { name: "Cancelar" }).click()
+    await expect(page.getByRole("dialog")).toHaveCount(0)
 
     await page.reload()
     await expect(itemDespesa(page, descricao)).toBeVisible()
@@ -333,8 +333,8 @@ test.describe("despesas da viagem (usuário A)", () => {
     await expect(valorDoCard(page, "Despesas totais")).toHaveText("R$ 100,00")
 
     // Excluir
-    page.once("dialog", (dialogo) => dialogo.accept())
     await itemDespesa(page, descricao).getByRole("button", { name: `Excluir despesa ${descricao}` }).click()
+    await page.getByRole("dialog").getByRole("button", { name: "Excluir despesa" }).click()
     await expect(itemDespesa(page, descricao)).toHaveCount(0)
     await expect(valorDoCard(page, "Despesas totais")).toHaveText("R$ 25,00")
   })
@@ -428,8 +428,8 @@ test.describe("totais e paginação (usuário descartável)", () => {
     // Excluindo as duas da página 2, a paginação some
     for (const n of [12, 11]) {
       await paginacao.getByRole("button", { name: "Página 2" }).click()
-      page.once("dialog", (dialogo) => dialogo.accept())
       await itemDespesa(page, `Despesa ${n}`).getByRole("button", { name: `Excluir despesa Despesa ${n}` }).click()
+      await page.getByRole("dialog").getByRole("button", { name: "Excluir despesa" }).click()
       await expect(itemDespesa(page, `Despesa ${n}`)).toHaveCount(0)
     }
     await expect(paginacao).toHaveCount(0)
