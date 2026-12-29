@@ -18,6 +18,7 @@ import FinalizarViagemModal from '@/components/FinalizarViagemModal'
 import { ListaDespesas, ListaPedidosDaViagem } from '@/components/ListasViagem'
 import NumeroAnimado from '@/components/NumeroAnimado'
 import Paginacao from '@/components/Paginacao'
+import { ExcluirDespesaModal, RemoverPedidoModal } from '@/components/RemocoesViagem'
 import RoteiroViagem from '@/components/RoteiroViagem'
 import TabelaDespesasAgrupadas from '@/components/TabelaDespesasAgrupadas'
 import TituloSecao from '@/components/TituloSecao'
@@ -72,11 +73,11 @@ export default function DetalheViagemPage() {
   const [erro, setErro] = useState('')
   const [modalAberto, setModalAberto] = useState(false)
   const [emEdicao, setEmEdicao] = useState<Despesa | null>(null)
-  const [excluindoId, setExcluindoId] = useState<string | null>(null)
+  const [aExcluir, setAExcluir] = useState<Despesa | null>(null)
   const [modalPedidos, setModalPedidos] = useState(false)
   const [modalFinalizar, setModalFinalizar] = useState(false)
   const [modalCategorias, setModalCategorias] = useState(false)
-  const [removendoPedidoId, setRemovendoPedidoId] = useState<string | null>(null)
+  const [aRemover, setARemover] = useState<PedidoDaViagem | null>(null)
   const { oculto, alternar } = useOcultarValores()
   const tamanho = useTamanhoPagina()
   const requisicaoAtual = useRef(0)
@@ -141,31 +142,25 @@ export default function DetalheViagemPage() {
   }
 
   async function excluir(despesa: Despesa) {
-    if (!window.confirm(`Excluir a despesa "${despesa.descricao}"?`)) return
-    setExcluindoId(despesa.id)
     try {
       await excluirDespesa(id, despesa.id)
-      notificar.sucesso('Despesa excluída com sucesso.')
-      await carregar()
     } catch (err) {
-      notificar.erro(err instanceof Error ? err.message : 'Não foi possível excluir a despesa')
-    } finally {
-      setExcluindoId(null)
+      await carregar() // a despesa pode ter sido alterada em outra sessão
+      throw err
     }
+    notificar.sucesso('Despesa excluída com sucesso.')
+    await carregar()
   }
 
   async function removerPedido(pedido: PedidoDaViagem) {
-    if (!window.confirm(`Remover o pedido de "${pedido.cliente}" desta viagem? O pedido em si não será excluído.`)) return
-    setRemovendoPedidoId(pedido.id)
     try {
       await removerPedidoDaViagem(id, pedido.id)
-      notificar.sucesso('Pedido removido da viagem.')
     } catch (err) {
-      notificar.erro(err instanceof Error ? err.message : 'Não foi possível remover o pedido da viagem')
-    } finally {
-      setRemovendoPedidoId(null)
-      await carregar() // reflete também mudanças feitas em outra sessão (ex.: viagem finalizada)
+      await carregar() // a viagem pode ter sido finalizada em outra sessão
+      throw err
     }
+    notificar.sucesso('Pedido removido da viagem.')
+    await carregar()
   }
 
   async function finalizar() {
@@ -269,7 +264,7 @@ export default function DetalheViagemPage() {
           <Vazio icone={Wallet} titulo="Nenhuma despesa registrada nesta viagem">Use “Adicionar despesa” para registrar o primeiro gasto.</Vazio>
         ) : (
           <div aria-busy={atualizando} className={atualizando ? 'opacity-60' : ''}>
-            <ListaDespesas despesas={paginacaoDespesas.itensPagina} oculto={oculto} excluindoId={excluindoId} onEditar={abrirEdicao} onExcluir={excluir} />
+            <ListaDespesas despesas={paginacaoDespesas.itensPagina} oculto={oculto} onEditar={abrirEdicao} onExcluir={setAExcluir} />
             {/* A borda da paginação fica por cima da borda da seção */}
             <div className="-mx-px -mb-px"><Paginacao paginacao={paginacaoDespesas} rotulo="despesas" /></div>
           </div>
@@ -297,7 +292,7 @@ export default function DetalheViagemPage() {
                 </div>
               ))}
             </dl>
-            <ListaPedidosDaViagem pedidos={paginacaoPedidos.itensPagina} oculto={oculto} removendoId={removendoPedidoId} onRemover={finalizada ? undefined : removerPedido} />
+            <ListaPedidosDaViagem pedidos={paginacaoPedidos.itensPagina} oculto={oculto} onRemover={finalizada ? undefined : setARemover} />
             <div className="-mx-px -mb-px"><Paginacao paginacao={paginacaoPedidos} rotulo="pedidos" /></div>
           </div>
         )}
@@ -321,6 +316,13 @@ export default function DetalheViagemPage() {
         titulo={viagem.titulo}
         onConfirmar={finalizar}
       />
+
+      {aExcluir && (
+        <ExcluirDespesaModal despesa={aExcluir} viagem={viagem} oculto={oculto} onClose={() => setAExcluir(null)} onConfirmar={() => excluir(aExcluir)} />
+      )}
+      {aRemover && (
+        <RemoverPedidoModal pedido={aRemover} viagem={viagem} oculto={oculto} onClose={() => setARemover(null)} onConfirmar={() => removerPedido(aRemover)} />
+      )}
 
       <CategoriasModal
         isOpen={modalCategorias}

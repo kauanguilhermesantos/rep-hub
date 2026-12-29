@@ -12,7 +12,7 @@ export const ICONES: Record<string, LucideIcon> = {
   ALIMENTACAO: Utensils, HOSPEDAGEM: Bed, COMBUSTIVEL: Fuel, TRANSPORTE: Bus, ESTACIONAMENTO: CircleParking, OUTROS: Ellipsis,
 }
 const ROTULO = 'text-[11px] font-bold uppercase tracking-widest text-marca'
-const BOTAO = 'inline-flex size-11 items-center justify-center transition-colors disabled:opacity-40'
+const BOTAO = 'inline-flex size-11 items-center justify-center transition-colors'
 
 interface LinhaProps {
   indice: number
@@ -41,10 +41,9 @@ function Linha({ indice, selo, titulo, valor, extra, detalhes, acoes }: LinhaPro
   )
 }
 
-export function ListaDespesas({ despesas, oculto, excluindoId, onEditar, onExcluir }: {
+export function ListaDespesas({ despesas, oculto, onEditar, onExcluir }: {
   despesas: Despesa[]
   oculto: boolean
-  excluindoId: string | null
   onEditar: (despesa: Despesa) => void
   onExcluir: (despesa: Despesa) => void
 }) {
@@ -71,7 +70,7 @@ export function ListaDespesas({ despesas, oculto, excluindoId, onEditar, onExclu
                 <button type="button" onClick={() => onEditar(d)} aria-label={`Editar despesa ${d.descricao}`} title="Editar despesa" className={`${BOTAO} text-gray-500 hover:bg-[#eef2f7] hover:text-marca`}>
                   <Pencil size={18} aria-hidden="true" />
                 </button>
-                <button type="button" onClick={() => onExcluir(d)} disabled={excluindoId === d.id} aria-label={`Excluir despesa ${d.descricao}`} title="Excluir despesa" className={`${BOTAO} text-perigo hover:bg-red-50`}>
+                <button type="button" onClick={() => onExcluir(d)} aria-label={`Excluir despesa ${d.descricao}`} title="Excluir despesa" className={`${BOTAO} text-perigo hover:bg-red-50`}>
                   <Trash2 size={18} aria-hidden="true" />
                 </button>
               </>
@@ -83,10 +82,9 @@ export function ListaDespesas({ despesas, oculto, excluindoId, onEditar, onExclu
   )
 }
 
-export function ListaPedidosDaViagem({ pedidos, oculto, removendoId, onRemover }: {
+export function ListaPedidosDaViagem({ pedidos, oculto, onRemover }: {
   pedidos: PedidoDaViagem[]
   oculto: boolean
-  removendoId: string | null
   /** Sem ela (viagem finalizada), a lista é só de consulta */
   onRemover?: (pedido: PedidoDaViagem) => void
 }) {
@@ -108,7 +106,7 @@ export function ListaPedidosDaViagem({ pedidos, oculto, removendoId, onRemover }
             </>
           }
           acoes={onRemover && (
-            <button type="button" onClick={() => onRemover(p)} disabled={removendoId === p.id} aria-label={`Remover o pedido de ${p.cliente} da viagem`} title="Remover da viagem" className={`${BOTAO} text-perigo hover:bg-red-50`}>
+            <button type="button" onClick={() => onRemover(p)} aria-label={`Remover o pedido de ${p.cliente} da viagem`} title="Remover da viagem" className={`${BOTAO} text-perigo hover:bg-red-50`}>
               <Unlink size={18} aria-hidden="true" />
             </button>
           )}
