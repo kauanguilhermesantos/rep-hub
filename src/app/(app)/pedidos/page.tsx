@@ -21,7 +21,7 @@ import TituloSecao from '@/components/TituloSecao'
 import VisualizarPedidoModal from '@/components/VisualizarPedidoModal'
 import { formatarMoeda, formatarPercentual } from '@/lib/formatoMoeda'
 import { contarPares, nomeDoPreposto, suaParte } from '@/lib/pedido'
-import { MESES, OPCOES_PERIODO, PeriodoEscolhido, periodoDe, variacao } from '@/lib/periodo'
+import { MESES, OPCOES_COM_TUDO, PeriodoEscolhido, periodoDe, variacao } from '@/lib/periodo'
 import { useCelular, useTamanhoPagina } from '@/lib/useCelular'
 import { useConsulta } from '@/lib/useConsulta'
 import { useNoNavegador } from '@/lib/useNoNavegador'
@@ -127,7 +127,7 @@ function Painel() {
     return <><span className={`font-bold ${cor}`}>{texto}</span> {sobre(rotuloAnterior)}</>
   }
 
-  const titulo = periodo.id === 'mes' ? `Pedidos de ${MESES[Number(inicio!.slice(5, 7)) - 1]}` : periodo.id === 'semana' ? 'Pedidos da semana' : 'Pedidos do período'
+  const titulo = periodo.id === 'tudo' ? 'Todos os pedidos' : periodo.id === 'mes' ? `Pedidos de ${MESES[Number(inicio!.slice(5, 7)) - 1]}` : periodo.id === 'semana' ? 'Pedidos da semana' : 'Pedidos do período'
   const dados = lista.dados
   const acoes = { oculto, onView: ver, onEdit: editar, onDelete: excluir }
 
@@ -148,7 +148,7 @@ function Painel() {
           </button>
         }
       >
-        <SeletorPeriodo opcoes={OPCOES_PERIODO} valor={periodo} onChange={(p) => { setPeriodo(p); setPagina(1) }} />
+        <SeletorPeriodo opcoes={OPCOES_COM_TUDO} valor={periodo} onChange={(p) => { setPeriodo(p); setPagina(1) }} />
       </CabecalhoPagina>
 
       {relatorio.erro ? (
@@ -208,9 +208,9 @@ function Painel() {
         ) : dados.pedidos.length === 0 ? (
           <div className="border-t border-gray-200 px-4 py-16 text-center">
             <Package className="mx-auto mb-4 text-gray-300" size={48} aria-hidden="true" />
-            <h3 className="mb-2 text-lg font-bold text-titulo">{busca ? 'Nenhum pedido encontrado' : 'Nenhum pedido neste período'}</h3>
+            <h3 className="mb-2 text-lg font-bold text-titulo">{busca ? 'Nenhum pedido encontrado' : periodo.id === 'tudo' ? 'Nenhum pedido cadastrado' : 'Nenhum pedido neste período'}</h3>
             <p className="text-gray-500">
-              {busca ? 'Tente outro termo ou um período maior.' : 'Escolha outro período ou cadastre um em "Novo pedido".'}
+              {busca ? 'Tente outro termo ou um período maior.' : periodo.id === 'tudo' ? 'Clique em "Novo pedido" para começar.' : 'Escolha outro período ou cadastre um em "Novo pedido".'}
             </p>
           </div>
         ) : (
