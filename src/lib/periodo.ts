@@ -24,13 +24,15 @@ export interface Evolucao {
   colunas: Coluna[]
 }
 
-// Filtro do Início e dos Pedidos
+// Filtro do Início; as listagens têm também "Tudo"
 export const OPCOES_PERIODO: { id: Exclude<IdPeriodo, 'datas'>; rotulo: string }[] = [
   { id: 'semana', rotulo: 'Semana' },
   { id: '30d', rotulo: '30 dias' },
   { id: 'mes', rotulo: 'Mês' },
   { id: 'ano', rotulo: 'Ano' },
 ]
+
+export const OPCOES_COM_TUDO = [...OPCOES_PERIODO, { id: 'tudo' as const, rotulo: 'Tudo' }]
 
 export const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
 

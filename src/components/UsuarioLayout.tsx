@@ -109,7 +109,7 @@ export default function UsuarioLayout({ children }: { children: React.ReactNode 
       {usuario ? iniciais(usuario.nomeCompleto) : ''}
     </span>
   )
-  // Subrotas (ex.: /viagens/nova) também mantêm o item ativo
+  // Subrotas (ex.: /prepostos/123) também mantêm o item ativo
   const ativo = (href: string) => pathname === href || pathname.startsWith(href + '/')
 
   return (

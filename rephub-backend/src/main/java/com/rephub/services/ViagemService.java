@@ -103,11 +103,14 @@ public class ViagemService {
         if (status != null) {
             criterios = criterios.and("status").is(status);
         }
-        if (inicio != null && fim != null) {
-            criterios = criterios.and("dataInicio").gte(inicio).lte(fim);
-        } else if (inicio != null) {
-            criterios = criterios.and("dataInicio").gte(inicio);
-        } else if (fim != null) {
+        // Vale a viagem que aconteceu em algum dia do período, não só a que começou nele:
+        // uma viagem de duas semanas continua aparecendo na segunda
+        if (inicio != null) {
+            criterios = criterios.orOperator(
+                    Criteria.where("status").is(StatusViagem.EM_ANDAMENTO),
+                    Criteria.where("dataFinalizacao").gte(inicio.atStartOfDay()));
+        }
+        if (fim != null) {
             criterios = criterios.and("dataInicio").lte(fim);
         }
 

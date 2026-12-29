@@ -22,6 +22,7 @@ import { ExcluirDespesaModal, RemoverPedidoModal } from '@/components/RemocoesVi
 import RoteiroViagem from '@/components/RoteiroViagem'
 import TabelaDespesasAgrupadas from '@/components/TabelaDespesasAgrupadas'
 import TituloSecao from '@/components/TituloSecao'
+import ViagemModal from '@/components/ViagemModal'
 import { formatarData, formatarDataIso } from '@/lib/formatoHora'
 import { useTamanhoPagina } from '@/lib/useCelular'
 import { useOcultarValores } from '@/lib/useOcultarValores'
@@ -75,6 +76,7 @@ export default function DetalheViagemPage() {
   const [emEdicao, setEmEdicao] = useState<Despesa | null>(null)
   const [aExcluir, setAExcluir] = useState<Despesa | null>(null)
   const [modalPedidos, setModalPedidos] = useState(false)
+  const [modalEditar, setModalEditar] = useState(false)
   const [modalFinalizar, setModalFinalizar] = useState(false)
   const [modalCategorias, setModalCategorias] = useState(false)
   const [aRemover, setARemover] = useState<PedidoDaViagem | null>(null)
@@ -114,9 +116,9 @@ export default function DetalheViagemPage() {
   const paginacaoDespesas = usePaginacao(despesas?.despesas ?? SEM_DESPESAS, '', tamanho)
   const paginacaoPedidos = usePaginacao(pedidos?.pedidos ?? SEM_PEDIDOS, '', tamanho)
 
-  function aposSalvarRoteiro(nova: Viagem) {
+  function aposSalvarViagem(nova: Viagem) {
     setViagem(nova)
-    // Uma busca que começou antes do salvamento traria o roteiro antigo de volta
+    // Uma busca que começou antes do salvamento traria os dados antigos de volta
     if (buscando.current) carregar()
   }
 
@@ -227,7 +229,7 @@ export default function DetalheViagemPage() {
             </div>
           </div>
           <div className="flex flex-wrap gap-3 max-md:w-full max-md:*:flex-1">
-            <Link href={`/viagens/${viagem.id}/editar`} className={BOTAO_SECUNDARIO}><Pencil size={16} aria-hidden="true" />Editar viagem</Link>
+            <button type="button" onClick={() => setModalEditar(true)} className={BOTAO_SECUNDARIO}><Pencil size={16} aria-hidden="true" />Editar viagem</button>
             {!finalizada && <button type="button" onClick={() => setModalFinalizar(true)} className={BOTAO_PRIMARIO}><Flag size={16} aria-hidden="true" />Finalizar viagem</button>}
           </div>
         </div>
@@ -246,7 +248,7 @@ export default function DetalheViagemPage() {
         ]}
       />
 
-      <RoteiroViagem viagem={viagem} pedidos={pedidos.pedidos} oculto={oculto} onSalvo={aposSalvarRoteiro} />
+      <RoteiroViagem viagem={viagem} pedidos={pedidos.pedidos} oculto={oculto} onSalvo={aposSalvarViagem} />
 
       {/* Agregado no backend: considera todas as despesas, não só a página */}
       {qtdDespesas > 0 && <TabelaDespesasAgrupadas viagemId={viagem.id} oculto={oculto} recarregarQuando={despesas} />}
@@ -309,6 +311,8 @@ export default function DetalheViagemPage() {
         }}
         onViagemAlterada={carregar}
       />
+
+      {modalEditar && <ViagemModal viagem={viagem} onClose={() => setModalEditar(false)} onSalva={aposSalvarViagem} />}
 
       <FinalizarViagemModal
         isOpen={modalFinalizar}

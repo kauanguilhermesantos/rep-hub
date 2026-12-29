@@ -18,7 +18,7 @@ import TituloSecao from '@/components/TituloSecao'
 import VisualizarPedidoModal from '@/components/VisualizarPedidoModal'
 import { formatarDataIso } from '@/lib/formatoHora'
 import { formatarMoeda } from '@/lib/formatoMoeda'
-import { OPCOES_PERIODO, PeriodoEscolhido, periodoDe } from '@/lib/periodo'
+import { OPCOES_COM_TUDO, PeriodoEscolhido, periodoDe } from '@/lib/periodo'
 import { useCelular, useTamanhoPagina } from '@/lib/useCelular'
 import { useConsulta } from '@/lib/useConsulta'
 import { useNoNavegador } from '@/lib/useNoNavegador'
@@ -37,7 +37,6 @@ const ABAS = {
   pagamentos: { nome: 'Pagamentos', rotulo: 'Comissão paga', titulo: 'Pagamentos' },
   pedidos: { nome: 'Pedidos', rotulo: 'Pedidos atribuídos', titulo: 'Histórico de pedidos' },
 }
-const OPCOES = [...OPCOES_PERIODO, { id: 'tudo' as const, rotulo: 'Tudo' }]
 
 // Virar o aparelho ou excluir o último item pode fazer a página deixar de existir: mostra a última
 async function paginaQueExiste<T extends { totalPaginas: number }>(pagina: number, buscar: (pagina: number) => Promise<T>): Promise<T> {
@@ -160,7 +159,7 @@ function Detalhe() {
 
       {acerto ? <AcertoPreposto acerto={acerto} oculto={oculto} /> : <Carregando rotulo="Carregando acerto"><EsqueletoFaixa itens={2} /></Carregando>}
 
-      <SeletorPeriodo opcoes={OPCOES} valor={periodo} onChange={(p) => { setPeriodo(p); setPagina(1) }} />
+      <SeletorPeriodo opcoes={OPCOES_COM_TUDO} valor={periodo} onChange={(p) => { setPeriodo(p); setPagina(1) }} />
 
       {resumo.erro ? (
         <ErroCarregamento mensagem={resumo.erro} recarregar={resumo.recarregar} />

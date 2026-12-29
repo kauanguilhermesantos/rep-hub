@@ -7,6 +7,13 @@ const BACKEND_URL = (process.env.BACKEND_URL ?? "http://localhost:8080").replace
 const nextConfig: NextConfig = {
   // Gera .next/standalone: servidor + só as dependências que ele usa (imagem Docker enxuta)
   output: "standalone",
+  // Nova e editar viagem viraram modal: links salvos continuam abrindo a tela certa
+  async redirects() {
+    return [
+      { source: "/viagens/nova", destination: "/viagens", permanent: false },
+      { source: "/viagens/:id/editar", destination: "/viagens/:id", permanent: false },
+    ];
+  },
   async rewrites() {
     return [{ source: "/api/:path*", destination: `${BACKEND_URL}/api/:path*` }];
   },

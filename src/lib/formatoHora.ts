@@ -18,7 +18,7 @@ export function dataIsoLocal(d: Date): string {
  
 export function formatarDataHora(iso?: string): string {
   if (!iso) return "—"
-  return new Date(iso).toLocaleString("pt-BR")
+  return new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }).replace(",", "")
 }
 
 // Data pura "yyyy-MM-dd" (como o backend envia dataInicio) -> "dd/mm/aaaa".

@@ -26,7 +26,7 @@ export interface Viagem {
 
 export interface FiltrosViagens {
   status?: StatusViagem
-  inicio?: string // yyyy-MM-dd (filtra pela data de início da viagem)
+  inicio?: string // yyyy-MM-dd (viagens que aconteceram em algum dia do período)
   fim?: string
 }
 
@@ -97,13 +97,6 @@ export function contarCidades(roteiro?: string[] | null): number {
   return (roteiro ?? []).filter((c) => c && c.trim() !== "").length
 }
 
-// "1 cidade visitada" / "3 cidades visitadas"; null quando não há cidades (nada a exibir)
-export function textoCidadesVisitadas(roteiro?: string[] | null): string | null {
-  const total = contarCidades(roteiro)
-  if (total === 0) return null
-  return `${total} ${total === 1 ? "cidade visitada" : "cidades visitadas"}`
-}
-
 // Texto de busca sem acentos, em minúsculas e sem espaços nas pontas ("Pedágio " -> "pedagio")
 export function normalizarBusca(texto: string): string {
   return texto.normalize("NFD").replace(/\p{M}+/gu, "").trim().toLowerCase()
@@ -116,14 +109,4 @@ export function filtrarViagensPorNome(viagens: Viagem[], termo: string): Viagem[
   const busca = normalizarBusca(termo)
   if (!busca) return viagens
   return viagens.filter((v) => normalizarBusca(v.titulo).includes(busca))
-}
-
-export type SituacaoResultado = "positivo" | "negativo" | "zerado"
-
-// Só classifica o valor que o backend já calculou (nenhuma conta financeira é refeita no frontend)
-export function situacaoResultado(resultado?: number | null): SituacaoResultado {
-  const valor = resultado ?? 0
-  if (valor > 0) return "positivo"
-  if (valor < 0) return "negativo"
-  return "zerado"
 }
