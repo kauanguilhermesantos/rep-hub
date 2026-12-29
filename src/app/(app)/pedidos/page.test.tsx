@@ -76,6 +76,9 @@ it("abre na semana, com a média de comissão do período", async () => {
   expect(screen.getByRole("region", { name: "Resumo do período" }).textContent).toContain("Média de 8%")
   await clicar("Ano")
   expect(screen.getByRole("heading", { name: "Pedidos do período" })).toBeTruthy()
+  await clicar("Tudo")
+  expect(screen.getByRole("heading", { name: "Todos os pedidos" })).toBeTruthy()
+  expect(listarPedidos).toHaveBeenLastCalledWith(expect.objectContaining({ inicio: undefined, fim: undefined }))
 })
 
 it("excluir o último da página 2 mostra a página 1 e atualiza a faixa", async () => {

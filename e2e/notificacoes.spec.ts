@@ -5,13 +5,14 @@ import { test, expect, criarMarca, criarPedido, criarPreposto, hojeIso, nomeUnic
 const aviso = (page: Page, mensagem: string) => page.getByRole("status").filter({ hasText: mensagem })
 
 test("aviso de viagem cadastrada aparece e some sozinho depois de uns 5 segundos", async ({ page }) => {
-  await page.goto("/viagens/nova")
+  await page.goto("/viagens")
+  await page.getByRole("button", { name: "Nova viagem" }).click()
   await page.getByLabel("Título ou descrição").fill(nomeUnico("Viagem"))
   await page.getByLabel("Data de início").fill(hojeIso())
   await page.getByRole("button", { name: "Cadastrar viagem" }).click()
 
-  // Disparado antes de navegar, continua visível na listagem
-  await expect(page).toHaveURL(/\/viagens$/, { timeout: 20_000 }) // o cadastro passa pelo backend, que às vezes demora
+  // Disparado antes de navegar, continua visível no detalhe
+  await expect(page).toHaveURL(/\/viagens\/[^/]+$/, { timeout: 20_000 }) // o cadastro passa pelo backend, que às vezes demora
   const toast = aviso(page, "Viagem cadastrada com sucesso.")
   await expect(toast).toBeVisible()
   await expect(toast.getByRole("button", { name: "Fechar notificação" })).toBeVisible()

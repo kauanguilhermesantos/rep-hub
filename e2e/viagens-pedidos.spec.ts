@@ -11,12 +11,17 @@ async function abrirPedidos(page: Page, busca: string) {
 test("cria uma viagem", async ({ page }) => {
   const titulo = nomeUnico("Viagem")
 
-  await page.goto("/viagens/nova")
+  await page.goto("/viagens")
+  await page.getByRole("button", { name: "Nova viagem" }).click()
   await page.getByLabel("Título ou descrição").fill(titulo)
   await page.getByLabel("Data de início").fill(hojeIso())
   await page.getByRole("button", { name: "Cadastrar viagem" }).click()
 
-  await expect(page).toHaveURL(/\/viagens$/)
+  // Vai direto para o detalhe, onde se monta o roteiro
+  await expect(page).toHaveURL(/\/viagens\/[^/]+$/)
+  await expect(page.getByRole("heading", { level: 1, name: titulo })).toBeVisible()
+
+  await page.goto("/viagens")
   await page.getByPlaceholder("Buscar viagem pelo nome...").fill(titulo)
   await expect(page.getByRole("heading", { name: titulo })).toBeVisible()
 })

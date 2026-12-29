@@ -1,5 +1,7 @@
 package com.rephub.controllers;
 
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -17,6 +19,8 @@ import org.junit.jupiter.api.Test;
 
 import com.rephub.ApiIntegracao;
 import com.rephub.models.Pedido;
+import com.rephub.models.StatusViagem;
+import com.rephub.models.Viagem;
 
 /** Viagens pela API: lucro a partir de pedidos e despesas, finalização, filtros e validações. */
 class ViagensApiTest extends ApiIntegracao {
@@ -153,9 +157,26 @@ class ViagensApiTest extends ApiIntegracao {
                 .andExpect(jsonPath("$[2].titulo").value("Antiga"));
         como(token, get("/api/viagens?status=FINALIZADA")).andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].titulo").value("Recente"));
-        como(token, get("/api/viagens?inicio=" + HOJE.minusDays(30) + "&fim=" + HOJE))
-                .andExpect(jsonPath("$.length()").value(2));
         como(token, get("/api/viagens?status=QUALQUER")).andExpect(status().isBadRequest());
+    }
+
+    /** O período traz a viagem que aconteceu em algum dia dele, e não só a que começou nele. */
+    @Test
+    void periodoTrazViagemQueComecouAntesEAindaEstavaAcontecendo() throws Exception {
+        viagem("Duas semanas", HOJE.minusDays(10)); // em andamento
+        viagem("Futura", HOJE.plusDays(20));
+        finalizadaEm(viagem("Terminou no período", HOJE.minusDays(20)), HOJE.minusDays(6));
+        finalizadaEm(viagem("Terminou antes", HOJE.minusDays(20)), HOJE.minusDays(7));
+
+        String periodo = "/api/viagens?inicio=" + HOJE.minusDays(6) + "&fim=" + HOJE;
+        como(token, get(periodo)).andExpect(jsonPath("$[*].titulo").value(contains("Duas semanas", "Terminou no período")));
+        como(token, get(periodo + "&status=EM_ANDAMENTO")).andExpect(jsonPath("$[*].titulo").value(contains("Duas semanas")));
+        // Antes de ela começar, não aparece
+        como(token, get("/api/viagens?inicio=" + HOJE.minusDays(19) + "&fim=" + HOJE.minusDays(11)))
+                .andExpect(jsonPath("$[*].titulo").value(containsInAnyOrder("Terminou no período", "Terminou antes")));
+
+        String outro = cadastrarELogar("outro-periodo@teste.com");
+        como(outro, get(periodo)).andExpect(jsonPath("$.length()").value(0));
     }
 
     @Test
@@ -259,6 +280,13 @@ class ViagensApiTest extends ApiIntegracao {
         pedido("200", "10");
 
         como(token, get("/api/viagens/" + atual + "/pedidos-disponiveis")).andExpect(jsonPath("$.length()").value(2));
+    }
+
+    private void finalizadaEm(String id, LocalDate dia) {
+        Viagem v = mongoTemplate.findById(id, Viagem.class);
+        v.setStatus(StatusViagem.FINALIZADA);
+        v.setDataFinalizacao(dia.atTime(18, 0));
+        mongoTemplate.save(v);
     }
 
     private String viagem(String titulo, LocalDate inicio) throws Exception {

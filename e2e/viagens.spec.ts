@@ -60,44 +60,28 @@ async function buscarNaLista(page: Page, termo: string) {
 
 const tituloNoCard = (page: Page, titulo: string) => page.getByRole("heading", { name: titulo, exact: true })
 
-test("edita título, data, observações e roteiro da viagem e mostra no detalhe", async ({ page }) => {
+test("edita título, data e observações em janela, sem perder o roteiro", async ({ page }) => {
   const titulo = nomeUnico("Viagem")
-  const viagem = await novaViagem(tokenA(), titulo, { roteiro: ["Sobral - CE"] })
+  const viagem = await novaViagem(tokenA(), titulo, { roteiro: ["São Paulo - SP", "Campinas - SP"] })
 
-  await page.goto(`/viagens/${viagem.id}/editar`)
-  await expect(page.getByLabel("Título ou descrição")).toHaveValue(titulo)
+  await page.goto("/viagens")
+  await buscarNaLista(page, titulo)
+  await page.getByRole("button", { name: `Editar ${titulo}` }).click()
+  const janela = modal(page, "Editar viagem")
+  await expect(janela.getByLabel("Título ou descrição")).toHaveValue(titulo)
+  await janela.getByLabel("Título ou descrição").fill(`${titulo} editada`)
+  await janela.getByLabel("Data de início").fill("2026-01-15")
+  await janela.getByLabel(/^Observações/).fill("Visitar lojistas do centro")
+  await janela.getByRole("button", { name: "Salvar alterações" }).click()
+  await expect(janela).toHaveCount(0)
+  await expect(tituloNoCard(page, `${titulo} editada`)).toBeVisible()
 
-  await page.getByLabel("Título ou descrição").fill(`${titulo} editada`)
-  await page.getByLabel("Data de início").fill("2026-01-15")
-  await page.getByLabel(/^Observações/).fill("Visitar lojistas do centro")
-
-  // Roteiro: adiciona dois municípios pelos selects
-  await page.getByLabel("Estado").selectOption("SP")
-  await page.getByLabel("Cidade").selectOption("Campinas")
-  await page.getByRole("button", { name: "Adicionar ao roteiro" }).click()
-  await page.getByLabel("Cidade").selectOption("São Paulo") // o estado continua selecionado
-  await page.getByRole("button", { name: "Adicionar ao roteiro" }).click()
-
-  const itens = page.getByRole("group", { name: /Municípios visitados/ }).getByRole("listitem")
-  await expect(itens).toHaveText([/Sobral - CE/, /Campinas - SP/, /São Paulo - SP/])
-
-  await page.getByRole("button", { name: "Mover São Paulo - SP para cima" }).click()
-  await expect(itens).toHaveText([/Sobral - CE/, /São Paulo - SP/, /Campinas - SP/])
-  await page.getByRole("button", { name: "Mover Sobral - CE para baixo" }).click()
-  await expect(itens).toHaveText([/São Paulo - SP/, /Sobral - CE/, /Campinas - SP/])
-  await page.getByRole("button", { name: "Remover Sobral - CE do roteiro" }).click()
-  await expect(itens).toHaveText([/São Paulo - SP/, /Campinas - SP/])
-
-  await page.getByRole("button", { name: "Salvar alterações" }).click()
-  await expect(page).toHaveURL(/\/viagens$/)
-
-  await page.goto(`/viagens/${viagem.id}`)
+  await page.goto(`/viagens/${viagem.id}/editar`) // link antigo: cai no detalhe
+  await expect(page).toHaveURL(new RegExp(`/viagens/${viagem.id}$`))
   await expect(page.getByRole("heading", { name: `${titulo} editada`, level: 1 })).toBeVisible()
-  const info = infoGerais(page)
   await expect(page.getByText("Iniciada em 15/01/2026")).toBeVisible()
   await expect(paradas(page)).toHaveText([/São PauloSP/, /CampinasSP/])
-  await expect(info).not.toContainText("Sobral")
-  await expect(info).toContainText("Visitar lojistas do centro")
+  await expect(infoGerais(page)).toContainText("Visitar lojistas do centro")
 })
 
 test("roteiro no detalhe: adiciona, move e remove paradas, e tudo continua lá depois de recarregar", async ({ page }) => {
@@ -141,7 +125,10 @@ test("lista de viagens: busca por nome e filtro de status", async ({ page }) => 
 
   await page.goto("/viagens")
   await buscarNaLista(page, base)
+  // Abre só com as que estão em andamento
   await expect(tituloNoCard(page, `${base} Norte`)).toBeVisible()
+  await expect(tituloNoCard(page, `${base} Sul`)).toHaveCount(0)
+  await page.getByRole("button", { name: "Todas" }).click()
   await expect(tituloNoCard(page, `${base} Sul`)).toBeVisible()
 
   // Parcial e sem diferenciar maiúsculas
@@ -150,44 +137,40 @@ test("lista de viagens: busca por nome e filtro de status", async ({ page }) => 
   await expect(tituloNoCard(page, `${base} Sul`)).toHaveCount(0)
 
   await buscarNaLista(page, base)
-  await page.getByLabel("Status").selectOption("FINALIZADA")
+  await page.getByRole("button", { name: "Finalizadas" }).click()
   await expect(tituloNoCard(page, `${base} Sul`)).toBeVisible()
   await expect(tituloNoCard(page, `${base} Norte`)).toHaveCount(0)
 
-  await page.getByLabel("Status").selectOption("EM_ANDAMENTO")
+  await page.getByRole("button", { name: "Em andamento" }).click()
   await expect(tituloNoCard(page, `${base} Norte`)).toBeVisible()
   await expect(tituloNoCard(page, `${base} Sul`)).toHaveCount(0)
 
-  await page.getByLabel("Status").selectOption("")
+  await page.getByRole("button", { name: "Todas" }).click()
   await expect(tituloNoCard(page, `${base} Norte`)).toBeVisible()
   await expect(tituloNoCard(page, `${base} Sul`)).toBeVisible()
 })
 
-test("lista de viagens: filtro de período (atalho e intervalo personalizado)", async ({ page }) => {
+test("lista de viagens: abre na semana e mostra a viagem que começou antes e ainda está em andamento", async ({ page }) => {
   const base = nomeUnico("Periodo")
-  await novaViagem(tokenA(), `${base} Recente`)
-  await novaViagem(tokenA(), `${base} Antiga`, { dataInicio: "2020-03-10" })
+  await novaViagem(tokenA(), `${base} Longa`, { dataInicio: "2020-03-10" })
+  await novaViagem(tokenA(), `${base} Atual`)
+  await novaViagem(tokenA(), `${base} Futura`, { dataInicio: "2099-03-10" })
 
   await page.goto("/viagens")
+  await expect(page.getByRole("button", { name: "Semana" })).toHaveAttribute("aria-pressed", "true")
   await buscarNaLista(page, base)
-  await expect(tituloNoCard(page, `${base} Recente`)).toBeVisible()
-  await expect(tituloNoCard(page, `${base} Antiga`)).toBeVisible()
+  await expect(tituloNoCard(page, `${base} Longa`)).toBeVisible()
+  await expect(tituloNoCard(page, `${base} Atual`)).toBeVisible()
+  await expect(tituloNoCard(page, `${base} Futura`)).toHaveCount(0)
 
-  await page.getByRole("button", { name: "Últimos 7 dias" }).click()
-  await expect(tituloNoCard(page, `${base} Recente`)).toBeVisible()
-  await expect(tituloNoCard(page, `${base} Antiga`)).toHaveCount(0)
-
-  // Os campos de data do intervalo não têm rótulo acessível: são os únicos inputs de data da tela
-  const datas = page.locator('input[type="date"]')
-  await datas.nth(0).fill("2020-03-01")
-  await datas.nth(1).fill("2020-03-31")
-  await page.getByRole("button", { name: "Aplicar" }).click()
-  await expect(tituloNoCard(page, `${base} Antiga`)).toBeVisible()
-  await expect(tituloNoCard(page, `${base} Recente`)).toHaveCount(0)
+  await page.getByLabel("Data inicial").fill("2020-03-01")
+  await page.getByLabel("Data final").fill("2020-03-31")
+  await expect(tituloNoCard(page, `${base} Atual`)).toHaveCount(0)
+  await expect(tituloNoCard(page, `${base} Longa`)).toBeVisible()
 
   await page.getByRole("button", { name: "Tudo" }).click()
-  await expect(tituloNoCard(page, `${base} Recente`)).toBeVisible()
-  await expect(tituloNoCard(page, `${base} Antiga`)).toBeVisible()
+  await expect(tituloNoCard(page, `${base} Futura`)).toBeVisible()
+  await expect(tituloNoCard(page, `${base} Longa`)).toBeVisible()
 })
 
 test("lista de viagens: alterna entre cards e lista e lembra a preferência ao recarregar", async ({ page }) => {
@@ -240,14 +223,14 @@ test("finaliza a viagem: bloqueia pedidos, mas os dados gerais continuam editáv
   await expect(page.getByRole("button", { name: "Adicionar pedidos" })).toHaveCount(0)
   await expect(page.getByText("Os pedidos desta viagem estão bloqueados porque ela foi finalizada.")).toBeVisible()
 
-  await page.getByRole("link", { name: "Editar viagem" }).click()
-  await expect(page.getByText(/Esta viagem foi finalizada em/)).toBeVisible()
+  await page.getByRole("button", { name: "Editar viagem" }).click()
+  const edicao = modal(page, "Editar viagem")
+  await expect(edicao.getByText(/Viagem finalizada em/)).toBeVisible()
   await page.getByLabel("Título ou descrição").fill(`${titulo} editada`)
   await page.getByLabel(/^Observações/).fill("Editada depois de finalizar")
   await page.getByRole("button", { name: "Salvar alterações" }).click()
-  await expect(page).toHaveURL(/\/viagens$/)
+  await expect(edicao).toHaveCount(0)
 
-  await page.goto(`/viagens/${viagem.id}`)
   await expect(page.getByRole("heading", { name: `${titulo} editada`, level: 1 })).toBeVisible()
   await expect(page.getByText(/^Finalizada em \d{2}\/\d{2}\/\d{4}$/)).toBeVisible()
   await expect(infoGerais(page)).toContainText("Editada depois de finalizar")

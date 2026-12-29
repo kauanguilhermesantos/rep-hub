@@ -241,7 +241,8 @@ test("editar pedido com dados inválidos não salva", async ({ page }) => {
 test.describe("nova viagem", () => {
   async function tentarCadastrar(page: Page, titulo: string, data: string) {
     const envios = registrarEnvios(page, "POST", /\/api\/viagens$/)
-    await page.goto("/viagens/nova")
+    await page.goto("/viagens")
+    await page.getByRole("button", { name: "Nova viagem" }).click()
     await page.getByLabel("Título ou descrição").fill(titulo)
     await page.getByLabel("Data de início").fill(data)
     await page.getByRole("button", { name: "Cadastrar viagem" }).click()
@@ -253,7 +254,7 @@ test.describe("nova viagem", () => {
     await expect(page.getByText("O título é obrigatório")).toBeVisible()
     await expect(page.getByText("A data de início é obrigatória")).toBeVisible()
     await expect(page.getByLabel("Título ou descrição")).toHaveAttribute("aria-invalid", "true")
-    await expect(page).toHaveURL(/\/viagens\/nova$/)
+    await expect(page).toHaveURL(/\/viagens$/)
     expect(envios).toHaveLength(0)
   })
 
