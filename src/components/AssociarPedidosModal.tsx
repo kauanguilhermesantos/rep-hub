@@ -2,16 +2,25 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { AlertCircle, Loader2, Search } from 'lucide-react'
+import { classeCampo } from '@/components/Campo'
+import ErroCarregamento from '@/components/ErroCarregamento'
+import { Carregando, EsqueletoLista } from '@/components/Esqueleto'
 import Modal from '@/components/Modal'
+import PainelImpacto from '@/components/PainelImpacto'
 import { associarPedidos, LIMITE_PEDIDOS_DISPONIVEIS, listarPedidosDisponiveis, PedidoDaViagem } from '@/services/viagemPedidosService'
 import { formatarData } from '@/lib/formatoHora'
+import { subtrair } from '@/lib/acerto'
 import { formatarMoeda } from '@/lib/formatoMoeda'
+import { sigla } from '@/lib/formatoNome'
+import { impactoNaViagem } from '@/lib/impactoViagem'
+import { contarPares } from '@/lib/pedido'
 import { VALOR_OCULTO } from '@/lib/useOcultarValores'
+import type { Viagem } from '@/services/viagensService'
 
 interface AssociarPedidosModalProps {
   isOpen: boolean
   onClose: () => void
-  viagemId: string
+  viagem: Viagem
   ocultarValores?: boolean
   // Chamado depois que o backend confirmou a associação (a página recarrega os dados)
   onAssociados: (quantidade: number) => Promise<void> | void
@@ -20,6 +29,9 @@ interface AssociarPedidosModalProps {
 }
 
 const ATRASO_BUSCA_MS = 400
+const MAX_POR_VEZ = 200 // o mesmo limite do AssociarPedidosRequest no backend
+
+const BOTAO = 'inline-flex min-h-11 items-center justify-center gap-2 px-5 text-[15px] font-semibold whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-60 max-md:px-3'
 
 function localidade(p: PedidoDaViagem): string {
   if (p.cidade && p.estado) return `${p.cidade} - ${p.estado}`
@@ -27,10 +39,12 @@ function localidade(p: PedidoDaViagem): string {
 }
 
 export default function AssociarPedidosModal({
-  isOpen, onClose, viagemId, ocultarValores = false, onAssociados, onViagemAlterada,
+  isOpen, onClose, viagem, ocultarValores = false, onAssociados, onViagemAlterada,
 }: AssociarPedidosModalProps) {
+  const viagemId = viagem.id
   const [disponiveis, setDisponiveis] = useState<PedidoDaViagem[]>([])
-  const [selecionados, setSelecionados] = useState<Set<string>>(new Set())
+  // Guarda o pedido inteiro: um marcado pode não estar na busca atual, mas entra nas somas
+  const [selecionados, setSelecionados] = useState<Map<string, PedidoDaViagem>>(new Map())
   const [busca, setBusca] = useState('')
   // O que foi pedido ao servidor; mudar qualquer campo recarrega a lista
   const [consulta, setConsulta] = useState({ busca: '', recarga: 0 })
@@ -44,7 +58,7 @@ export default function AssociarPedidosModal({
 
   useEffect(() => {
     if (!isOpen) return
-    setSelecionados(new Set())
+    setSelecionados(new Map())
     setBusca('')
     setConsulta({ busca: '', recarga: 0 })
     setErro('')
@@ -77,21 +91,23 @@ export default function AssociarPedidosModal({
     return () => clearTimeout(timer)
   }, [busca, consulta.busca])
 
-  function alternar(id: string) {
+  function marcar(pedidos: PedidoDaViagem[], marcado: boolean) {
     setSelecionados((atual) => {
-      const novo = new Set(atual)
-      if (novo.has(id)) novo.delete(id)
-      else novo.add(id)
+      const novo = new Map(atual)
+      for (const p of pedidos) {
+        if (marcado) novo.set(p.id, p)
+        else novo.delete(p.id)
+      }
       return novo
     })
   }
 
   async function confirmar() {
-    if (enviando.current || selecionados.size === 0) return
+    if (enviando.current || selecionados.size === 0 || selecionados.size > MAX_POR_VEZ) return
     enviando.current = true
     setSalvando(true)
     setErro('')
-    const ids = Array.from(selecionados)
+    const ids = Array.from(selecionados.keys())
     try {
       await associarPedidos(viagemId, ids)
       await onAssociados(ids.length)
@@ -101,7 +117,7 @@ export default function AssociarPedidosModal({
       setErro(mensagem)
       // 404 (pedido sumiu/não é seu) e 409 (já em outra viagem / viagem finalizada):
       // a situação mudou, então recarrega a lista e os dados da viagem para não oferecer opções inválidas
-      setSelecionados(new Set())
+      setSelecionados(new Map())
       carregar()
       onViagemAlterada()
     } finally {
@@ -112,109 +128,135 @@ export default function AssociarPedidosModal({
 
   const valor = (v: number) => (ocultarValores ? VALOR_OCULTO : formatarMoeda(v))
 
+  const marcados = [...selecionados.values()]
+  const quantidade = marcados.length
+  const somar = (campo: 'valorTotal' | 'valorComissao') => marcados.reduce((soma, p) => subtrair(soma, -p[campo]), 0)
+  const [valorMarcado, comissaoMarcada] = [somar('valorTotal'), somar('valorComissao')]
+  const listadosMarcados = disponiveis.filter((p) => selecionados.has(p.id)).length
+  const todos = disponiveis.length > 0 && listadosMarcados === disponiveis.length
+
   return (
-    <Modal isOpen={isOpen} onClose={salvando ? () => {} : onClose} title="Adicionar pedidos à viagem" larguraMaxima="max-w-2xl">
-      <div className="space-y-4">
+    <Modal isOpen={isOpen} onClose={salvando ? () => {} : onClose} title="Adicionar pedidos à viagem" rotulo={viagem.titulo} larguraMaxima="max-w-[960px]">
+      <div className="flex flex-col gap-[18px]">
         <p className="text-sm text-gray-500">
-          Selecione pedidos já cadastrados. Eles não são copiados nem alterados: a viagem apenas os referencia.
-          Um pedido só pode estar em uma viagem.
+          Escolha pedidos já cadastrados. Eles não são copiados nem alterados, e cada pedido só pode estar em uma viagem.
         </p>
 
-        <div className="relative">
-          <label htmlFor="busca-pedidos" className="sr-only">Buscar pedidos</label>
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" aria-hidden="true" />
-          <input
-            id="busca-pedidos"
-            type="search"
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-            placeholder="Buscar por cliente, marca ou cidade"
-            className="w-full pl-9 pr-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+        <div className="flex flex-col gap-6 md:flex-row">
+          <div className="flex min-w-0 flex-1 flex-col gap-3.5">
+            <div className="relative">
+              <label htmlFor="busca-pedidos" className="sr-only">Buscar pedidos</label>
+              <Search size={18} className="absolute top-1/2 left-3.5 -translate-y-1/2 text-gray-400" aria-hidden="true" />
+              <input
+                id="busca-pedidos"
+                type="search"
+                value={busca}
+                onChange={(e) => setBusca(e.target.value)}
+                placeholder="Buscar por cliente, marca ou cidade"
+                className={`${classeCampo()} bg-[#f8fafc]! pl-[42px]!`}
+              />
+            </div>
+
+            {carregando ? (
+              <Carregando rotulo="Carregando pedidos…"><EsqueletoLista visualizacao="lista" linhas={5} /></Carregando>
+            ) : erroCarga ? (
+              <ErroCarregamento mensagem={erroCarga} recarregar={carregar} />
+            ) : disponiveis.length === 0 ? (
+              <p className="border border-gray-200 bg-[#f8fafc] px-4 py-8 text-center text-sm text-gray-500">
+                {consulta.busca
+                  ? 'Nenhum pedido encontrado para essa busca.'
+                  : 'Nenhum pedido disponível. Todos os seus pedidos já estão associados a alguma viagem, ou ainda não há pedidos cadastrados.'}
+              </p>
+            ) : (
+              <div className="border border-gray-200">
+                <label className="flex min-h-11 cursor-pointer items-center gap-3 border-b border-gray-200 bg-[#f8fafc] px-4 text-xs font-bold uppercase tracking-widest text-gray-500">
+                  <input
+                    type="checkbox"
+                    checked={todos}
+                    ref={(el) => { if (el) el.indeterminate = listadosMarcados > 0 && !todos }}
+                    onChange={() => marcar(disponiveis, !todos)}
+                    disabled={salvando}
+                    className="size-[18px] shrink-0 accent-acao"
+                  />
+                  Selecionar todos · {disponiveis.length} {disponiveis.length === 1 ? 'disponível' : 'disponíveis'}
+                </label>
+                <ul className="max-h-[45vh] divide-y divide-gray-100 overflow-y-auto">
+                  {disponiveis.map((p) => {
+                    const marcado = selecionados.has(p.id)
+                    return (
+                      <li key={p.id}>
+                        <label className={`flex min-w-0 cursor-pointer items-center gap-3 px-4 py-3 transition-colors ${marcado ? 'bg-[#eef4ff] hover:bg-[#dfe9ff]' : 'hover:bg-[#f8fafc]'}`}>
+                          <input
+                            type="checkbox"
+                            checked={marcado}
+                            onChange={() => marcar([p], !marcado)}
+                            disabled={salvando}
+                            className="size-[18px] shrink-0 accent-acao"
+                          />
+                          <span aria-hidden="true" className={`flex size-10 shrink-0 items-center justify-center text-sm font-extrabold max-md:hidden ${marcado ? 'bg-acao text-white' : 'bg-selo text-marca'}`}>{sigla(p.cliente)}</span>
+                          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                            <span className="text-[15px] font-semibold text-gray-800 wrap-anywhere">{p.cliente}</span>
+                            <span className="text-[13px] leading-[18px] text-gray-500 wrap-anywhere">
+                              {p.marcaNome ?? 'Marca removida'} · {localidade(p)} · {formatarData(p.dataCadastro)}
+                              {p.quantPares !== null && ` · ${contarPares(p.quantPares)}`}
+                            </span>
+                          </span>
+                          <span className="flex shrink-0 flex-col gap-0.5 text-right whitespace-nowrap tabular-nums">
+                            <span className="text-[15px] font-extrabold tracking-[-0.01em] text-titulo">{valor(p.valorTotal)}</span>
+                            <span className="text-xs text-marca">Comissão {valor(p.valorComissao)}</span>
+                          </span>
+                        </label>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </div>
+            )}
+
+            {!carregando && disponiveis.length >= LIMITE_PEDIDOS_DISPONIVEIS && (
+              <p className="text-xs text-gray-500">
+                Mostrando os {LIMITE_PEDIDOS_DISPONIVEIS} pedidos mais recentes. Use a busca para encontrar os outros.
+              </p>
+            )}
+          </div>
+
+          <PainelImpacto
+            titulo="Como a viagem fica"
+            nota="Atualiza conforme você marca os pedidos."
+            linhas={[
+              { rotulo: 'Pedidos', valor: quantidade ? `${viagem.quantidadePedidos} → ${viagem.quantidadePedidos + quantidade}` : `${viagem.quantidadePedidos}` },
+              { rotulo: 'Valor dos pedidos', valor: valor(subtrair(viagem.totalVendas, -valorMarcado)) },
+              { rotulo: 'Comissão', valor: `+ ${valor(comissaoMarcada)}` },
+            ]}
+            lucroAntes={viagem.lucro}
+            depois={impactoNaViagem(viagem, { comissao: comissaoMarcada })}
+            oculto={ocultarValores}
           />
         </div>
 
-        {erro && (
-          <div role="alert" className="flex items-start gap-2 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
-            <AlertCircle size={18} className="shrink-0 mt-0.5" aria-hidden="true" />
-            <span className="wrap-break-word">{erro}</span>
+        {(erro || quantidade > MAX_POR_VEZ) && (
+          <div role="alert" className="flex items-start gap-2 border border-red-200 bg-red-50 p-3 text-sm text-perigo">
+            <AlertCircle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
+            <span className="wrap-anywhere">{erro || `Selecione no máximo ${MAX_POR_VEZ} pedidos por vez.`}</span>
           </div>
         )}
 
-        {carregando ? (
-          <div className="flex justify-center py-10" role="status" aria-live="polite">
-            <div className="w-7 h-7 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" aria-hidden="true" />
-            <span className="sr-only">Carregando pedidos…</span>
-          </div>
-        ) : erroCarga ? (
-          <div role="alert" className="flex flex-col sm:flex-row sm:items-center gap-3 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
-            <span className="wrap-break-word">{erroCarga}</span>
-            <button type="button" onClick={carregar} className="sm:ml-auto px-3 py-1.5 font-medium bg-white border border-red-300 rounded-lg hover:bg-red-100">
-              Tentar novamente
-            </button>
-          </div>
-        ) : disponiveis.length === 0 ? (
-          <p className="py-8 text-center text-sm text-gray-500">
-            {consulta.busca
-              ? 'Nenhum pedido encontrado para essa busca.'
-              : 'Nenhum pedido disponível. Todos os seus pedidos já estão associados a alguma viagem, ou ainda não há pedidos cadastrados.'}
+        <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
+          <p aria-live="polite" className="text-sm text-gray-500 max-md:w-full md:mr-auto">
+            <strong className="text-titulo">{quantidade} {quantidade === 1 ? 'selecionado' : 'selecionados'}</strong>
+            {quantidade > 0 && ` · ${valor(valorMarcado)}`}
           </p>
-        ) : (
-          <ul className="max-h-[45vh] overflow-y-auto divide-y divide-gray-100 border border-gray-200 rounded-lg">
-            {disponiveis.map((p) => {
-              const marcado = selecionados.has(p.id)
-              return (
-                <li key={p.id}>
-                  <label className={`flex items-start gap-3 p-3 cursor-pointer min-w-0 ${marcado ? 'bg-blue-50' : 'hover:bg-gray-50'}`}>
-                    <input
-                      type="checkbox"
-                      checked={marcado}
-                      onChange={() => alternar(p.id)}
-                      disabled={salvando}
-                      className="mt-1 h-4 w-4 shrink-0"
-                    />
-                    <span className="flex-1 min-w-0 text-sm">
-                      <span className="block font-medium text-gray-800 wrap-break-word">{p.cliente}</span>
-                      <span className="block text-gray-500 wrap-break-word">
-                        {p.marcaNome ?? 'Marca removida'} · {localidade(p)} · {formatarData(p.dataCadastro)}
-                      </span>
-                    </span>
-                    <span className="shrink-0 font-medium text-gray-800 text-sm" aria-label={ocultarValores ? 'Valor oculto' : undefined}>
-                      {valor(p.valorTotal)}
-                    </span>
-                  </label>
-                </li>
-              )
-            })}
-          </ul>
-        )}
-
-        {!carregando && disponiveis.length >= LIMITE_PEDIDOS_DISPONIVEIS && (
-          <p className="text-xs text-gray-500">
-            Mostrando os {LIMITE_PEDIDOS_DISPONIVEIS} pedidos mais recentes. Use a busca para encontrar os outros.
-          </p>
-        )}
-
-        <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-3 pt-2">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={salvando}
-            className="px-4 py-2 text-sm text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50"
-          >
+          <button type="button" onClick={onClose} disabled={salvando} className={`${BOTAO} border border-gray-300 bg-white text-gray-700 hover:bg-gray-100 max-md:flex-1`}>
             Cancelar
           </button>
           <button
             type="button"
             onClick={confirmar}
-            disabled={salvando || selecionados.size === 0}
-            className="flex items-center justify-center gap-2 px-6 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+            disabled={salvando || quantidade === 0 || quantidade > MAX_POR_VEZ}
+            className={`${BOTAO} bg-acao text-white hover:bg-acao-hover max-md:flex-[1.6]`}
           >
-            {salvando && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}
-            {salvando
-              ? 'Associando…'
-              : selecionados.size === 0
-                ? 'Associar pedidos'
-                : `Associar ${selecionados.size} ${selecionados.size === 1 ? 'pedido' : 'pedidos'}`}
+            {salvando && <Loader2 size={18} className="animate-spin" aria-hidden="true" />}
+            {quantidade === 0 ? 'Associar pedidos' : `Associar ${quantidade} ${quantidade === 1 ? 'pedido' : 'pedidos'}`}
           </button>
         </div>
       </div>

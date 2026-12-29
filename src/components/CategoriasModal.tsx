@@ -1,7 +1,10 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { AlertCircle, Check, Loader2, Pencil, Plus, Trash2, X } from 'lucide-react'
+import { Check, Loader2, Lock, Pencil, Plus, Trash2 } from 'lucide-react'
+import { doCampo } from '@/components/Campo'
+import ErroCarregamento from '@/components/ErroCarregamento'
+import { Carregando, EsqueletoLista } from '@/components/Esqueleto'
 import Modal from '@/components/Modal'
 import {
   atualizarCategoria, CategoriaDespesa, criarCategoria, excluirCategoria,
@@ -15,12 +18,11 @@ interface CategoriasModalProps {
   onClose: (alterou: boolean) => void
 }
 
-const inputClass = (erro?: string) =>
-  `w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 outline-none transition-colors bg-white ${
-    erro
-      ? 'border-red-400 focus:ring-red-400 focus:border-red-400'
-      : 'border-gray-300 focus:ring-blue-500 focus:border-blue-500'
-  }`
+const BOTAO = 'inline-flex min-h-11 items-center justify-center gap-2 px-4 text-sm font-semibold whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-60'
+const PRIMARIO = `${BOTAO} bg-acao text-white hover:bg-acao-hover`
+const SECUNDARIO = `${BOTAO} border border-gray-300 bg-white text-gray-700 hover:bg-gray-100`
+const ICONE = 'inline-flex size-11 shrink-0 items-center justify-center transition-colors'
+const TITULO = 'flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em]'
 
 export default function CategoriasModal({ isOpen, onClose }: CategoriasModalProps) {
   const [categorias, setCategorias] = useState<CategoriaDespesa[]>([])
@@ -35,6 +37,7 @@ export default function CategoriasModal({ isOpen, onClose }: CategoriasModalProp
   const [nomeEdicao, setNomeEdicao] = useState('')
   const [erroEdicao, setErroEdicao] = useState('')
   const [salvandoEdicao, setSalvandoEdicao] = useState(false)
+  const [confirmandoId, setConfirmandoId] = useState<string | null>(null)
   const [excluindoId, setExcluindoId] = useState<string | null>(null)
 
   const alterou = useRef(false)
@@ -57,6 +60,7 @@ export default function CategoriasModal({ isOpen, onClose }: CategoriasModalProp
     setNovoNome('')
     setErroNovo('')
     setEditandoId(null)
+    setConfirmandoId(null)
     setErroEdicao('')
     carregar()
   }, [isOpen, carregar])
@@ -83,6 +87,7 @@ export default function CategoriasModal({ isOpen, onClose }: CategoriasModalProp
   }
 
   function iniciarEdicao(c: CategoriaDespesa) {
+    setConfirmandoId(null)
     setEditandoId(c.id)
     setNomeEdicao(c.nome)
     setErroEdicao('')
@@ -110,7 +115,6 @@ export default function CategoriasModal({ isOpen, onClose }: CategoriasModalProp
   }
 
   async function excluir(c: CategoriaDespesa) {
-    if (!window.confirm(`Excluir a categoria "${c.nome}"?`)) return
     setExcluindoId(c.id)
     try {
       await excluirCategoria(c.id)
@@ -123,6 +127,7 @@ export default function CategoriasModal({ isOpen, onClose }: CategoriasModalProp
       await carregar()
     } finally {
       setExcluindoId(null)
+      setConfirmandoId(null)
     }
   }
 
@@ -130,135 +135,117 @@ export default function CategoriasModal({ isOpen, onClose }: CategoriasModalProp
   const padrao = categorias.filter((c) => c.padrao)
   const personalizadas = categorias.filter((c) => !c.padrao)
 
+  // Esc cancela só a linha: sem parar o evento aqui, o Modal também o receberia e fecharia
+  const aoEsc = (cancelar: () => void) => (e: React.KeyboardEvent) => {
+    if (e.key !== 'Escape') return
+    e.nativeEvent.stopImmediatePropagation()
+    cancelar()
+  }
+
   return (
-    <Modal isOpen={isOpen} onClose={fechar} title="Categorias de despesa" larguraMaxima="max-w-xl">
-      <div className="space-y-5">
-        {/* Nova categoria */}
-        <div>
-          <label htmlFor="nova-categoria" className="block text-sm font-medium text-gray-700 mb-2">Nova categoria</label>
-          <div className="flex flex-col sm:flex-row gap-2">
+    <Modal isOpen={isOpen} onClose={fechar} title="Categorias de despesa" rotulo="Despesas" larguraMaxima="max-w-[640px]">
+      <div className="flex flex-col gap-7">
+        <div className="flex flex-col gap-2">
+          <label htmlFor="nova-categoria" className="text-sm font-medium text-gray-700">Nova categoria</label>
+          <div className="flex gap-2">
             <input
-              id="nova-categoria"
+              {...doCampo('nova-categoria', erroNovo)}
               type="text"
               value={novoNome}
-              onChange={(e) => setNovoNome(e.target.value)}
+              onChange={(e) => { setNovoNome(e.target.value); setErroNovo('') }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
                   e.preventDefault()
-                  criar()
+                  if (!criando) criar()
                 }
               }}
-              maxLength={MAX_NOME_CATEGORIA + 10}
-              aria-invalid={!!erroNovo}
+              maxLength={MAX_NOME_CATEGORIA}
               placeholder="Ex.: Pedágio"
-              className={inputClass(erroNovo)}
-              aria-describedby={erroNovo ? 'nova-categoria-erro' : undefined}
             />
-            <button
-              type="button"
-              onClick={criar}
-              disabled={criando}
-              className="flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-60 disabled:cursor-not-allowed shrink-0"
-            >
-              {criando ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />}
+            <button type="button" onClick={criar} disabled={criando} className={`${PRIMARIO} shrink-0`}>
+              {criando ? <Loader2 size={18} className="animate-spin" aria-hidden="true" /> : <Plus size={18} aria-hidden="true" />}
               Adicionar
             </button>
           </div>
-          {erroNovo && <p id="nova-categoria-erro" role="alert" className="text-xs text-red-600 mt-1">{erroNovo}</p>}
+          {erroNovo
+            ? <p id="nova-categoria-erro" role="alert" className="text-[13px] font-medium text-perigo">{erroNovo}</p>
+            : <p className="text-xs text-gray-500">Até {MAX_NOME_CATEGORIA} caracteres. Ela aparece na hora no formulário de despesa.</p>}
         </div>
 
         {carregando && categorias.length === 0 ? (
-          <div className="flex justify-center py-8" role="status" aria-live="polite">
-            <div className="w-7 h-7 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" aria-hidden="true" />
-            <span className="sr-only">Carregando categorias…</span>
-          </div>
+          <Carregando rotulo="Carregando categorias…"><EsqueletoLista visualizacao="lista" linhas={5} /></Carregando>
         ) : erroCarga && categorias.length === 0 ? (
-          <div role="alert" className="flex flex-col sm:flex-row sm:items-center gap-3 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
-            <div className="flex items-start gap-2 min-w-0">
-              <AlertCircle size={18} className="shrink-0 mt-0.5" aria-hidden="true" />
-              <span className="wrap-break-word">{erroCarga}</span>
-            </div>
-            <button type="button" onClick={carregar} className="sm:ml-auto px-3 py-1.5 font-medium bg-white border border-red-300 rounded-lg hover:bg-red-100">
-              Tentar novamente
-            </button>
-          </div>
+          <ErroCarregamento mensagem={erroCarga} recarregar={carregar} />
         ) : (
           <>
-            <section aria-labelledby="cat-personalizadas">
-              <h4 id="cat-personalizadas" className="text-sm font-medium text-gray-500 mb-2">Minhas categorias</h4>
+            <section aria-labelledby="cat-personalizadas" className="flex flex-col gap-2.5">
+              <h3 className={`${TITULO} text-acao`}>
+                <span aria-hidden="true" className="size-2 shrink-0 bg-acao" />
+                <span id="cat-personalizadas">Minhas categorias</span>
+                <span className="text-gray-500">· {personalizadas.length}</span>
+              </h3>
               {personalizadas.length === 0 ? (
-                <p className="text-sm text-gray-500 py-3">Você ainda não criou categorias. Use o campo acima para adicionar a primeira.</p>
+                <p className="border border-gray-200 bg-[#f8fafc] p-4 text-sm text-gray-500">Você ainda não criou categorias. Use o campo acima para adicionar a primeira.</p>
               ) : (
-                <ul className="divide-y divide-gray-100 border border-gray-200 rounded-lg">
+                <ul className="divide-y divide-gray-100 border border-gray-200">
                   {personalizadas.map((c) => (
-                    <li key={c.id} className="p-3 min-w-0">
+                    <li key={c.id} className="min-w-0">
                       {editandoId === c.id ? (
-                        <div className="space-y-2">
-                          <label htmlFor={`edit-${c.id}`} className="sr-only">Nome da categoria</label>
-                          <div className="flex flex-col sm:flex-row gap-2">
+                        <div className="flex flex-col gap-1.5 bg-[#f8fafc] p-3 pl-4">
+                          <label htmlFor={`edit-${c.id}`} className="text-xs font-bold uppercase tracking-widest text-marca">
+                            Renomeando<span className="sr-only"> {c.nome}</span>
+                          </label>
+                          <div className="flex gap-2 max-md:flex-wrap">
                             <input
-                              id={`edit-${c.id}`}
+                              {...doCampo(`edit-${c.id}`, erroEdicao)}
                               type="text"
                               value={nomeEdicao}
-                              onChange={(e) => setNomeEdicao(e.target.value)}
+                              onChange={(e) => { setNomeEdicao(e.target.value); setErroEdicao('') }}
                               onKeyDown={(e) => {
                                 if (e.key === 'Enter') {
                                   e.preventDefault()
-                                  salvarEdicao(c)
-                                } else if (e.key === 'Escape') {
-                                  e.stopPropagation() // cancela só a edição, sem fechar o modal
-                                  setEditandoId(null)
-                                }
+                                  if (!salvandoEdicao) salvarEdicao(c)
+                                } else aoEsc(() => setEditandoId(null))(e)
                               }}
-                              maxLength={MAX_NOME_CATEGORIA + 10}
+                              maxLength={MAX_NOME_CATEGORIA}
                               autoFocus
-                              aria-invalid={!!erroEdicao}
-                              className={inputClass(erroEdicao)}
                             />
-                            <div className="flex gap-2 shrink-0">
-                              <button
-                                type="button"
-                                onClick={() => salvarEdicao(c)}
-                                disabled={salvandoEdicao}
-                                aria-label="Salvar nome da categoria"
-                                className="flex items-center justify-center gap-1 px-3 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-60"
-                              >
-                                {salvandoEdicao ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Check size={16} aria-hidden="true" />}
-                                Salvar
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setEditandoId(null)}
-                                disabled={salvandoEdicao}
-                                aria-label="Cancelar edição"
-                                className="px-3 py-2 text-gray-600 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50"
-                              >
-                                <X size={16} aria-hidden="true" />
-                              </button>
-                            </div>
+                            <button type="button" onClick={() => salvarEdicao(c)} disabled={salvandoEdicao} aria-label="Salvar nome da categoria" className={`${PRIMARIO} max-md:flex-1`}>
+                              {salvandoEdicao ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Check size={16} aria-hidden="true" />}
+                              Salvar
+                            </button>
+                            <button type="button" onClick={() => setEditandoId(null)} disabled={salvandoEdicao} className={`${SECUNDARIO} max-md:flex-1`}>
+                              Cancelar
+                            </button>
                           </div>
-                          {erroEdicao && <p role="alert" className="text-xs text-red-600">{erroEdicao}</p>}
+                          {erroEdicao
+                            ? <p id={`edit-${c.id}-erro`} role="alert" className="text-[13px] font-medium text-perigo">{erroEdicao}</p>
+                            : <p className="text-xs text-gray-500">As despesas que já usam essa categoria passam a mostrar o nome novo. · {nomeEdicao.length}/{MAX_NOME_CATEGORIA}</p>}
+                        </div>
+                      ) : confirmandoId === c.id ? (
+                        <div role="group" aria-label={`Excluir ${c.nome}`} onKeyDown={aoEsc(() => setConfirmandoId(null))} className="flex flex-wrap items-center gap-3 bg-red-50 p-3 pl-4">
+                          <div className="flex min-w-0 flex-[1_1_240px] flex-col gap-0.5">
+                            <p className="text-[15px] font-semibold text-[#991b1b] wrap-anywhere">Excluir “{c.nome}”?</p>
+                            <p id={`excluir-${c.id}`} className="text-[13px] text-[#7f1d1d]">Se alguma despesa usar essa categoria, a exclusão é bloqueada.</p>
+                          </div>
+                          <div className="flex gap-2 max-md:w-full">
+                            <button type="button" autoFocus onClick={() => setConfirmandoId(null)} disabled={excluindoId === c.id} aria-describedby={`excluir-${c.id}`} className={`${SECUNDARIO} max-md:flex-1`}>
+                              Cancelar
+                            </button>
+                            <button type="button" onClick={() => excluir(c)} disabled={excluindoId === c.id} className={`${BOTAO} bg-perigo text-white hover:bg-[#991b1b] max-md:flex-1`}>
+                              {excluindoId === c.id && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}
+                              Excluir
+                            </button>
+                          </div>
                         </div>
                       ) : (
-                        <div className="flex items-center gap-3">
-                          <span className="flex-1 min-w-0 text-sm font-medium text-gray-800 wrap-break-word">{c.nome}</span>
-                          <span className="px-2 py-0.5 text-xs rounded-full bg-blue-50 text-blue-700 shrink-0">Personalizada</span>
-                          <button
-                            type="button"
-                            onClick={() => iniciarEdicao(c)}
-                            aria-label={`Editar categoria ${c.nome}`}
-                            className="p-2 rounded-lg text-gray-600 hover:bg-gray-100 transition-colors"
-                          >
-                            <Pencil size={16} aria-hidden="true" />
+                        <div className="flex items-center py-1.5 pr-1.5 pl-4 transition-colors hover:bg-[#f8fafc]">
+                          <span className="min-w-0 flex-1 text-[15px] font-semibold text-gray-800 wrap-anywhere">{c.nome}</span>
+                          <button type="button" onClick={() => iniciarEdicao(c)} aria-label={`Renomear categoria ${c.nome}`} title="Renomear" className={`${ICONE} text-gray-500 hover:bg-[#eef2f7] hover:text-marca`}>
+                            <Pencil size={18} aria-hidden="true" />
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => excluir(c)}
-                            disabled={excluindoId === c.id}
-                            aria-label={`Excluir categoria ${c.nome}`}
-                            className="p-2 rounded-lg text-red-600 hover:bg-red-50 transition-colors disabled:opacity-40"
-                          >
-                            <Trash2 size={16} aria-hidden="true" />
+                          <button type="button" onClick={() => { setEditandoId(null); setConfirmandoId(c.id) }} aria-label={`Excluir categoria ${c.nome}`} title="Excluir" className={`${ICONE} text-perigo hover:bg-red-50`}>
+                            <Trash2 size={18} aria-hidden="true" />
                           </button>
                         </div>
                       )}
@@ -268,29 +255,26 @@ export default function CategoriasModal({ isOpen, onClose }: CategoriasModalProp
               )}
             </section>
 
-            <section aria-labelledby="cat-padrao">
-              <h4 id="cat-padrao" className="text-sm font-medium text-gray-500 mb-2">Categorias padrão</h4>
-              <ul className="divide-y divide-gray-100 border border-gray-200 rounded-lg">
+            <section aria-labelledby="cat-padrao" className="flex flex-col gap-2.5">
+              <h3 className={`${TITULO} text-gray-500`}>
+                <span aria-hidden="true" className="size-2 shrink-0 bg-gray-400" />
+                <span id="cat-padrao">Categorias padrão</span>
+              </h3>
+              <ul className="flex flex-wrap gap-2">
                 {padrao.map((c) => (
-                  <li key={c.id} className="flex items-center gap-3 p-3">
-                    <span className="flex-1 min-w-0 text-sm text-gray-800">{c.nome}</span>
-                    <span className="px-2 py-0.5 text-xs rounded-full bg-gray-100 text-gray-600 shrink-0">Padrão</span>
+                  <li key={c.id} className="inline-flex min-h-9 items-center gap-2 bg-gray-100 px-3 text-sm font-medium text-gray-700">
+                    <Lock size={14} className="text-gray-400" aria-hidden="true" />
+                    {c.nome}
                   </li>
                 ))}
               </ul>
-              <p className="text-xs text-gray-400 mt-2">As categorias padrão ficam disponíveis para todos e não podem ser editadas nem excluídas.</p>
+              <p className="text-xs text-gray-500">Disponíveis para todos. Não podem ser renomeadas nem excluídas.</p>
             </section>
           </>
         )}
 
-        <div className="flex justify-end pt-1">
-          <button
-            type="button"
-            onClick={fechar}
-            className="px-4 py-2 text-sm text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
-          >
-            Fechar
-          </button>
+        <div className="flex justify-end">
+          <button type="button" onClick={fechar} className={`${SECUNDARIO} max-md:flex-1`}>Fechar</button>
         </div>
       </div>
     </Modal>

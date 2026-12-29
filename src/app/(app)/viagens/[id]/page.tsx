@@ -306,7 +306,7 @@ export default function DetalheViagemPage() {
       <AssociarPedidosModal
         isOpen={modalPedidos}
         onClose={() => setModalPedidos(false)}
-        viagemId={viagem.id}
+        viagem={viagem}
         ocultarValores={oculto}
         onAssociados={async (qtd) => {
           notificar.sucesso(qtd === 1 ? 'Pedido associado à viagem.' : `${qtd} pedidos associados à viagem.`)
@@ -333,6 +333,8 @@ export default function DetalheViagemPage() {
       <DespesaModal
         isOpen={modalAberto}
         onClose={() => setModalAberto(false)}
+        viagem={viagem}
+        oculto={oculto}
         despesa={emEdicao}
         onSave={salvarDespesa}
       />

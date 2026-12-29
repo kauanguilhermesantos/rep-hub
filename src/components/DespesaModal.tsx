@@ -1,47 +1,52 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { AlertCircle, Loader2, Plus } from 'lucide-react'
+import { AlertCircle, Loader2, Plus, Tag } from 'lucide-react'
+import Campo, { classeCampo, doCampo } from '@/components/Campo'
+import Chips from '@/components/Chips'
+import { Bloco, Carregando } from '@/components/Esqueleto'
+import { ICONES } from '@/components/ListasViagem'
 import Modal from '@/components/Modal'
+import PainelImpacto from '@/components/PainelImpacto'
+import { subtrair } from '@/lib/acerto'
 import { ApiError } from '@/lib/ApiError'
 import { Despesa, DespesaPayload, FORMAS_PAGAMENTO, FormaPagamento, interpretarValor } from '@/services/despesasService'
 import { CategoriaDespesa, criarCategoria, listarCategorias, MAX_NOME_CATEGORIA, validarNomeCategoria } from '@/services/categoriasService'
 import { notificar } from '@/services/notificacoesService'
+import type { Viagem } from '@/services/viagensService'
 import { hojeIso } from '@/lib/formatoHora'
+import { formatarMoeda } from '@/lib/formatoMoeda'
+import { impactoNaViagem } from '@/lib/impactoViagem'
+import { VALOR_OCULTO } from '@/lib/useOcultarValores'
 
 interface DespesaModalProps {
   isOpen: boolean
   onClose: () => void
+  viagem: Viagem
+  oculto: boolean
   // Se informada, o modal edita essa despesa; senão, cadastra uma nova
   despesa?: Despesa | null
   // Deve lançar erro em caso de falha (a mensagem do backend é exibida aqui)
   onSave: (payload: DespesaPayload) => Promise<void>
 }
 
-// Valor especial do <select> que abre o cadastro de categoria dentro do próprio formulário
-const NOVA_CATEGORIA = '__nova__'
-
 const MAX_DESCRICAO = 200
 const MAX_OBSERVACOES = 500
 
-const inputClass = (erro?: string) =>
-  `w-full px-4 py-2 border rounded-lg focus:ring-2 outline-none transition-colors bg-white ${
-    erro
-      ? 'border-red-400 focus:ring-red-400 focus:border-red-400'
-      : 'border-gray-300 focus:ring-blue-500 focus:border-blue-500'
-  }`
+const BOTAO = 'inline-flex min-h-11 items-center justify-center gap-2 px-5 text-[15px] font-semibold whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-60 max-md:px-3'
 
 function valorParaCampo(valor: number): string {
   return valor.toFixed(2).replace('.', ',')
 }
 
-export default function DespesaModal({ isOpen, onClose, despesa, onSave }: DespesaModalProps) {
+export default function DespesaModal({ isOpen, onClose, viagem, oculto, despesa, onSave }: DespesaModalProps) {
   const editando = !!despesa
 
-  const [categoria, setCategoria] = useState('') // id da categoria, ou '' / NOVA_CATEGORIA
+  const [categoria, setCategoria] = useState('') // id da categoria
   const [categorias, setCategorias] = useState<CategoriaDespesa[]>([])
   const [carregandoCategorias, setCarregandoCategorias] = useState(false)
   const [erroCategorias, setErroCategorias] = useState('')
+  const [novaAberta, setNovaAberta] = useState(false)
   const [nomeNovaCategoria, setNomeNovaCategoria] = useState('')
   const [erroNovaCategoria, setErroNovaCategoria] = useState('')
   const [criandoCategoria, setCriandoCategoria] = useState(false)
@@ -54,6 +59,18 @@ export default function DespesaModal({ isOpen, onClose, despesa, onSave }: Despe
   const [erroGeral, setErroGeral] = useState('')
   const [salvando, setSalvando] = useState(false)
   const enviando = useRef(false)
+  const formulario = useRef<HTMLFormElement>(null)
+  const focarErro = useRef(false)
+
+  // Só depois de tentar salvar: no celular o campo com erro pode estar fora da tela
+  useEffect(() => {
+    if (!focarErro.current) return
+    focarErro.current = false
+    const alvo = formulario.current?.querySelector<HTMLElement>('[aria-invalid="true"]')
+    ;(alvo?.querySelector<HTMLElement>('input') ?? alvo)?.focus()
+  }, [erros])
+
+  const limpar = (campo: string) => setErros((atuais) => ({ ...atuais, [campo]: '' }))
 
   const carregarCategorias = useCallback(async () => {
     setCarregandoCategorias(true)
@@ -71,6 +88,7 @@ export default function DespesaModal({ isOpen, onClose, despesa, onSave }: Despe
   useEffect(() => {
     if (!isOpen) return
     carregarCategorias()
+    setNovaAberta(false)
     setNomeNovaCategoria('')
     setErroNovaCategoria('')
     setCategoria(despesa?.categoria ?? '')
@@ -87,7 +105,7 @@ export default function DespesaModal({ isOpen, onClose, despesa, onSave }: Despe
 
   function validar(): Record<string, string> {
     const novos: Record<string, string> = {}
-    if (!categoria || categoria === NOVA_CATEGORIA) novos.categoria = 'Selecione uma categoria'
+    if (!categoria) novos.categoria = 'Selecione uma categoria'
 
     if (!descricao.trim()) novos.descricao = 'A descrição é obrigatória'
     else if (descricao.trim().length > MAX_DESCRICAO) novos.descricao = `A descrição deve ter no máximo ${MAX_DESCRICAO} caracteres`
@@ -122,7 +140,8 @@ export default function DespesaModal({ isOpen, onClose, despesa, onSave }: Despe
       await carregarCategorias()
       setCategoria(nova.id)
       setNomeNovaCategoria('')
-      setErros((e) => ({ ...e, categoria: '' }))
+      setNovaAberta(false)
+      limpar('categoria')
       notificar.sucesso(`Categoria "${nova.nome}" criada.`)
     } catch (err) {
       setErroNovaCategoria(err instanceof Error ? err.message : 'Não foi possível criar a categoria')
@@ -137,6 +156,7 @@ export default function DespesaModal({ isOpen, onClose, despesa, onSave }: Despe
 
     setErroGeral('')
     const novos = validar()
+    focarErro.current = true
     setErros(novos)
     if (Object.keys(novos).length > 0) return
 
@@ -153,7 +173,10 @@ export default function DespesaModal({ isOpen, onClose, despesa, onSave }: Despe
       })
       onClose()
     } catch (err) {
-      if (err instanceof ApiError && err.fieldErrors) setErros(err.fieldErrors)
+      if (err instanceof ApiError && err.fieldErrors) {
+        focarErro.current = true
+        setErros(err.fieldErrors)
+      }
       setErroGeral(err instanceof Error ? err.message : 'Não foi possível salvar a despesa')
     } finally {
       enviando.current = false
@@ -161,210 +184,143 @@ export default function DespesaModal({ isOpen, onClose, despesa, onSave }: Despe
     }
   }
 
+  const moeda = (v: number) => (oculto ? VALOR_OCULTO : formatarMoeda(v))
+  const numero = interpretarValor(valor) ?? 0
+  // Editando, a conta parte da viagem sem esta despesa
+  const semEsta = subtrair(viagem.totalDespesas, despesa?.valor ?? 0)
+  const depois = impactoNaViagem(viagem, { despesas: subtrair(numero, despesa?.valor ?? 0) })
+
+  const opcoes = categorias.map((c) => ({ valor: c.id, nome: c.nome, Icone: ICONES[c.id] ?? Tag }))
+  // Despesa antiga cuja categoria não existe mais, ou lista que não carregou: a escolha atual continua visível
+  if (despesa && !carregandoCategorias && !categorias.some((c) => c.id === despesa.categoria)) {
+    opcoes.push({ valor: despesa.categoria, nome: despesa.categoriaNome, Icone: ICONES[despesa.categoria] ?? Tag })
+  }
+
   return (
-    <Modal isOpen={isOpen} onClose={salvando ? () => {} : onClose} title={editando ? 'Editar despesa' : 'Nova despesa'}>
-      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+    <Modal isOpen={isOpen} onClose={salvando ? () => {} : onClose} title={editando ? 'Editar despesa' : 'Nova despesa'} rotulo={viagem.titulo} larguraMaxima="max-w-[900px]">
+      <form ref={formulario} onSubmit={handleSubmit} noValidate className="flex flex-col gap-[18px]">
+        <div className="flex flex-col gap-6 md:flex-row">
+          <div className="flex min-w-0 flex-1 flex-col gap-[18px]">
+            <p className="text-[13px] text-gray-500"><span className="text-perigo">*</span> Campos obrigatórios</p>
+
+            {carregandoCategorias && categorias.length === 0 ? (
+              <Carregando rotulo="Carregando categorias…">
+                <Bloco className="mb-2 h-5 w-20" />
+                <div className="flex flex-wrap gap-2">
+                  {['w-32', 'w-36', 'w-36', 'w-28', 'w-40', 'w-24', 'w-36'].map((largura, i) => <Bloco key={i} className={`h-11 xl:h-10 ${largura}`} />)}
+                </div>
+              </Carregando>
+            ) : (
+              <Chips id="desp-categoria" rotulo="Categoria" opcoes={opcoes} valor={categoria} erro={erros.categoria} onChange={(id) => { setCategoria(id); limpar('categoria') }}>
+                <button
+                  type="button"
+                  aria-expanded={novaAberta}
+                  onClick={() => { setNovaAberta(!novaAberta); setErroNovaCategoria('') }}
+                  className="inline-flex min-h-11 items-center gap-1.5 border border-dashed border-[#93b4ff] bg-white px-3.5 text-sm font-semibold text-marca transition-colors hover:bg-gray-100 xl:min-h-10"
+                >
+                  <Plus size={16} aria-hidden="true" />
+                  Nova categoria
+                </button>
+              </Chips>
+            )}
+
+            {erroCategorias && (
+              <p role="alert" className="text-[13px] font-medium text-perigo">
+                {erroCategorias}{' '}
+                <button type="button" className="min-h-11 underline" onClick={carregarCategorias}>Tentar novamente</button>
+              </p>
+            )}
+
+            {novaAberta && (
+              <div className="flex flex-col gap-2 border border-gray-200 bg-[#f8fafc] p-3.5">
+                <label htmlFor="desp-nova-categoria" className="text-sm font-medium text-gray-700">Nome da nova categoria</label>
+                <div className="flex gap-2">
+                  <input
+                    {...doCampo('desp-nova-categoria', erroNovaCategoria)}
+                    type="text"
+                    autoFocus
+                    value={nomeNovaCategoria}
+                    onChange={(e) => { setNomeNovaCategoria(e.target.value); setErroNovaCategoria('') }}
+                    onKeyDown={(e) => {
+                      // Enter cria a categoria sem enviar o formulário de despesa
+                      if (e.key === 'Enter') {
+                        e.preventDefault()
+                        if (!criandoCategoria) criarNovaCategoria()
+                      }
+                    }}
+                    maxLength={MAX_NOME_CATEGORIA}
+                    placeholder="Ex.: Pedágio"
+                  />
+                  <button type="button" onClick={criarNovaCategoria} disabled={criandoCategoria} className={`${BOTAO} shrink-0 bg-acao text-white hover:bg-acao-hover`}>
+                    {criandoCategoria && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}
+                    Criar
+                  </button>
+                </div>
+                {erroNovaCategoria && <p id="desp-nova-categoria-erro" role="alert" className="text-[13px] font-medium text-perigo">{erroNovaCategoria}</p>}
+              </div>
+            )}
+
+            <Campo id="desp-descricao" rotulo="Descrição" obrigatorio erro={erros.descricao}>
+              <input {...doCampo('desp-descricao', erros.descricao)} type="text" maxLength={MAX_DESCRICAO} placeholder="Ex.: Almoço com cliente" value={descricao} onChange={(e) => { setDescricao(e.target.value); limpar('descricao') }} required />
+            </Campo>
+
+            <div className="grid grid-cols-2 items-start gap-3">
+              <Campo id="desp-valor" rotulo="Valor" obrigatorio erro={erros.valor}>
+                <div className="relative">
+                  <span aria-hidden="true" className="absolute inset-y-0 left-3.5 flex items-center text-[15px] text-gray-500">R$</span>
+                  <input {...doCampo('desp-valor', erros.valor)} className={`${classeCampo(erros.valor)} pl-[42px]! font-bold`} type="text" inputMode="decimal"
+                    autoComplete="off" placeholder="0,00" value={valor} onChange={(e) => { setValor(e.target.value); limpar('valor') }} required />
+                </div>
+              </Campo>
+              <Campo id="desp-data" rotulo="Data" obrigatorio erro={erros.data}>
+                <input {...doCampo('desp-data', erros.data)} type="date" value={data} max={hojeIso()} onChange={(e) => { setData(e.target.value); limpar('data') }} required />
+              </Campo>
+            </div>
+
+            <Chips
+              id="desp-forma-pagamento"
+              rotulo="Forma de pagamento"
+              opcoes={Object.entries(FORMAS_PAGAMENTO).map(([id, nome]) => ({ valor: id, nome }))}
+              valor={formaPagamento}
+              erro={erros.formaPagamento}
+              onChange={(forma) => { setFormaPagamento(forma as FormaPagamento); limpar('formaPagamento') }}
+            />
+
+            <Campo id="desp-obs" rotulo="Observações" obrigatorio={false} erro={erros.observacoes}>
+              <textarea {...doCampo('desp-obs', erros.observacoes)} className={`${classeCampo(erros.observacoes)} h-auto! resize-y py-2.5`} rows={3} maxLength={MAX_OBSERVACOES}
+                placeholder="Ex.: nota fiscal na pasta azul" value={observacoes} onChange={(e) => { setObservacoes(e.target.value); limpar('observacoes') }} />
+              <span className="self-end text-xs text-gray-500">{observacoes.length}/{MAX_OBSERVACOES}</span>
+            </Campo>
+          </div>
+
+          <PainelImpacto
+            titulo="Impacto na viagem"
+            nota="Atualiza enquanto você preenche."
+            linhas={[
+              { rotulo: editando ? 'Sem esta despesa' : 'Despesas até agora', valor: moeda(semEsta) },
+              { rotulo: 'Esta despesa', valor: `+ ${moeda(numero)}` },
+              { rotulo: 'Despesas depois', valor: moeda(depois.despesas) },
+            ]}
+            lucroAntes={viagem.lucro}
+            depois={depois}
+            oculto={oculto}
+          />
+        </div>
+
         {erroGeral && (
-          <div role="alert" className="flex items-start gap-2 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
-            <AlertCircle size={18} className="shrink-0 mt-0.5" aria-hidden="true" />
-            <span className="wrap-break-word">{erroGeral}</span>
+          <div role="alert" className="flex items-start gap-2 border border-red-200 bg-red-50 p-3 text-sm text-perigo">
+            <AlertCircle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
+            <span className="wrap-anywhere">{erroGeral}</span>
           </div>
         )}
 
-        <div>
-          <label htmlFor="desp-categoria" className="block text-sm font-medium text-gray-700 mb-2">
-            Categoria <span className="text-red-500" aria-hidden="true">*</span>
-          </label>
-          <select
-            id="desp-categoria"
-            value={categoria}
-            onChange={(e) => {
-              setCategoria(e.target.value)
-              setErroNovaCategoria('')
-            }}
-            required
-            disabled={carregandoCategorias && categorias.length === 0}
-            aria-invalid={!!erros.categoria}
-            className={inputClass(erros.categoria)}
-            aria-describedby={[(erros.categoria) && 'desp-categoria-erro', (erroCategorias) && 'desp-categoria-erro2'].filter(Boolean).join(' ') || undefined}
-          >
-            <option value="">{carregandoCategorias && categorias.length === 0 ? 'Carregando categorias…' : 'Selecione a categoria'}</option>
-            {/* Despesa antiga cuja categoria não existe mais: mantém a seleção atual visível */}
-            {despesa && categoria === despesa.categoria && !categorias.some((c) => c.id === despesa.categoria) && !carregandoCategorias && (
-              <option value={despesa.categoria}>{despesa.categoriaNome}</option>
-            )}
-            {categorias.some((c) => c.padrao) && (
-              <optgroup label="Padrão">
-                {categorias.filter((c) => c.padrao).map((c) => (
-                  <option key={c.id} value={c.id}>{c.nome}</option>
-                ))}
-              </optgroup>
-            )}
-            {categorias.some((c) => !c.padrao) && (
-              <optgroup label="Minhas categorias">
-                {categorias.filter((c) => !c.padrao).map((c) => (
-                  <option key={c.id} value={c.id}>{c.nome}</option>
-                ))}
-              </optgroup>
-            )}
-            <option value={NOVA_CATEGORIA}>+ Nova categoria…</option>
-          </select>
-          {erros.categoria && <p id="desp-categoria-erro" className="text-xs text-red-600 mt-1">{erros.categoria}</p>}
-          {erroCategorias && (
-            <p id="desp-categoria-erro2" className="text-xs text-red-600 mt-1">
-              {erroCategorias}{' '}
-              <button type="button" className="underline" onClick={carregarCategorias}>Tentar novamente</button>
-            </p>
-          )}
-
-          {categoria === NOVA_CATEGORIA && (
-            <div className="mt-3 p-3 bg-gray-50 border border-gray-200 rounded-lg space-y-2">
-              <label htmlFor="desp-nova-categoria" className="block text-sm font-medium text-gray-700">
-                Nome da nova categoria
-              </label>
-              <div className="flex flex-col sm:flex-row gap-2">
-                <input
-                  id="desp-nova-categoria"
-                  type="text"
-                  value={nomeNovaCategoria}
-                  onChange={(e) => setNomeNovaCategoria(e.target.value)}
-                  onKeyDown={(e) => {
-                    // Enter cria a categoria sem enviar o formulário de despesa
-                    if (e.key === 'Enter') {
-                      e.preventDefault()
-                      criarNovaCategoria()
-                    }
-                  }}
-                  maxLength={MAX_NOME_CATEGORIA + 10}
-                  aria-invalid={!!erroNovaCategoria}
-                  placeholder="Ex.: Pedágio"
-                  className={inputClass(erroNovaCategoria)}
-                />
-                <button
-                  type="button"
-                  onClick={criarNovaCategoria}
-                  disabled={criandoCategoria}
-                  className="flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-60 disabled:cursor-not-allowed shrink-0"
-                >
-                  {criandoCategoria ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />}
-                  Criar
-                </button>
-              </div>
-              {erroNovaCategoria && <p role="alert" className="text-xs text-red-600">{erroNovaCategoria}</p>}
-            </div>
-          )}
-        </div>
-
-        <div>
-          <label htmlFor="desp-descricao" className="block text-sm font-medium text-gray-700 mb-2">
-            Descrição <span className="text-red-500" aria-hidden="true">*</span>
-          </label>
-          <input
-            id="desp-descricao"
-            type="text"
-            value={descricao}
-            onChange={(e) => setDescricao(e.target.value)}
-            required
-            aria-invalid={!!erros.descricao}
-            placeholder="Ex.: Almoço com cliente"
-            className={inputClass(erros.descricao)}
-            aria-describedby={erros.descricao ? 'desp-descricao-erro' : undefined}
-          />
-          {erros.descricao && <p id="desp-descricao-erro" className="text-xs text-red-600 mt-1">{erros.descricao}</p>}
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label htmlFor="desp-valor" className="block text-sm font-medium text-gray-700 mb-2">
-              Valor (R$) <span className="text-red-500" aria-hidden="true">*</span>
-            </label>
-            <input
-              id="desp-valor"
-              type="text"
-              inputMode="decimal"
-              value={valor}
-              onChange={(e) => setValor(e.target.value)}
-              required
-              aria-invalid={!!erros.valor}
-              placeholder="0,00"
-              className={inputClass(erros.valor)}
-              aria-describedby={erros.valor ? 'desp-valor-erro' : undefined}
-            />
-            {erros.valor && <p id="desp-valor-erro" className="text-xs text-red-600 mt-1">{erros.valor}</p>}
-          </div>
-
-          <div>
-            <label htmlFor="desp-data" className="block text-sm font-medium text-gray-700 mb-2">
-              Data <span className="text-red-500" aria-hidden="true">*</span>
-            </label>
-            <input
-              id="desp-data"
-              type="date"
-              value={data}
-              max={hojeIso()}
-              onChange={(e) => setData(e.target.value)}
-              required
-              aria-invalid={!!erros.data}
-              className={inputClass(erros.data)}
-              aria-describedby={erros.data ? 'desp-data-erro' : undefined}
-            />
-            {erros.data && <p id="desp-data-erro" className="text-xs text-red-600 mt-1">{erros.data}</p>}
-          </div>
-        </div>
-
-        <div>
-          <label htmlFor="desp-forma-pagamento" className="block text-sm font-medium text-gray-700 mb-2">
-            Forma de pagamento <span className="text-red-500" aria-hidden="true">*</span>
-          </label>
-          <select
-            id="desp-forma-pagamento"
-            value={formaPagamento}
-            onChange={(e) => setFormaPagamento(e.target.value as FormaPagamento | '')}
-            required
-            aria-invalid={!!erros.formaPagamento}
-            className={inputClass(erros.formaPagamento)}
-            aria-describedby={erros.formaPagamento ? 'desp-forma-pagamento-erro' : undefined}
-          >
-            <option value="">Selecione a forma de pagamento</option>
-            {Object.entries(FORMAS_PAGAMENTO).map(([valor, rotulo]) => (
-              <option key={valor} value={valor}>{rotulo}</option>
-            ))}
-          </select>
-          {erros.formaPagamento && <p id="desp-forma-pagamento-erro" className="text-xs text-red-600 mt-1">{erros.formaPagamento}</p>}
-        </div>
-
-        <div>
-          <label htmlFor="desp-obs" className="block text-sm font-medium text-gray-700 mb-2">
-            Observações <span className="text-gray-400 font-normal">(opcional)</span>
-          </label>
-          <textarea
-            id="desp-obs"
-            rows={3}
-            value={observacoes}
-            onChange={(e) => setObservacoes(e.target.value)}
-            aria-invalid={!!erros.observacoes}
-            className={inputClass(erros.observacoes)}
-            aria-describedby={erros.observacoes ? 'desp-obs-erro' : undefined}
-          />
-          {erros.observacoes && <p id="desp-obs-erro" className="text-xs text-red-600 mt-1">{erros.observacoes}</p>}
-        </div>
-
-        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 pt-2">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={salvando}
-            className="px-4 py-2 text-sm text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50"
-          >
+        <div className="flex justify-end gap-3 pt-1">
+          <button type="button" onClick={onClose} disabled={salvando} className={`${BOTAO} border border-gray-300 bg-white text-gray-700 hover:bg-gray-100 max-md:flex-1`}>
             Cancelar
           </button>
-          <button
-            type="submit"
-            disabled={salvando}
-            className="flex items-center justify-center gap-2 px-6 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
-          >
-            {salvando && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}
-            {salvando ? 'Salvando…' : editando ? 'Salvar alterações' : 'Adicionar despesa'}
+          <button type="submit" disabled={salvando} className={`${BOTAO} bg-acao text-white hover:bg-acao-hover max-md:flex-[1.6]`}>
+            {salvando && <Loader2 size={18} className="animate-spin" aria-hidden="true" />}
+            {editando ? 'Salvar alterações' : 'Adicionar despesa'}
           </button>
         </div>
       </form>

@@ -8,7 +8,7 @@ import { Despesa, FORMAS_PAGAMENTO } from '@/services/despesasService'
 import type { PedidoDaViagem } from '@/services/viagemPedidosService'
 
 // Ids das categorias padrão do backend; as personalizadas usam a etiqueta
-const ICONES: Record<string, LucideIcon> = {
+export const ICONES: Record<string, LucideIcon> = {
   ALIMENTACAO: Utensils, HOSPEDAGEM: Bed, COMBUSTIVEL: Fuel, TRANSPORTE: Bus, ESTACIONAMENTO: CircleParking, OUTROS: Ellipsis,
 }
 const ROTULO = 'text-[11px] font-bold uppercase tracking-widest text-marca'
