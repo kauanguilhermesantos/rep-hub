@@ -1,4 +1,4 @@
-import { dataIsoLocal } from '@/lib/formatoHora'
+import { dataIsoLocal, formatarDataIso } from '@/lib/formatoHora'
 import type { GranularidadeSerie, PontoSerie } from '@/types/relatorio'
 
 export type IdPeriodo = 'semana' | '7d' | '30d' | '90d' | 'mes' | 'ano' | 'tudo' | 'datas'
@@ -33,6 +33,16 @@ export const OPCOES_PERIODO: { id: Exclude<IdPeriodo, 'datas'>; rotulo: string }
 ]
 
 export const OPCOES_COM_TUDO = [...OPCOES_PERIODO, { id: 'tudo' as const, rotulo: 'Tudo' }]
+
+// Relatórios comparam trechos corridos: "7 dias" no lugar de "Semana"
+export const OPCOES_RELATORIO: typeof OPCOES_PERIODO = [
+  { id: '7d', rotulo: '7 dias' },
+  { id: '30d', rotulo: '30 dias' },
+  { id: '90d', rotulo: '90 dias' },
+  { id: 'mes', rotulo: 'Mês' },
+  { id: 'ano', rotulo: 'Ano' },
+  { id: 'tudo', rotulo: 'Tudo' },
+]
 
 export const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
 
@@ -91,6 +101,16 @@ export function periodoAnterior(p: PeriodoEscolhido): { inicio: string; fim: str
     fim: dataIsoLocal(somarDias(inicio, -1)),
     rotulo: p.id === 'semana' ? 'semana anterior' : p.id === 'datas' ? 'período anterior' : `${dias} dias antes`,
   }
+}
+
+export function textoDoPeriodo({ id, inicio, fim }: PeriodoEscolhido) {
+  if (!inicio || !fim) return 'Todo o histórico'
+  const [ano, mes] = fim.split('-')
+  const nomeDoMes = MESES[Number(mes) - 1]
+  if (id === 'mes') return `${nomeDoMes[0].toUpperCase()}${nomeDoMes.slice(1)} de ${ano}`
+  if (id === 'ano') return mes === '01' ? `Janeiro de ${ano}` : `Janeiro a ${nomeDoMes} de ${ano}`
+  if (id === 'datas') return inicio === fim ? formatarDataIso(inicio) : `${formatarDataIso(inicio)} a ${formatarDataIso(fim)}`
+  return `Últimos ${parseInt(id)} dias`
 }
 
 // % inteiro; null quando não há com o que comparar

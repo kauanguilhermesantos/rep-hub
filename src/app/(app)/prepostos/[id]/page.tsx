@@ -23,7 +23,7 @@ import { useCelular, useTamanhoPagina } from '@/lib/useCelular'
 import { useConsulta } from '@/lib/useConsulta'
 import { useNoNavegador } from '@/lib/useNoNavegador'
 import { useOcultarValores, VALOR_OCULTO } from '@/lib/useOcultarValores'
-import { paginacaoRemota } from '@/lib/usePaginacao'
+import { paginacaoRemota, paginaQueExiste } from '@/lib/usePaginacao'
 import { listarPedidosDoPreposto } from '@/services/pedidoService'
 import {
   AcertoPreposto as Acerto, buscarAcertoPreposto, buscarPreposto, buscarResumoPreposto, listarPagamentos, PagamentoComissao, Preposto,
@@ -36,12 +36,6 @@ type Janela = { tipo: 'pagar'; pagamento?: PagamentoComissao } | { tipo: 'exclui
 const ABAS = {
   pagamentos: { nome: 'Pagamentos', rotulo: 'Comissão paga', titulo: 'Pagamentos' },
   pedidos: { nome: 'Pedidos', rotulo: 'Pedidos atribuídos', titulo: 'Histórico de pedidos' },
-}
-
-// Virar o aparelho ou excluir o último item pode fazer a página deixar de existir: mostra a última
-async function paginaQueExiste<T extends { totalPaginas: number }>(pagina: number, buscar: (pagina: number) => Promise<T>): Promise<T> {
-  const resposta = await buscar(pagina)
-  return resposta.totalPaginas > 0 && pagina > resposta.totalPaginas ? buscar(resposta.totalPaginas) : resposta
 }
 
 function Detalhe() {

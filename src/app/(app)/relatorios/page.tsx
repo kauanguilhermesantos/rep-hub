@@ -16,6 +16,12 @@ type Aba = (typeof ABAS)[number]['id']
 function Painel() {
   const { oculto, alternar } = useOcultarValores()
   const [aba, setAba] = useState<Aba>('marcas')
+  const [prepostosAberto, setPrepostosAberto] = useState(false)
+
+  function abrir(nova: Aba) {
+    setAba(nova)
+    if (nova === 'prepostos') setPrepostosAberto(true)
+  }
 
   return (
     <div className="flex flex-col gap-6 md:gap-8">
@@ -31,12 +37,12 @@ function Painel() {
             aria-controls={`painel-${a.id}`}
             aria-selected={aba === a.id}
             tabIndex={aba === a.id ? 0 : -1}
-            onClick={() => setAba(a.id)}
+            onClick={() => abrir(a.id)}
             onKeyDown={(e) => {
               // Setas trocam de aba (padrão WAI-ARIA de tabs)
               if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
               const proxima = ABAS[(i + (e.key === 'ArrowRight' ? 1 : ABAS.length - 1)) % ABAS.length]
-              setAba(proxima.id)
+              abrir(proxima.id)
               document.getElementById(`aba-${proxima.id}`)?.focus()
             }}
             className={`-mb-px min-h-12 border-b-[3px] px-2 text-xs font-bold uppercase tracking-widest transition-colors max-md:flex-1 md:px-5 ${
@@ -48,12 +54,12 @@ function Painel() {
         ))}
       </div>
 
-      {/* As duas abas ficam montadas (só escondidas) para não perder filtros e dados ao alternar */}
+      {/* A aba escondida continua montada, para não perder filtros e dados; Prepostos só é buscada ao abrir */}
       <div role="tabpanel" id="painel-marcas" aria-labelledby="aba-marcas" hidden={aba !== 'marcas'}>
         <RelatorioMarcas oculto={oculto} />
       </div>
       <div role="tabpanel" id="painel-prepostos" aria-labelledby="aba-prepostos" hidden={aba !== 'prepostos'}>
-        <RelatorioPrepostos oculto={oculto} />
+        {prepostosAberto && <RelatorioPrepostos oculto={oculto} />}
       </div>
     </div>
   )

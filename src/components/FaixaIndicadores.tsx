@@ -27,8 +27,11 @@ function Numero({ indicador: { valor, formato, sempreVisivel }, oculto }: { indi
 }
 
 export default function FaixaIndicadores({ rotulo, destaque, itens, oculto }: FaixaIndicadoresProps) {
-  // Com quatro itens, bases menores para caberem lado a lado
-  const [baseMoeda, baseContagem] = itens.length > 3 ? ['flex-[1.6_1_200px]', 'flex-[1_1_80px] max-md:basis-[40%]'] : ['flex-[1.6_1_240px]', 'flex-[1_1_140px]']
+  // Quatro cabem lado a lado, com bases menores; cinco viram três valores em cima e duas contagens embaixo
+  // (no celular, um valor por linha)
+  const [baseMoeda, baseContagem] = itens.length > 4 ? ['flex-[1_1_30%] max-md:basis-full', 'flex-[1_1_40%]']
+    : itens.length > 3 ? ['flex-[1.6_1_200px]', 'flex-[1_1_80px] max-md:basis-[40%]']
+    : ['flex-[1.6_1_240px]', 'flex-[1_1_140px]']
   const rotuloDestaque = destaque && (
     <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-[#c7d7fe] md:max-xl:col-span-2">
       <span aria-hidden="true" className="size-2 shrink-0 bg-[#93b4ff]" />

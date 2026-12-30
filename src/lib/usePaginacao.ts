@@ -85,3 +85,9 @@ export function paginacaoRemota(
     proxima: () => destino(pagina + 1),
   }
 }
+
+// Virar o aparelho ou excluir o último item pode fazer a página deixar de existir: mostra a última
+export async function paginaQueExiste<T extends { totalPaginas: number }>(pagina: number, buscar: (pagina: number) => Promise<T>): Promise<T> {
+  const resposta = await buscar(pagina)
+  return resposta.totalPaginas > 0 && pagina > resposta.totalPaginas ? buscar(resposta.totalPaginas) : resposta
+}

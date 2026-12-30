@@ -42,7 +42,7 @@ export interface LinhaRelatorioPreposto {
   totais: ResumoPreposto
 }
 
-// Segue o tamanho do período: até ~2 meses = por dia; maior = por mês; sem período = por ano
+// GET /api/relatorios/serie
 export type GranularidadeSerie = 'DIA' | 'MES' | 'ANO'
 
 export interface PontoSerie {
@@ -56,6 +56,4 @@ export interface PontoSerie {
 export interface RelatorioPrepostos {
   prepostos: LinhaRelatorioPreposto[] // só quem tem pedidos no filtro, por nome
   total: ResumoPreposto
-  granularidade: GranularidadeSerie
-  serie: PontoSerie[]
 }

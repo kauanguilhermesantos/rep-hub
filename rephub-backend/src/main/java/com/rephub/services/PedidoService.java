@@ -59,9 +59,7 @@ public class PedidoService {
 
     public static final int TAMANHO_MAXIMO_PAGINA = 10;
     static final int MAXIMO_RECENTES = 20;
-    // Até este tamanho de período o gráfico do relatório de prepostos é por dia; acima, por mês
-    static final int DIAS_MAXIMOS_SERIE_DIARIA = 62;
-    // Limites da série avulsa: cada dia ou mês do período vira um ponto na resposta
+    // Limites da série: cada dia ou mês do período vira um ponto na resposta
     static final int MAXIMO_DIAS_SERIE = 100;
     static final int MAXIMO_MESES_SERIE = 120;
 
@@ -124,9 +122,7 @@ public class PedidoService {
                 .sorted(Comparator.comparing(RelatorioPrepostosResponse.Linha::nome, String.CASE_INSENSITIVE_ORDER))
                 .toList();
 
-        RelatorioPrepostosResponse.Granularidade granularidade = granularidade(inicio, fim);
-        return new RelatorioPrepostosResponse(linhas, totalizar(pedidos), granularidade,
-                serie(pedidos, granularidade, inicio, fim));
+        return new RelatorioPrepostosResponse(linhas, totalizar(pedidos));
     }
 
     /**
@@ -160,16 +156,6 @@ public class PedidoService {
                 && ChronoUnit.MONTHS.between(YearMonth.from(inicio), YearMonth.from(fim)) >= MAXIMO_MESES_SERIE) {
             throw new CampoInvalidoException("fim", "Por mês, o período vai até " + MAXIMO_MESES_SERIE + " meses");
         }
-    }
-
-    // Sem período = por ano; até ~2 meses = por dia; mais que isso = por mês
-    private RelatorioPrepostosResponse.Granularidade granularidade(LocalDate inicio, LocalDate fim) {
-        if (inicio == null) {
-            return RelatorioPrepostosResponse.Granularidade.ANO;
-        }
-        return ChronoUnit.DAYS.between(inicio, fim) < DIAS_MAXIMOS_SERIE_DIARIA
-                ? RelatorioPrepostosResponse.Granularidade.DIA
-                : RelatorioPrepostosResponse.Granularidade.MES;
     }
 
     // Um ponto por dia/mês/ano do período, somado com totalizar (a soma dos pontos bate com o total geral).

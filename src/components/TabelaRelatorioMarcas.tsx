@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { ArrowDown, ArrowUp } from 'lucide-react'
+import { classeCampo } from '@/components/Campo'
 import TituloSecao from '@/components/TituloSecao'
 import { formatarMoeda, formatarPercentual } from '@/lib/formatoMoeda'
 import { comissaoMedia, somarMarcas, valorPorPedido } from '@/lib/medidasRelatorio'
@@ -75,15 +76,17 @@ export default function TabelaRelatorioMarcas({ marcas, oculto }: { marcas: Marc
     <section aria-labelledby="t-detalhe" className="border border-gray-200 bg-white">
       <div className="flex flex-wrap items-end justify-between gap-4 px-4 pt-[22px] pb-5 md:px-8 md:pt-7 md:pb-6">
         <TituloSecao rotulo="Detalhe" titulo="Detalhamento por marca" id="t-detalhe" />
-        <select
-          aria-label="Filtrar por marca"
-          value={marca?.id ?? ''}
-          onChange={(e) => setMarca(opcoes.find((m) => m.id === e.target.value) ?? null)}
-          className="min-h-11 w-full border border-gray-300 bg-white px-3 text-base text-gray-800 md:w-auto md:max-w-80 md:min-w-[220px] xl:text-[15px]"
-        >
-          <option value="">Todas as marcas</option>
-          {opcoes.map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}
-        </select>
+        <div className="w-full md:w-64">
+          <select
+            aria-label="Filtrar por marca"
+            value={marca?.id ?? ''}
+            onChange={(e) => setMarca(opcoes.find((m) => m.id === e.target.value) ?? null)}
+            className={classeCampo()}
+          >
+            <option value="">Todas as marcas</option>
+            {opcoes.map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}
+          </select>
+        </div>
       </div>
 
       {celular ? (
