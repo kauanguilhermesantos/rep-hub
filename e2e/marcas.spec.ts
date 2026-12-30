@@ -45,7 +45,7 @@ test("renomear uma marca muda o nome nos pedidos e nos relatórios", async ({ pa
   await expect(cardDaMarca(page, novo)).toContainText("Pedidos1")
 
   await page.goto("/relatorios")
-  await expect(page.getByRole("cell", { name: novo })).toBeVisible()
+  await expect(page.getByRole("rowheader", { name: novo })).toBeVisible()
   await expect(page.getByText(nome, { exact: true })).toHaveCount(0)
 })
 
