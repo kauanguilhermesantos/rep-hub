@@ -203,7 +203,7 @@ public class RelatorioPdfService {
 
     /**
      * prepostoId vazio = todos. O PDF de um preposto só pode ser entregue a ele, então não mostra a comissão
-     * total do representante.
+     * total do representante nem o 1/12, que cria a expectativa de um valor a receber no fim do ano.
      */
     public Arquivo prepostos(Usuario usuario, PeriodoRelatorio periodo, String prepostoId) {
         boolean todos = prepostoId == null || prepostoId.isBlank();
@@ -231,8 +231,8 @@ public class RelatorioPdfService {
         if (todos) {
             resumo.add(vs.percentual("Comissão total", moeda(total.getValorTotalComissao()), total, antes,
                     t -> t.getValorTotalComissao().doubleValue()));
+            resumo.add(new Indicador("1/12 dos prepostos", moeda(total.getUmDozeAvos()), null, "da comissão"));
         }
-        resumo.add(new Indicador(todos ? "1/12 dos prepostos" : "1/12 do preposto", moeda(total.getUmDozeAvos()), null, "da comissão"));
         resumo.add(vs.percentual("Pares", numero(total.getTotalPares()), total, antes, ResumoPrepostoResponse::getTotalPares));
         resumo.add(vs.quantidade("Pedidos", total.getTotalPedidos(), antes == null ? 0 : antes.getTotalPedidos()));
 
