@@ -1,4 +1,5 @@
 import type { Locator, Page } from "@playwright/test"
+import { baixarPdf } from "./apoio-relatorios"
 import {
   test, expect, credenciais, criarMarca, criarPedido, criarUsuarioNovo, entrarComo, hojeIso, nomeUnico, requisicao,
 } from "./apoio"
@@ -328,4 +329,18 @@ test.describe("indicadores financeiros da viagem (usuário descartável)", () =>
     await expect(indicador(page, "Lucro da viagem")).toContainText("-R$ 10,00")
     await expect(indicador(page, "Lucro sobre a comissão")).toContainText("—")
   })
+})
+
+test("baixa o PDF da viagem; a lista não tem mais o botão", async ({ page }) => {
+  const titulo = nomeUnico("Viagem PDF")
+  const viagem = await novaViagem(tokenA(), titulo)
+  await despesaComo(tokenA(), viagem.id, "Combustível", 50)
+
+  await page.goto(`/viagens/${viagem.id}`)
+  expect(await baixarPdf(page, page)).toBe(`relatorio-viagem-${hojeIso()}.pdf`)
+
+  await page.goto("/viagens")
+  await buscarNaLista(page, titulo)
+  await expect(tituloNoCard(page, titulo)).toBeVisible()
+  await expect(page.getByRole("button", { name: "Baixar PDF" })).toHaveCount(0)
 })

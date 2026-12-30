@@ -8,6 +8,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.LocalDate;
+import java.util.stream.IntStream;
+
+import org.bson.Document;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.ResultActions;
@@ -164,14 +168,82 @@ class RelatorioPdfApiTest extends ApiIntegracao {
         prepostos(NOVEMBRO + "&prepostoId=" + preposto(outro, "Dele")).andExpect(status().isNotFound());
     }
 
+    // ---------------------------------------------------------------- viagem
+
+    @Test
+    void viagemComOsTotaisDaTela() throws Exception {
+        String id = viagem(token, "Rota do Sertão", "2026-11-10", "Levar o mostruário");
+        String pedido = pedido(token, aurora, "2026-11-11", 2000, null);
+        como(token, post("/api/viagens/" + id + "/pedidos"), "{\"pedidoIds\":[\"" + pedido + "\"]}").andExpect(status().is2xxSuccessful());
+        despesa(token, id, "50.40", "PIX");
+        mongoTemplate.getCollection("despesas").updateMany(new Document(), new Document("$unset", new Document("formaPagamento", "")));
+        despesa(token, id, "30.00", "CARTAO_CREDITO");
+
+        String pdf = texto(pdfDaViagem(token, id)
+                .andExpect(header().string("Content-Disposition", "attachment; filename=\"relatorio-viagem-2026-11-10.pdf\"")));
+
+        ResultActions tela = como(token, get("/api/viagens/" + id));
+        assertThat(TextoPdf.valor(RelatorioPdfApiTest.<Number>ler(tela, "$.lucro"))).isEqualTo("R$ 119,60");
+        assertThat(pdf).contains("Rota do Sertão", "Em andamento", "Levar o mostruário", "Fortaleza - CE", "R$ 119,60", "R$ 200,00",
+                "R$ 80,40", "59,80%", "Alimentação", "Cartão de crédito", "Não informado", "Cliente 2026-11-11", "R$ 2.000,00");
+    }
+
+    @Test
+    void viagemVaziaSoComDespesaOuDeOutroUsuario() throws Exception {
+        String id = viagem(token, "Vazia", "2026-11-10", "");
+        assertThat(texto(pdfDaViagem(token, id))).contains("Nenhum dado no período", "R$ 0,00").doesNotContain("Observações");
+
+        despesa(token, id, "50.00", "PIX");
+        assertThat(texto(pdfDaViagem(token, id))).contains("-R$ 50,00", "—", "Pix");
+
+        pdfDaViagem(cadastrarELogar("pdf-outro@teste.com"), id).andExpect(status().isNotFound());
+    }
+
+    // ---------------------------------------------------------------- volume
+
+    @Test
+    void umAnoDePedidos() throws Exception {
+        String ana = preposto(token, "Ana");
+        pedido(token, aurora, "2026-01-01", 100, ana);
+        Document modelo = mongoTemplate.getCollection("pedidos").find().first();
+        LocalDate dia = LocalDate.of(2026, 1, 1);
+        mongoTemplate.getCollection("pedidos").insertMany(IntStream.range(1, 3000).mapToObj(i -> {
+            Document copia = new Document(modelo);
+            copia.remove("_id");
+            return copia.append("cliente", "Loja número " + i)
+                    .append("dataCadastro", dia.plusDays(i % 334).atTime(12, 0));
+        }).toList());
+
+        byte[] pdf = prepostos("periodo=ano&inicio=2026-01-01&fim=2026-11-30").andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsByteArray();
+
+        assertThat(pdf.length).isLessThan(5 * 1024 * 1024);
+        assertThat(String.join(" ", TextoPdf.paginas(pdf))).contains("3.000 pedidos", "R$ 300.000,00", "R$ 9.000,00", "Loja número 2999");
+    }
+
     // ---------------------------------------------------------------- apoio
 
     private ResultActions prepostos(String filtro) throws Exception {
         return como(token, get("/api/relatorios/prepostos/pdf?" + filtro));
     }
 
+    private ResultActions pdfDaViagem(String dono, String id) throws Exception {
+        return como(dono, get("/api/relatorios/viagens/" + id + "/pdf"));
+    }
+
     private String preposto(String dono, String nome) throws Exception {
         return ler(como(dono, post("/api/prepostos"), "{\"nome\":\"" + nome + "\",\"dataInicio\":\"2024-01-01\"}"), "$.id");
+    }
+
+    private String viagem(String dono, String titulo, String inicio, String observacoes) throws Exception {
+        return ler(como(dono, post("/api/viagens"), "{\"titulo\":\"" + titulo + "\",\"dataInicio\":\"" + inicio
+                + "\",\"observacoes\":\"" + observacoes + "\"}"), "$.id");
+    }
+
+    private void despesa(String dono, String viagemId, String valor, String forma) throws Exception {
+        como(dono, post("/api/viagens/" + viagemId + "/despesas"), "{\"descricao\":\"Almoço\",\"valor\":" + valor
+                + ",\"data\":\"2026-11-11\",\"categoria\":\"ALIMENTACAO\",\"formaPagamento\":\"" + forma + "\"}")
+                .andExpect(status().is2xxSuccessful());
     }
 
     private ResultActions marcas(String filtro) throws Exception {
