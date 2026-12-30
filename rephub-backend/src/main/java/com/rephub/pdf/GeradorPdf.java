@@ -15,6 +15,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Function;
+import java.util.regex.Pattern;
 
 import org.openpdf.text.Document;
 import org.openpdf.text.Image;
@@ -62,6 +63,7 @@ public class GeradorPdf {
     private static final float FIM_DO_CONTEUDO = 1046;
     private static final float ESPACO_ENTRE_BLOCOS = 26;
     private static final int MAXIMO_NO_RANKING = 10;
+    private static final Pattern DATA = Pattern.compile("\\d{2}/\\d{2}/\\d{4}");
     private static final String INATIVO = " (inativo)";
 
     private static final DateTimeFormatter GERADO_EM = DateTimeFormatter.ofPattern("dd/MM/yyyy 'às' HH:mm");
@@ -387,16 +389,17 @@ public class GeradorPdf {
                 return;
             }
 
-            float tamanho = tabela.compacta() ? 12 : 13;
             float respiro = tabela.compacta() ? 7 : 9;
-            float[] pesos = new float[tabela.colunas().size()];
-            for (int i = 0; i < pesos.length; i++) {
-                pesos[i] = tabela.colunas().get(i).largura();
+            float cabe = tabela.compacta() ? 12 : 13;
+            while (cabe > 9 && soma(minimos(tabela, cabe)) > LARGURA) {
+                cabe -= 0.5f; // valores muito altos: letra menor em vez de número partido
             }
-            float[] larguras = repartir(LARGURA, pesos);
+            float tamanho = cabe;
+            float tamanhoDosTitulos = Math.min(tamanho, 12);
+            float[] larguras = ajustar(tabela.colunas(), minimos(tabela, tamanho));
             List<Linha> linhas = tabela.linhas().stream()
                     .map(l -> linha(tabela.colunas(), l, larguras, tamanho, false)).toList();
-            Linha titulos = linha(tabela.colunas(), tabela.colunas().stream().map(Coluna::titulo).toList(), larguras, 12, true);
+            Linha titulos = linha(tabela.colunas(), tabela.colunas().stream().map(Coluna::titulo).toList(), larguras, tamanhoDosTitulos, true);
             Linha total = tabela.total() == null ? null : linha(tabela.colunas(), tabela.total(), larguras, tamanho, true);
             float alturaDosTitulos = titulos.linhas() * 16 + respiro * 2 + 1;
 
@@ -407,7 +410,7 @@ public class GeradorPdf {
             }
             garantirEspaco(54 + alturaDosTitulos + primeiras + (linhas.size() <= 2 ? 40 : 0));
             y += tituloDaSecao(tabela.titulo(), tabela.nota(), ESQUERDA, y, LARGURA);
-            cabecalhoDaTabela(tabela.colunas(), titulos, larguras, respiro, alturaDosTitulos);
+            cabecalhoDaTabela(tabela.colunas(), titulos, larguras, tamanhoDosTitulos, respiro, alturaDosTitulos);
 
             for (int i = 0; i < linhas.size(); i++) {
                 Linha l = linhas.get(i);
@@ -417,7 +420,7 @@ public class GeradorPdf {
                 float necessario = altura + (ultima && total != null ? total.linhas() * 18 + respiro * 2 : 0);
                 if (y + necessario > FIM_DO_CONTEUDO) {
                     garantirEspaco(necessario);
-                    cabecalhoDaTabela(tabela.colunas(), titulos, larguras, respiro, alturaDosTitulos);
+                    cabecalhoDaTabela(tabela.colunas(), titulos, larguras, tamanhoDosTitulos, respiro, alturaDosTitulos);
                 }
                 celulas(tabela.colunas(), l, larguras, tamanho, y + respiro, 18, Papel.LINHA);
                 y += altura;
@@ -432,8 +435,56 @@ public class GeradorPdf {
             }
         }
 
-        private void cabecalhoDaTabela(List<Coluna> colunas, Linha titulos, float[] larguras, float respiro, float altura) {
-            celulas(colunas, titulos, larguras, 12, y + respiro, 16, Papel.TITULO);
+        /** Menor largura de cada coluna sem partir número, data nem palavra. */
+        private float[] minimos(Tabela tabela, float tamanho) {
+            List<Coluna> colunas = tabela.colunas();
+            float[] minimos = new float[colunas.size()];
+            for (int i = 0; i < minimos.length; i++) {
+                for (String palavra : colunas.get(i).titulo().split(" ")) {
+                    minimos[i] = Math.max(minimos[i], largura(palavra, negrito, Math.min(tamanho, 12)));
+                }
+                for (List<String> valores : tabela.linhas()) {
+                    if (colunas.get(i).direita() || DATA.matcher(valores.get(i)).matches()) {
+                        minimos[i] = Math.max(minimos[i], largura(valores.get(i), negrito, tamanho));
+                    } else {
+                        for (String palavra : valores.get(i).split(" ")) {
+                            // Palavra enorme ainda pode partir: não toma o lugar das outras colunas
+                            minimos[i] = Math.max(minimos[i], Math.min(largura(palavra, semi, tamanho), 80));
+                        }
+                    }
+                }
+                if (tabela.total() != null) {
+                    minimos[i] = Math.max(minimos[i], largura(tabela.total().get(i), negrito, tamanho));
+                }
+                minimos[i] += entre(i, minimos.length) + 0.5f;
+            }
+            return minimos;
+        }
+
+        /** Larguras do board; quem precisa de mais recebe das colunas com folga. */
+        private float[] ajustar(List<Coluna> colunas, float[] minimos) {
+            float[] pesos = new float[minimos.length];
+            for (int i = 0; i < pesos.length; i++) {
+                pesos[i] = colunas.get(i).largura();
+            }
+            float[] larguras = repartir(LARGURA, pesos);
+            float falta = 0;
+            float folga = 0;
+            for (int i = 0; i < larguras.length; i++) {
+                falta += Math.max(minimos[i] - larguras[i], 0);
+                folga += Math.max(larguras[i] - minimos[i], 0);
+            }
+            if (falta == 0 || falta > folga) {
+                return larguras;
+            }
+            for (int i = 0; i < larguras.length; i++) {
+                larguras[i] = larguras[i] < minimos[i] ? minimos[i] : larguras[i] - (larguras[i] - minimos[i]) * falta / folga;
+            }
+            return larguras;
+        }
+
+        private void cabecalhoDaTabela(List<Coluna> colunas, Linha titulos, float[] larguras, float tamanho, float respiro, float altura) {
+            celulas(colunas, titulos, larguras, tamanho, y + respiro, 16, Papel.TITULO);
             y += altura;
             fundo(ESQUERDA, y - 1, LARGURA, 1, EIXO);
         }
@@ -575,6 +626,14 @@ public class GeradorPdf {
         }
         return new RotuloDeValor(v -> v.signum() == 0 ? "0"
                 : FormatoBr.decimal(v.divide(BigDecimal.valueOf(1000), 4, RoundingMode.HALF_UP), 1, 1), ", em R$ mil");
+    }
+
+    private static float soma(float[] valores) {
+        float soma = 0;
+        for (float valor : valores) {
+            soma += valor;
+        }
+        return soma;
     }
 
     private static float[] iguais(int quantos) {
