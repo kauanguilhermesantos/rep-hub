@@ -115,7 +115,64 @@ class RelatorioPdfApiTest extends ApiIntegracao {
         mvc.perform(get("/api/relatorios/marcas/pdf?" + NOVEMBRO)).andExpect(status().isUnauthorized());
     }
 
+    // ---------------------------------------------------------------- prepostos
+
+    @Test
+    void prepostosComOsTotaisDaTela() throws Exception {
+        String ana = preposto(token, "Ana");
+        String rui = preposto(token, "Rui");
+        pedido(token, aurora, "2026-11-10", 1000, ana);
+        pedido(token, aurora, "2026-11-12", 2000, rui);
+        pedido(token, aurora, "2026-11-13", 7000, null); // sem preposto não entra
+        como(token, post("/api/prepostos/" + rui + "/inativar")).andExpect(status().is2xxSuccessful());
+
+        String pdf = texto(prepostos(NOVEMBRO)
+                .andExpect(header().string("Content-Disposition", "attachment; filename=\"relatorio-prepostos-2026-11.pdf\"")));
+
+        ResultActions tela = como(token, get("/api/relatorios/prepostos?inicio=2026-11-01&fim=2026-11-30"));
+        assertThat(TextoPdf.valor(RelatorioPdfApiTest.<Number>ler(tela, "$.total.valorTotalComissaoPreposto"))).isEqualTo("R$ 90,00");
+        assertThat(pdf).contains("Fechamento por preposto", "Quem ganhou mais comissão", "Pedidos do período", "Comissão total",
+                        "Rui (inativo)", "R$ 3.000,00", "R$ 90,00", "R$ 7,50", "3,00%", "2 pedidos")
+                .doesNotContain("7.000", "2026-11-13");
+        String fechamento = pdf.substring(pdf.indexOf("Fechamento por preposto"));
+        assertThat(fechamento.indexOf("Rui")).isLessThan(fechamento.indexOf("Ana"));
+    }
+
+    @Test
+    void umPrepostoSoComOsPedidosDele() throws Exception {
+        String ana = preposto(token, "Ana Paula");
+        String rui = preposto(token, "Rui");
+        for (int dia = 11; dia <= 21; dia++) {
+            pedido(token, aurora, "2026-11-" + dia, 100, ana);
+        }
+        pedido(token, aurora, "2026-11-25", 5000, rui);
+
+        assertThat(texto(prepostos(NOVEMBRO + "&prepostoId=" + ana)))
+                .contains("Ana Paula", "Fechamento do preposto · Novembro de 2026", "Cliente 2026-11-11", "Cliente 2026-11-21",
+                        "11 pedidos", "R$ 1.100,00", "R$ 33,00", "Marcas vendidas")
+                // O PDF pode ser entregue ao preposto: a comissão do representante não aparece
+                .doesNotContain("Comissão total", "R$ 110,00", "Rui", "5.000");
+    }
+
+    @Test
+    void prepostoSemPedidosOuDeOutroUsuario() throws Exception {
+        String ana = preposto(token, "Ana");
+        assertThat(texto(prepostos(NOVEMBRO + "&prepostoId=" + ana))).contains("Ana", "Nenhum dado no período");
+        assertThat(texto(prepostos(NOVEMBRO))).contains("Nenhum dado no período");
+
+        String outro = cadastrarELogar("pdf-outro@teste.com");
+        prepostos(NOVEMBRO + "&prepostoId=" + preposto(outro, "Dele")).andExpect(status().isNotFound());
+    }
+
     // ---------------------------------------------------------------- apoio
+
+    private ResultActions prepostos(String filtro) throws Exception {
+        return como(token, get("/api/relatorios/prepostos/pdf?" + filtro));
+    }
+
+    private String preposto(String dono, String nome) throws Exception {
+        return ler(como(dono, post("/api/prepostos"), "{\"nome\":\"" + nome + "\",\"dataInicio\":\"2024-01-01\"}"), "$.id");
+    }
 
     private ResultActions marcas(String filtro) throws Exception {
         return como(token, get("/api/relatorios/marcas/pdf?" + filtro));

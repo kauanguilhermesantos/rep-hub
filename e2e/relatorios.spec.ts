@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test"
 import { nomeUnico } from "./apoio"
 import { inativarPreposto } from "./apoio-pedidos"
-import { test, expect, postarComo, pedidoComo, valorDoCard, diasAtras } from "./apoio-relatorios"
+import { test, expect, postarComo, pedidoComo, valorDoCard, diasAtras, baixarPdf } from "./apoio-relatorios"
 
 test.use({ storageState: { cookies: [], origins: [] } })
 
@@ -143,4 +143,21 @@ test("prepostos: trocar o filtro volta para a página 1", async ({ page, usuario
   await expect(paginacao).toContainText("Mostrando 11–11 de 11 pedidos")
   await painel.getByLabel("Preposto", { exact: true }).selectOption({ label: p.nome })
   await expect(paginacao).toContainText("Mostrando 1–10 de 11 pedidos")
+})
+
+test("baixa o PDF por marca e o de prepostos, com o período da tela", async ({ page, usuario }) => {
+  const t = usuario.token
+  const [m, p] = await Promise.all([marca(t), preposto(t)])
+  await pedidoComo(t, { marcaId: m.id, cliente: "Loja", pares: 10, valor: 1000, comissao: 10, prepostoId: p.id, comissaoPreposto: 3 })
+
+  await page.goto("/relatorios")
+  await expect(linha(page, m.nome)).toHaveCount(6)
+  expect(await baixarPdf(page.getByRole("tabpanel", { name: "Vendas por marca" }), page)).toBe(`relatorio-marcas-${diasAtras(6)}-a-${diasAtras(0)}.pdf`)
+  await page.getByLabel("Filtrar por marca").selectOption({ label: m.nome })
+  await periodo(page, "Tudo").click()
+  expect(await baixarPdf(page.getByRole("tabpanel", { name: "Vendas por marca" }), page)).toBe("relatorio-marcas-tudo.pdf")
+
+  const painel = await abaPrepostos(page)
+  await painel.getByLabel("Preposto", { exact: true }).selectOption({ label: p.nome })
+  expect(await baixarPdf(painel, page)).toBe(`relatorio-preposto-${diasAtras(6)}-a-${diasAtras(0)}.pdf`)
 })

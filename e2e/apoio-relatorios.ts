@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises"
 import type { Locator, Page } from "@playwright/test"
 import { test as base, expect as expectBase, requisicao, criarUsuarioNovo, entrarComo, type UsuarioNovo } from "./apoio"
 
@@ -63,6 +64,17 @@ export const pedidoComo = (token: string, p: DadosPedido) =>
     prepostoId: p.prepostoId,
     comissaoPrepostoPercentual: p.comissaoPreposto,
   })
+
+/** Clica em "Baixar PDF" e confere que chegou um PDF de verdade; devolve o nome do arquivo. */
+export async function baixarPdf(area: Page | Locator, page: Page) {
+  const [download] = await Promise.all([
+    page.waitForEvent("download", { timeout: 40_000 }),
+    area.getByRole("button", { name: "Baixar PDF" }).click(),
+  ])
+  const conteudo = await readFile(await download.path())
+  expect(conteudo.subarray(0, 5).toString()).toBe("%PDF-")
+  return download.suggestedFilename()
+}
 
 // Valor de um indicador do novo visual; o texto vem uma vez só, no trecho para leitor de tela
 export const valorDoCard = (page: Page | Locator, rotulo: string) => page.getByTestId(`indicador-${rotulo}`).locator(".sr-only")
