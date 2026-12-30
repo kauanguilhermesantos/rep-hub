@@ -59,6 +59,7 @@ public class PedidoService {
 
     public static final int TAMANHO_MAXIMO_PAGINA = 10;
     static final int MAXIMO_RECENTES = 20;
+    private static final Sort MAIS_RECENTES = Sort.by(Sort.Direction.DESC, "dataCadastro", "id");
     // Limites da série: cada dia ou mês do período vira um ponto na resposta
     static final int MAXIMO_DIAS_SERIE = 100;
     static final int MAXIMO_MESES_SERIE = 120;
@@ -209,6 +210,14 @@ public class PedidoService {
         return paginar(filtro, filtro, page, size);
     }
 
+    /** Todos os pedidos do mesmo filtro, na mesma ordem da listagem, sem dividir em páginas (PDF). */
+    public List<Pedido> pedidosDoRelatorioPrepostos(String usuarioId, String prepostoId, LocalDate inicio, LocalDate fim) {
+        Query query = new Query(criteriosDoRelatorio(usuarioId, prepostoId, inicio, fim)).with(MAIS_RECENTES);
+        // Sem a cópia do usuário em cada pedido: são todos os do período
+        query.fields().include("dataCadastro", "cliente", "marca.id", "valorTotal", "prepostoId", "comissaoPrepostoPercentual");
+        return enriquecer(mongoTemplate.find(query, Pedido.class));
+    }
+
     /**
      * Filtros do relatório de prepostos, combinados (E):
      * - prepostoId: um preposto do usuário (404 se não for dele); vazio = qualquer pedido com preposto;
@@ -281,9 +290,8 @@ public class PedidoService {
 
         long total = mongoTemplate.count(new Query(filtrados), Pedido.class);
 
-        Sort ordem = Sort.by(Sort.Direction.DESC, "dataCadastro").and(Sort.by(Sort.Direction.DESC, "id"));
         List<Pedido> pedidos = mongoTemplate.find(
-                new Query(filtrados).with(PageRequest.of(pagina, tamanho, ordem)), Pedido.class);
+                new Query(filtrados).with(PageRequest.of(pagina, tamanho, MAIS_RECENTES)), Pedido.class);
 
         int totalPaginas = (int) ((total + tamanho - 1) / tamanho);
 

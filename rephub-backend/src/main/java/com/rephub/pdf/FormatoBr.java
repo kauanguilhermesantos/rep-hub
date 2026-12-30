@@ -11,7 +11,7 @@ import java.util.Locale;
 /** Números e datas como a tela mostra. */
 public final class FormatoBr {
 
-    static final String SEM_VALOR = "—";
+    public static final String SEM_VALOR = "—";
     private static final Locale BRASIL = Locale.of("pt", "BR");
     private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 

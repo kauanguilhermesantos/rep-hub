@@ -64,7 +64,7 @@ public class ViagemResponse {
     }
 
     /** (lucro / comissão) × 100 com 2 casas; sem comissão não há base para o percentual (null). */
-    static BigDecimal percentual(BigDecimal lucro, BigDecimal comissao) {
+    public static BigDecimal percentual(BigDecimal lucro, BigDecimal comissao) {
         if (comissao.signum() == 0) {
             return null;
         }

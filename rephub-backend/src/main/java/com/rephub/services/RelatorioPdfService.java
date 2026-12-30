@@ -1,6 +1,6 @@
 package com.rephub.services;
 
-import static com.rephub.pdf.FormatoBr.data;
+import static com.rephub.pdf.FormatoBr.SEM_VALOR;
 import static com.rephub.pdf.FormatoBr.moeda;
 import static com.rephub.pdf.FormatoBr.numero;
 import static com.rephub.pdf.FormatoBr.percentual;
@@ -13,17 +13,24 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Function;
 import java.util.function.ToDoubleFunction;
 
 import org.springframework.stereotype.Service;
 
 import com.rephub.dto.MarcaRelatorioResponse;
+import com.rephub.dto.RelatorioPrepostosResponse;
 import com.rephub.dto.RelatorioPrepostosResponse.Granularidade;
 import com.rephub.dto.RelatorioPrepostosResponse.Ponto;
+import com.rephub.dto.ResumoPrepostoResponse;
+import com.rephub.dto.ViagemResponse;
 import com.rephub.exceptions.RecursoNaoEncontradoException;
 import com.rephub.models.Marca;
+import com.rephub.models.Pedido;
+import com.rephub.models.Preposto;
 import com.rephub.models.Usuario;
+import com.rephub.pdf.FormatoBr;
 import com.rephub.pdf.GeradorPdf;
 import com.rephub.pdf.PeriodoRelatorio;
 import com.rephub.pdf.PeriodoRelatorio.Evolucao;
@@ -41,6 +48,7 @@ import com.rephub.pdf.RelatorioPdf.Notas;
 import com.rephub.pdf.RelatorioPdf.Ranking;
 import com.rephub.pdf.RelatorioPdf.Tabela;
 import com.rephub.repositories.MarcaRepository;
+import com.rephub.repositories.PrepostoRepository;
 import com.rephub.util.Dinheiro;
 
 import lombok.AllArgsConstructor;
@@ -58,6 +66,7 @@ public class RelatorioPdfService {
     private final RelatorioService relatorioService;
     private final PedidoService pedidoService;
     private final MarcaRepository marcaRepository;
+    private final PrepostoRepository prepostoRepository;
     private final GeradorPdf gerador;
 
     public record Arquivo(String nome, byte[] conteudo) {
@@ -90,7 +99,7 @@ public class RelatorioPdfService {
         List<Bloco> blocos = new ArrayList<>();
         boolean comparaMarcas = todas && !linhas.isEmpty();
         if (comparaMarcas) {
-            blocos.add(evolucao(usuario, periodo, null, Ponto::valorTotalComissao, 190));
+            blocos.add(evolucao(usuario, periodo, null, Ponto::valorTotalComissao, "", 190));
             blocos.add(new Ranking("Qual marca mais rendeu", "Comissão por marca", linhas.stream()
                     .map(m -> item(m.getNome(), Dinheiro.deDouble(m.getValorTotalComissao()), Dinheiro.deDouble(total.getValorTotalComissao())))
                     .toList(), null, "A porcentagem é a parte da marca na comissão total."));
@@ -152,7 +161,7 @@ public class RelatorioPdfService {
     private static List<String> linhaDaMarca(String nome, MarcaRelatorioResponse m) {
         BigDecimal porPedido = valorPorPedido(m);
         return List.of(nome, numero(m.getTotalPedidos()), numero(m.getTotalPares()), dinheiro(m.getValorTotalVendas()),
-                porPedido == null ? "—" : moeda(porPedido), percentual(comissaoMedia(m), 1, 1), dinheiro(m.getValorTotalComissao()));
+                porPedido == null ? SEM_VALOR : moeda(porPedido), percentual(comissaoMedia(m), 1, 1), dinheiro(m.getValorTotalComissao()));
     }
 
     // Mesmas contas de src/lib/medidasRelatorio.ts; null quando não há por que dividir
@@ -177,10 +186,119 @@ public class RelatorioPdfService {
                 media, media == null ? null : "Média geral: " + formato.apply(media));
     }
 
+    // ---------------------------------------------------------------- prepostos
+
+    /**
+     * prepostoId vazio = todos. O PDF de um preposto só pode ser entregue a ele, então não mostra a comissão
+     * total do representante.
+     */
+    public Arquivo prepostos(Usuario usuario, PeriodoRelatorio periodo, String prepostoId) {
+        boolean todos = prepostoId == null || prepostoId.isBlank();
+        Preposto preposto = todos ? null : prepostoRepository.findByIdAndUsuarioId(prepostoId, usuario.getId())
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Preposto não encontrado"));
+        RelatorioPrepostosResponse relatorio = pedidoService.relatorioPrepostos(usuario.getId(), prepostoId, periodo.inicio(), periodo.fim());
+        List<Pedido> pedidos = pedidoService.pedidosDoRelatorioPrepostos(usuario.getId(), prepostoId, periodo.inicio(), periodo.fim());
+        ResumoPrepostoResponse total = relatorio.total();
+        ResumoPrepostoResponse antes = periodo.anterior()
+                .map(a -> pedidoService.relatorioPrepostos(usuario.getId(), prepostoId, a.inicio(), a.fim()).total())
+                .filter(t -> t.getTotalPedidos() > 0).orElse(null);
+        Comparacao vs = new Comparacao(periodo, antes != null);
+
+        List<Campo> campos = List.of(
+                new Campo("Representante", usuario.getNomeCompleto()),
+                new Campo("Período", periodo.intervalo()),
+                new Campo("Comparado com", vs.campo()),
+                todos ? new Campo("Preposto", "Todos") : new Campo("Marcas vendidas", numero(pedidos.stream()
+                        .map(Pedido::getMarca).filter(Objects::nonNull).map(Marca::getId).distinct().count())));
+
+        List<Indicador> resumo = new ArrayList<>(List.of(
+                vs.percentual(todos ? "Comissão dos prepostos" : "Comissão do preposto", moeda(total.getValorTotalComissaoPreposto()), total, antes,
+                        t -> t.getValorTotalComissaoPreposto().doubleValue()),
+                vs.percentual("Valor vendido", moeda(total.getValorTotalVendas()), total, antes, t -> t.getValorTotalVendas().doubleValue())));
+        if (todos) {
+            resumo.add(vs.percentual("Comissão total", moeda(total.getValorTotalComissao()), total, antes,
+                    t -> t.getValorTotalComissao().doubleValue()));
+        }
+        resumo.add(new Indicador(todos ? "1/12 dos prepostos" : "1/12 do preposto", moeda(total.getUmDozeAvos()), null, "da comissão"));
+        resumo.add(vs.percentual("Pares", numero(total.getTotalPares()), total, antes, ResumoPrepostoResponse::getTotalPares));
+        resumo.add(vs.quantidade("Pedidos", total.getTotalPedidos(), antes == null ? 0 : antes.getTotalPedidos()));
+
+        List<Bloco> blocos = new ArrayList<>();
+        if (!pedidos.isEmpty() && todos) {
+            List<RelatorioPrepostosResponse.Linha> linhas = relatorio.prepostos().stream()
+                    .sorted(Comparator.comparing((RelatorioPrepostosResponse.Linha l) -> l.totais().getValorTotalComissaoPreposto()).reversed())
+                    .toList();
+            blocos.add(new Tabela("Fechamento por preposto", "Da maior para a menor comissão",
+                    List.of(Coluna.nome("Preposto", 155), Coluna.numero("Pedidos", 63), Coluna.numero("Pares", 55), Coluna.numero("Valor vendido", 102),
+                            Coluna.numero("Comissão total", 97), Coluna.numero("% médio", 62), Coluna.numero("1/12", 75), Coluna.numero("Comissão do preposto", 89)),
+                    linhas.stream().map(l -> linhaDoPreposto(l.nome() + (l.ativo() ? "" : " (inativo)"), l.totais())).toList(),
+                    linhaDoPreposto("Total", total), false));
+            blocos.add(new Lado(evolucao(usuario, periodo, null, Ponto::valorTotalComissaoPreposto, "", 150),
+                    new Ranking("Quem ganhou mais comissão", null, linhas.stream()
+                            .map(l -> item(l.nome(), l.totais().getValorTotalComissaoPreposto(), total.getValorTotalComissaoPreposto())).toList(),
+                            null, "A porcentagem é a parte de cada um na comissão dos prepostos."), 0.555f));
+        } else if (!pedidos.isEmpty()) {
+            blocos.add(evolucao(usuario, periodo, prepostoId, Ponto::valorTotalComissaoPreposto, ", comissão do preposto", 66));
+        }
+        blocos.add(pedidosDosPrepostos(pedidos, total, todos));
+
+        String tipo = todos ? "prepostos-" : "preposto-";
+        return arquivo(tipo + periodo.paraArquivo(), new RelatorioPdf(todos ? "Prepostos" : preposto.getNome(),
+                todos ? periodo.texto() : "Fechamento do preposto · " + periodo.texto(), campos, resumo, blocos));
+    }
+
+    private static Tabela pedidosDosPrepostos(List<Pedido> pedidos, ResumoPrepostoResponse total, boolean comPreposto) {
+        List<Coluna> colunas = new ArrayList<>(List.of(Coluna.texto("Data", 83), Coluna.nome("Cliente", comPreposto ? 146 : 190),
+                Coluna.texto("Marca", comPreposto ? 92 : 140), Coluna.numero("Valor do pedido", 98),
+                Coluna.numero("% do preposto", 72), Coluna.numero("Comissão do preposto", 90)));
+        List<String> totais = new ArrayList<>(List.of("Total", "", "", moeda(total.getValorTotalVendas()),
+                percentual(percentualMedio(total), 2, 2), moeda(total.getValorTotalComissaoPreposto())));
+        if (comPreposto) {
+            colunas.add(2, Coluna.texto("Preposto", 117));
+            totais.add(2, "");
+        }
+        return new Tabela("Pedidos do período", quantos(pedidos.size(), "pedido", "pedidos") + ", do mais recente para o mais antigo",
+                colunas, pedidos.stream().map(p -> {
+                    List<String> linha = new ArrayList<>(List.of(data(p.getDataCadastro()), texto(p.getCliente()),
+                            texto(p.getMarca() == null ? "Sem marca" : p.getMarca().getNome()), moeda(Dinheiro.deDouble(p.getValorTotal())),
+                            percentual(p.getComissaoPrepostoPercentual(), 0, 2), moeda(p.getValorComissaoPreposto())));
+                    if (comPreposto) {
+                        linha.add(2, p.getPrepostoNome() == null ? "Preposto removido" : p.getPrepostoNome());
+                    }
+                    return linha;
+                }).toList(), totais, true);
+    }
+
+    private static List<String> linhaDoPreposto(String nome, ResumoPrepostoResponse t) {
+        return List.of(nome, numero(t.getTotalPedidos()), numero(t.getTotalPares()), moeda(t.getValorTotalVendas()),
+                moeda(t.getValorTotalComissao()), percentual(percentualMedio(t), 2, 2), moeda(t.getUmDozeAvos()),
+                moeda(t.getValorTotalComissaoPreposto()));
+    }
+
+    private static BigDecimal percentualMedio(ResumoPrepostoResponse t) {
+        return t.getValorTotalVendas().signum() == 0 ? null : ViagemResponse.percentual(t.getValorTotalComissaoPreposto(), t.getValorTotalVendas());
+    }
+
     // ---------------------------------------------------------------- comum
 
+    private static String texto(String valor) {
+        return valor == null || valor.isBlank() ? SEM_VALOR : valor;
+    }
+
+    private static String data(LocalDateTime quando) {
+        return FormatoBr.data(quando == null ? null : quando.toLocalDate());
+    }
+
+    private static String data(LocalDate dia) {
+        return FormatoBr.data(dia);
+    }
+
+    private static String quantos(long quantidade, String um, String varios) {
+        return numero(quantidade) + " " + (quantidade == 1 ? um : varios);
+    }
+
     private Colunas evolucao(Usuario usuario, PeriodoRelatorio periodo, String prepostoId, Function<Ponto, BigDecimal> medida,
-                             float altura) {
+                             String complemento, float altura) {
         LocalDate hoje = LocalDate.now(FUSO);
         Evolucao evolucao;
         List<Ponto> pontos;
@@ -194,7 +312,7 @@ public class RelatorioPdfService {
             pontos = pedidoService.serieDePedidos(usuario.getId(), prepostoId, evolucao.granularidade(),
                     evolucao.faixas().getFirst().inicio(), evolucao.faixas().getLast().fim());
         }
-        return new Colunas(evolucao.titulo(), evolucao.subtitulo(), evolucao.faixas().stream()
+        return new Colunas(evolucao.titulo(), evolucao.subtitulo() + complemento, evolucao.faixas().stream()
                 .map(f -> new Barra(f.rotulo(), f.futura() ? null : somarNaFaixa(f, pontos, medida), f.destaque())).toList(), altura);
     }
 
@@ -224,7 +342,7 @@ public class RelatorioPdfService {
     private record Comparacao(PeriodoRelatorio periodo, boolean existe) {
 
         String campo() {
-            return existe ? periodo.textoDoAnterior() : "—";
+            return existe ? periodo.textoDoAnterior() : SEM_VALOR;
         }
 
         <T> Indicador percentual(String rotulo, String valor, T atual, T antes, ToDoubleFunction<T> medida) {

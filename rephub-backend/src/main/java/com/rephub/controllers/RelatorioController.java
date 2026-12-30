@@ -118,6 +118,18 @@ public class RelatorioController {
                 new PeriodoRelatorio(periodo, inicio, fim), marcaId));
     }
 
+    @GetMapping("/prepostos/pdf")
+    public ResponseEntity<byte[]> prepostosPdf(
+            Authentication authentication,
+            @RequestParam String periodo,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate inicio,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fim,
+            @RequestParam(required = false) String prepostoId
+    ) {
+        return pdf(relatorioPdfService.prepostos(UsuarioAutenticado.de(authentication),
+                new PeriodoRelatorio(periodo, inicio, fim), prepostoId));
+    }
+
     private static ResponseEntity<byte[]> pdf(RelatorioPdfService.Arquivo arquivo) {
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)

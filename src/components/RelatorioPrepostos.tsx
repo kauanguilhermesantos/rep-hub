@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import BotaoBaixarPdf from '@/components/BotaoBaixarPdf'
 import { classeCampo } from '@/components/Campo'
 import ComparacaoPeriodo from '@/components/ComparacaoPeriodo'
 import ConteudoConsulta from '@/components/ConteudoConsulta'
@@ -80,7 +81,7 @@ export default function RelatorioPrepostos({ oculto }: { oculto: boolean }) {
   const esmaecido = relatorio.carregando ? 'opacity-60' : ''
 
   return (
-    <div className="flex flex-col gap-6 md:gap-8">
+    <div className="relative flex flex-col gap-6 md:gap-8">
       <div className="flex flex-wrap items-start gap-3">
         <div className="w-full md:w-64">
           <select
@@ -94,6 +95,8 @@ export default function RelatorioPrepostos({ oculto }: { oculto: boolean }) {
           </select>
         </div>
         <SeletorPeriodo opcoes={OPCOES_RELATORIO} valor={periodo} onChange={(p) => { setPeriodo(p); setPagina(1) }} />
+        {/* Do tablet para cima, na linha das abas: ao lado das datas, quebrava sozinho para outra linha */}
+        <BotaoBaixarPdf caminho="/api/relatorios/prepostos/pdf" params={{ periodo: periodo.id, inicio, fim, prepostoId }} className="max-md:w-full md:absolute md:right-0 md:bottom-full md:mb-[37px]" />
       </div>
 
       {relatorio.erro ? (
