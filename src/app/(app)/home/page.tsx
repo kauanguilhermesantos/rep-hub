@@ -15,7 +15,8 @@ import SeletorPeriodo from '@/components/SeletorPeriodo'
 import TituloSecao from '@/components/TituloSecao'
 import { dataIsoLocal } from '@/lib/formatoHora'
 import { formatarMoeda } from '@/lib/formatoMoeda'
-import { granularidadeDoHistorico, IdPeriodo, MESES, OPCOES_PERIODO, PeriodoEscolhido, periodoDe, semanasDoMes, somarNasColunas, variacao } from '@/lib/periodo'
+import { granularidadeDoHistorico, IdPeriodo, MESES, OPCOES_PERIODO, PeriodoEscolhido, semanasDoMes, somarNasColunas, variacao } from '@/lib/periodo'
+import { usePeriodo } from '@/lib/usePeriodo'
 import { useConsulta } from '@/lib/useConsulta'
 import { CONTAGEM_OCULTA, useOcultarValores, VALOR_OCULTO } from '@/lib/useOcultarValores'
 import { useNoNavegador } from '@/lib/useNoNavegador'
@@ -125,7 +126,7 @@ function Indicador({ id, rotulo, icone: Icone, valor, anterior, rotuloAnterior, 
 
 function Painel() {
   const [hoje] = useState(() => new Date())
-  const [periodo, setPeriodo] = useState<PeriodoEscolhido>(() => periodoDe('semana', hoje))
+  const [periodo, setPeriodo] = usePeriodo('home', OPCOES_PERIODO)
   const { oculto, alternar } = useOcultarValores()
   const moeda = (valor: number) => (oculto ? VALOR_OCULTO : formatarMoeda(valor))
 

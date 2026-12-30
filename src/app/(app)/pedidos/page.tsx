@@ -22,7 +22,8 @@ import TituloSecao from '@/components/TituloSecao'
 import VisualizarPedidoModal from '@/components/VisualizarPedidoModal'
 import { formatarMoeda, formatarPercentual } from '@/lib/formatoMoeda'
 import { contarPares, nomeDoPreposto, suaParte } from '@/lib/pedido'
-import { MESES, OPCOES_COM_TUDO, PeriodoEscolhido, periodoDe } from '@/lib/periodo'
+import { MESES, OPCOES_COM_TUDO } from '@/lib/periodo'
+import { usePeriodo } from '@/lib/usePeriodo'
 import { useCelular, useTamanhoPagina } from '@/lib/useCelular'
 import { useConsulta } from '@/lib/useConsulta'
 import { useNoNavegador } from '@/lib/useNoNavegador'
@@ -63,7 +64,7 @@ type Janela = { tipo: 'novo' } | { tipo: 'ver' | 'editar' | 'excluir'; pedido: P
 const ATRASO_BUSCA_MS = 400
 
 function Painel() {
-  const [periodo, setPeriodo] = useState<PeriodoEscolhido>(() => periodoDe('semana', new Date()))
+  const [periodo, setPeriodo] = usePeriodo('pedidos', OPCOES_COM_TUDO)
   const [digitado, setDigitado] = useState('') // vira `busca` após uma pausa
   const [busca, setBusca] = useState('')
   const [pagina, setPagina] = useState(1)

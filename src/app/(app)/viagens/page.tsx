@@ -15,7 +15,8 @@ import ViagemCard from '@/components/ViagemCard'
 import ViagemModal from '@/components/ViagemModal'
 import ViagemTabela, { ListaCompactaViagens } from '@/components/ViagemTabela'
 import { formatarMoeda, formatarPercentual } from '@/lib/formatoMoeda'
-import { MESES, OPCOES_COM_TUDO, PeriodoEscolhido, periodoDe } from '@/lib/periodo'
+import { MESES, OPCOES_COM_TUDO, PeriodoEscolhido } from '@/lib/periodo'
+import { usePeriodo } from '@/lib/usePeriodo'
 import { resumoViagens } from '@/lib/resumoViagens'
 import { useCelular, useTamanhoPagina } from '@/lib/useCelular'
 import { useConsulta } from '@/lib/useConsulta'
@@ -43,7 +44,7 @@ function tituloDaLista({ id, inicio }: PeriodoEscolhido) {
 
 function Painel() {
   const router = useRouter()
-  const [periodo, setPeriodo] = useState<PeriodoEscolhido>(() => periodoDe('semana', new Date()))
+  const [periodo, setPeriodo] = usePeriodo('viagens', OPCOES_COM_TUDO)
   const [status, setStatus] = useState<StatusViagem | 'TODAS'>('EM_ANDAMENTO')
   const [busca, setBusca] = useState('')
   const [janela, setJanela] = useState<'nova' | Viagem | null>(null)

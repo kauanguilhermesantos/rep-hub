@@ -1,6 +1,5 @@
 'use client'
 
-import { useState } from 'react'
 import ComparacaoPeriodo from '@/components/ComparacaoPeriodo'
 import ErroCarregamento from '@/components/ErroCarregamento'
 import { Carregando, EsqueletoFaixa, EsqueletoLista } from '@/components/Esqueleto'
@@ -10,7 +9,8 @@ import RankingMedidas from '@/components/RankingMedidas'
 import SeletorPeriodo from '@/components/SeletorPeriodo'
 import TabelaRelatorioMarcas from '@/components/TabelaRelatorioMarcas'
 import type { MedidaMarca } from '@/lib/medidasRelatorio'
-import { OPCOES_RELATORIO, PeriodoEscolhido, periodoDe, textoDoPeriodo } from '@/lib/periodo'
+import { OPCOES_RELATORIO, textoDoPeriodo } from '@/lib/periodo'
+import { usePeriodo } from '@/lib/usePeriodo'
 import { useRelatorioComparado } from '@/lib/useRelatorioComparado'
 
 const MEDIDAS: { id: MedidaMarca; rotulo: string; pergunta: string }[] = [
@@ -21,7 +21,7 @@ const MEDIDAS: { id: MedidaMarca; rotulo: string; pergunta: string }[] = [
 const VAZIO = 'Nenhum pedido neste período.'
 
 export default function RelatorioMarcas({ oculto }: { oculto: boolean }) {
-  const [periodo, setPeriodo] = useState<PeriodoEscolhido>(() => periodoDe('7d', new Date()))
+  const [periodo, setPeriodo] = usePeriodo('relatorio-marcas', OPCOES_RELATORIO)
   const relatorio = useRelatorioComparado(periodo)
   const { atual, anterior, rotuloAnterior } = relatorio
 

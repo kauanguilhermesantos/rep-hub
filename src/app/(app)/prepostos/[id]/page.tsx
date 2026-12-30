@@ -18,7 +18,8 @@ import TituloSecao from '@/components/TituloSecao'
 import VisualizarPedidoModal from '@/components/VisualizarPedidoModal'
 import { formatarDataIso } from '@/lib/formatoHora'
 import { formatarMoeda } from '@/lib/formatoMoeda'
-import { OPCOES_COM_TUDO, PeriodoEscolhido, periodoDe } from '@/lib/periodo'
+import { OPCOES_COM_TUDO } from '@/lib/periodo'
+import { usePeriodo } from '@/lib/usePeriodo'
 import { useCelular, useTamanhoPagina } from '@/lib/useCelular'
 import { useConsulta } from '@/lib/useConsulta'
 import { useNoNavegador } from '@/lib/useNoNavegador'
@@ -45,7 +46,7 @@ function Detalhe() {
   const tamanho = useTamanhoPagina()
   const [dados, setDados] = useState<{ preposto: Preposto; acerto: Acerto } | null>(null)
   const [erro, setErro] = useState('')
-  const [periodo, setPeriodo] = useState<PeriodoEscolhido>(() => periodoDe('semana', new Date()))
+  const [periodo, setPeriodo] = usePeriodo(`preposto-${id}`, OPCOES_COM_TUDO)
   const [aba, setAba] = useState<Aba>('pedidos')
   const [pagina, setPagina] = useState(1)
   const [janela, setJanela] = useState<Janela | null>(null)

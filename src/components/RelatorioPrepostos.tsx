@@ -15,7 +15,8 @@ import RankingMedidas from '@/components/RankingMedidas'
 import SeletorPeriodo from '@/components/SeletorPeriodo'
 import TituloSecao from '@/components/TituloSecao'
 import type { MedidaMarca } from '@/lib/medidasRelatorio'
-import { OPCOES_RELATORIO, periodoAnterior, PeriodoEscolhido, periodoDe, textoDoPeriodo } from '@/lib/periodo'
+import { OPCOES_RELATORIO, periodoAnterior, textoDoPeriodo } from '@/lib/periodo'
+import { usePeriodo } from '@/lib/usePeriodo'
 import { useTamanhoPagina } from '@/lib/useCelular'
 import { useConsulta } from '@/lib/useConsulta'
 import { paginacaoRemota, paginaQueExiste } from '@/lib/usePaginacao'
@@ -38,7 +39,7 @@ const totaisDe = (relatorio: Relatorio, prepostoId: string) =>
   prepostoId ? relatorio.prepostos.find((l) => l.prepostoId === prepostoId)?.totais ?? ZERADO : relatorio.total
 
 export default function RelatorioPrepostos({ oculto }: { oculto: boolean }) {
-  const [periodo, setPeriodo] = useState<PeriodoEscolhido>(() => periodoDe('7d', new Date()))
+  const [periodo, setPeriodo] = usePeriodo('relatorio-prepostos', OPCOES_RELATORIO)
   const [prepostoId, setPrepostoId] = useState('') // '' = todos
   const [prepostos, setPrepostos] = useState<Preposto[]>([])
   const [pagina, setPagina] = useState(1)
