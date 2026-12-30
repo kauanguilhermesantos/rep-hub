@@ -135,7 +135,7 @@ class RelatorioPdfApiTest extends ApiIntegracao {
 
         ResultActions tela = como(token, get("/api/relatorios/prepostos?inicio=2026-11-01&fim=2026-11-30"));
         assertThat(TextoPdf.valor(RelatorioPdfApiTest.<Number>ler(tela, "$.total.valorTotalComissaoPreposto"))).isEqualTo("R$ 90,00");
-        assertThat(pdf).contains("Fechamento por preposto", "Quem ganhou mais comissão", "Pedidos do período", "Comissão total",
+        assertThat(pdf).contains("Fechamento por preposto", "Quem ganhou mais comissão", "Pedidos do período", "Comissão total", "1/12",
                         "Rui (inativo)", "R$ 3.000,00", "R$ 90,00", "R$ 7,50", "3,00%", "2 pedidos")
                 .doesNotContain("7.000", "2026-11-13");
         String fechamento = pdf.substring(pdf.indexOf("Fechamento por preposto"));
@@ -154,8 +154,8 @@ class RelatorioPdfApiTest extends ApiIntegracao {
         assertThat(texto(prepostos(NOVEMBRO + "&prepostoId=" + ana)))
                 .contains("Ana Paula", "Fechamento do preposto · Novembro de 2026", "Cliente 2026-11-11", "Cliente 2026-11-21",
                         "11 pedidos", "R$ 1.100,00", "R$ 33,00", "Marcas vendidas")
-                // O PDF pode ser entregue ao preposto: a comissão do representante não aparece
-                .doesNotContain("Comissão total", "R$ 110,00", "Rui", "5.000");
+                // O PDF pode ser entregue ao preposto: a comissão do representante e o 1/12 não aparecem
+                .doesNotContain("Comissão total", "R$ 110,00", "1/12", "R$ 2,75", "Rui", "5.000");
     }
 
     @Test
