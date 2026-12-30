@@ -1,9 +1,9 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import RelatorioMarcas from "@/components/RelatorioMarcas"
-import { buscarRelatorio, buscarSerie } from "@/services/relatorioService"
+import { baixarPdf, buscarRelatorio, buscarSerie } from "@/services/relatorioService"
 
-vi.mock("@/services/relatorioService", () => ({ buscarRelatorio: vi.fn(), buscarSerie: vi.fn() }))
+vi.mock("@/services/relatorioService", () => ({ buscarRelatorio: vi.fn(), buscarSerie: vi.fn(), baixarPdf: vi.fn() }))
 const tela = vi.hoisted(() => ({ celular: false }))
 vi.mock("@/lib/useCelular", () => ({ useCelular: () => tela.celular }))
 
@@ -99,4 +99,12 @@ it.each([false, true])("com valores ocultos nenhum valor em reais aparece (celul
   await abrir(true)
   await clicar("Valor por pedido")
   expect(document.body.textContent).not.toMatch(/R\$\s?[\d.]+,\d|1,5 mil/) // "em R$" do subtítulo pode vir antes de uma data
+})
+
+it("o PDF leva o período e a marca escolhidos", async () => {
+  await abrir()
+  await clicar("Mês")
+  fireEvent.change(screen.getByLabelText("Filtrar por marca"), { target: { value: "Beta" } })
+  await clicar("Baixar PDF")
+  expect(baixarPdf).toHaveBeenCalledWith("/api/relatorios/marcas/pdf", { periodo: "mes", inicio: "2026-11-01", fim: "2026-11-20", marcaId: "Beta" })
 })

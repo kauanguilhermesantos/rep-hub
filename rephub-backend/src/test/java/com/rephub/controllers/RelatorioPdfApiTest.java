@@ -1,0 +1,141 @@
+package com.rephub.controllers;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.test.web.servlet.ResultActions;
+
+import com.rephub.ApiIntegracao;
+import com.rephub.pdf.TextoPdf;
+
+/** Relatórios em PDF: os números e os filtros precisam ser os da tela. */
+class RelatorioPdfApiTest extends ApiIntegracao {
+
+    private static final String NOVEMBRO = "periodo=mes&inicio=2026-11-01&fim=2026-11-30";
+
+    private String token;
+    private String aurora;
+
+    @BeforeEach
+    void preparar() throws Exception {
+        token = cadastrarELogar("pdf@teste.com");
+        aurora = marca(token, "Aurora");
+    }
+
+    // ---------------------------------------------------------------- marcas
+
+    @Test
+    void marcasComOsTotaisDaTela() throws Exception {
+        String trilha = marca(token, "Trilha");
+        pedido(token, aurora, "2026-11-01", 1000.55, null);
+        pedido(token, aurora, "2026-11-30", 2000, null);
+        pedido(token, trilha, "2026-11-10", 500, null);
+        pedido(token, trilha, "2026-12-01", 7777, null); // fora do período
+
+        String pdf = texto(marcas(NOVEMBRO)
+                .andExpect(content().contentType("application/pdf"))
+                .andExpect(header().string("Content-Disposition", "attachment; filename=\"relatorio-marcas-2026-11.pdf\""))
+                .andExpect(header().string("Cache-Control", "no-store")));
+
+        ResultActions tela = como(token, get("/api/relatorios?inicio=2026-11-01&fim=2026-11-30"));
+        assertThat(TextoPdf.valor(RelatorioPdfApiTest.<Number>ler(tela, "$.valorTotalVendas"))).isEqualTo("R$ 3.500,55");
+        assertThat(TextoPdf.valor(RelatorioPdfApiTest.<Number>ler(tela, "$.valorTotalComissao"))).isEqualTo("R$ 350,06");
+        assertThat(pdf).contains("Vendas por marca", "Novembro de 2026", "Usuario Teste", "R$ 3.500,55", "R$ 350,06",
+                        "Qual marca mais rendeu", "Qual marca paga melhor", "Comissão mês a mês", "Total 3 30 R$ 3.500,55")
+                .doesNotContain("7.777");
+        assertThat(pdf.indexOf("Aurora")).isLessThan(pdf.indexOf("Trilha")); // da maior para a menor comissão
+    }
+
+    @Test
+    void marcasComparaComOPeriodoAnterior() throws Exception {
+        pedido(token, aurora, "2026-11-10", 1230, null);
+        assertThat(texto(marcas(NOVEMBRO))).contains("Sem período anterior").doesNotContain("%  vs.", "vs. outubro");
+
+        pedido(token, aurora, "2026-10-31", 1000, null);
+        assertThat(texto(marcas(NOVEMBRO))).contains("+23% vs. outubro", "Outubro de 2026")
+                .doesNotContain("Sem período anterior");
+    }
+
+    @Test
+    void marcasFiltradasPorUma() throws Exception {
+        String trilha = marca(token, "Trilha");
+        pedido(token, aurora, "2026-11-10", 1000, null);
+        pedido(token, trilha, "2026-11-10", 500, null);
+
+        assertThat(texto(marcas(NOVEMBRO + "&marcaId=" + trilha)))
+                .contains("Trilha", "R$ 500,00", "R$ 50,00")
+                .doesNotContain("Aurora", "R$ 1.500,00", "Qual marca", "Comissão mês a mês");
+    }
+
+    @Test
+    void marcaExcluidaOuDeOutroUsuario() throws Exception {
+        pedido(token, aurora, "2026-11-10", 1000, null);
+        como(token, delete("/api/marcas/" + aurora)).andExpect(status().is2xxSuccessful());
+        assertThat(texto(marcas(NOVEMBRO + "&marcaId=" + aurora))).contains("Aurora", "R$ 1.000,00");
+        assertThat(texto(marcas(NOVEMBRO + "&marcaId=sem-marca"))).contains("Nenhum dado no período");
+
+        String outro = cadastrarELogar("pdf-outro@teste.com");
+        String dele = marca(outro, "Marca Secreta");
+        pedido(outro, dele, "2026-11-10", 9000, null);
+        marcas(NOVEMBRO + "&marcaId=" + dele).andExpect(status().isNotFound());
+        assertThat(texto(marcas(NOVEMBRO))).doesNotContain("Marca Secreta", "9.000");
+    }
+
+    @Test
+    void marcasSemPedidos() throws Exception {
+        assertThat(texto(marcas(NOVEMBRO))).contains("Nenhum dado no período", "R$ 0,00").doesNotContain("Qual marca");
+        assertThat(texto(marcas("periodo=tudo"))).contains("Todo o histórico", "Nenhum dado no período");
+    }
+
+    @Test
+    void todosOsPeriodosDaTelaSaem() throws Exception {
+        pedido(token, aurora, "2024-05-10", 1000, null);
+        pedido(token, aurora, "2026-11-28", 1000, null);
+        for (String filtro : new String[] {"periodo=7d&inicio=2026-11-24&fim=2026-11-30", "periodo=30d&inicio=2026-11-01&fim=2026-11-30",
+                "periodo=90d&inicio=2026-09-02&fim=2026-11-30", "periodo=ano&inicio=2026-01-01&fim=2026-11-30",
+                "periodo=datas&inicio=2024-01-01&fim=2026-11-30", "periodo=tudo"}) {
+            assertThat(texto(marcas(filtro))).as(filtro).contains("Comissão ", "Aurora", "R$ 100,00");
+        }
+        assertThat(texto(marcas("periodo=tudo"))).contains("Comissão ano a ano", "2024", "R$ 2.000,00");
+    }
+
+    @Test
+    void recusaPedidoInvalido() throws Exception {
+        marcas("periodo=mes&inicio=2026-11-01").andExpect(status().isBadRequest());
+        marcas("periodo=trimestre&inicio=2026-11-01&fim=2026-11-30").andExpect(status().isBadRequest());
+        marcas("periodo=datas&inicio=0001-01-01&fim=2026-11-30").andExpect(status().isBadRequest());
+        marcas("periodo=datas&inicio=31-12-2026&fim=2026-11-30").andExpect(status().isBadRequest());
+        mvc.perform(get("/api/relatorios/marcas/pdf?" + NOVEMBRO)).andExpect(status().isUnauthorized());
+    }
+
+    // ---------------------------------------------------------------- apoio
+
+    private ResultActions marcas(String filtro) throws Exception {
+        return como(token, get("/api/relatorios/marcas/pdf?" + filtro));
+    }
+
+    private static String texto(ResultActions resposta) throws Exception {
+        return String.join(" ", TextoPdf.paginas(
+                resposta.andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray()));
+    }
+
+    private String marca(String dono, String nome) throws Exception {
+        return ler(como(dono, post("/api/marcas"), "{\"nome\":\"" + nome + "\"}"), "$.id");
+    }
+
+    // Comissão do representante de 10%; a do preposto, quando há, de 3%
+    private String pedido(String dono, String marcaId, String data, double valor, String prepostoId) throws Exception {
+        String preposto = prepostoId == null ? ""
+                : ",\"prepostoId\":\"" + prepostoId + "\",\"comissaoPrepostoPercentual\":3";
+        return ler(como(dono, post("/api/pedidos"), "{\"marca\":{\"id\":\"" + marcaId + "\"},\"cliente\":\"Cliente " + data
+                + "\",\"quantPares\":10,\"valorTotal\":" + valor + ",\"comissaoPercentual\":10,\"valorComissao\":0,"
+                + "\"estado\":\"CE\",\"cidade\":\"Fortaleza\",\"data\":\"" + data + "\"" + preposto + "}"), "$.id");
+    }
+}
