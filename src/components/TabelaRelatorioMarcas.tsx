@@ -20,10 +20,18 @@ const COLUNAS: { rotulo: string; valor: (m: MarcaRelatorio) => number | string }
   { rotulo: 'Comissão', valor: (m) => m.valorTotalComissao },
 ]
 
-export default function TabelaRelatorioMarcas({ marcas, oculto }: { marcas: MarcaRelatorio[]; oculto: boolean }) {
+/** Guarda também o nome: a marca escolhida pode não ter pedidos no próximo período */
+export type MarcaEscolhida = { id: string; nome: string } | null
+
+interface TabelaRelatorioMarcasProps {
+  marcas: MarcaRelatorio[]
+  marca: MarcaEscolhida
+  onMarca: (marca: MarcaEscolhida) => void
+  oculto: boolean
+}
+
+export default function TabelaRelatorioMarcas({ marcas, marca, onMarca, oculto }: TabelaRelatorioMarcasProps) {
   const celular = useCelular()
-  // Guarda também o nome: a marca escolhida pode não ter pedidos no próximo período
-  const [marca, setMarca] = useState<{ id: string; nome: string } | null>(null)
   const [ordem, setOrdem] = useState({ coluna: COLUNAS.length - 1, crescente: false })
 
   const { valor } = COLUNAS[ordem.coluna]
@@ -80,7 +88,7 @@ export default function TabelaRelatorioMarcas({ marcas, oculto }: { marcas: Marc
           <select
             aria-label="Filtrar por marca"
             value={marca?.id ?? ''}
-            onChange={(e) => setMarca(opcoes.find((m) => m.id === e.target.value) ?? null)}
+            onChange={(e) => onMarca(opcoes.find((m) => m.id === e.target.value) ?? null)}
             className={classeCampo()}
           >
             <option value="">Todas as marcas</option>

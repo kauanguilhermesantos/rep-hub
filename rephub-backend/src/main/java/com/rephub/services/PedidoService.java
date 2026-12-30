@@ -220,7 +220,7 @@ public class PedidoService {
                 : criteriosDoPreposto(usuarioId, prepostoId), inicio, fim);
     }
 
-    static void validarPeriodo(LocalDate inicio, LocalDate fim) {
+    public static void validarPeriodo(LocalDate inicio, LocalDate fim) {
         if ((inicio == null) != (fim == null)) {
             throw new CampoInvalidoException(inicio == null ? "inicio" : "fim", "Informe o início e o fim do período");
         }

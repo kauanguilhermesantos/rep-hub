@@ -1,5 +1,7 @@
 'use client'
 
+import { useState } from 'react'
+import BotaoBaixarPdf from '@/components/BotaoBaixarPdf'
 import ComparacaoPeriodo from '@/components/ComparacaoPeriodo'
 import ErroCarregamento from '@/components/ErroCarregamento'
 import { Carregando, EsqueletoFaixa, EsqueletoLista } from '@/components/Esqueleto'
@@ -7,7 +9,7 @@ import EvolucaoComissao from '@/components/EvolucaoComissao'
 import FaixaIndicadores from '@/components/FaixaIndicadores'
 import RankingMedidas from '@/components/RankingMedidas'
 import SeletorPeriodo from '@/components/SeletorPeriodo'
-import TabelaRelatorioMarcas from '@/components/TabelaRelatorioMarcas'
+import TabelaRelatorioMarcas, { MarcaEscolhida } from '@/components/TabelaRelatorioMarcas'
 import type { MedidaMarca } from '@/lib/medidasRelatorio'
 import { OPCOES_RELATORIO, textoDoPeriodo } from '@/lib/periodo'
 import { usePeriodo } from '@/lib/usePeriodo'
@@ -22,6 +24,7 @@ const VAZIO = 'Nenhum pedido neste período.'
 
 export default function RelatorioMarcas({ oculto }: { oculto: boolean }) {
   const [periodo, setPeriodo] = usePeriodo('relatorio-marcas', OPCOES_RELATORIO)
+  const [marca, setMarca] = useState<MarcaEscolhida>(null)
   const relatorio = useRelatorioComparado(periodo)
   const { atual, anterior, rotuloAnterior } = relatorio
 
@@ -29,8 +32,16 @@ export default function RelatorioMarcas({ oculto }: { oculto: boolean }) {
   const esmaecido = relatorio.carregando ? 'opacity-60' : ''
 
   return (
-    <div className="flex flex-col gap-6 md:gap-8">
-      <SeletorPeriodo opcoes={OPCOES_RELATORIO} valor={periodo} onChange={setPeriodo} />
+    <div className="relative flex flex-col gap-6 md:gap-8">
+      <div className="flex flex-wrap items-start gap-3">
+        <SeletorPeriodo opcoes={OPCOES_RELATORIO} valor={periodo} onChange={setPeriodo} />
+        {/* Do tablet para cima, na linha das abas: ao lado das datas, quebrava sozinho para outra linha */}
+        <BotaoBaixarPdf
+          caminho="/api/relatorios/marcas/pdf"
+          params={{ periodo: periodo.id, inicio: periodo.inicio, fim: periodo.fim, marcaId: marca?.id }}
+          className="max-md:w-full md:absolute md:right-0 md:bottom-full md:mb-[37px]"
+        />
+      </div>
 
       {relatorio.erro ? (
         <ErroCarregamento mensagem={relatorio.erro} recarregar={relatorio.recarregar} />
@@ -64,7 +75,7 @@ export default function RelatorioMarcas({ oculto }: { oculto: boolean }) {
 
       {!relatorio.erro && (atual ? (
         <div aria-busy={relatorio.carregando} className={esmaecido}>
-          <TabelaRelatorioMarcas marcas={atual.vendasPorMarca} oculto={oculto} />
+          <TabelaRelatorioMarcas marcas={atual.vendasPorMarca} marca={marca} onMarca={setMarca} oculto={oculto} />
         </div>
       ) : (
         <Carregando rotulo="Carregando detalhamento por marca"><EsqueletoLista visualizacao="lista" linhas={5} /></Carregando>

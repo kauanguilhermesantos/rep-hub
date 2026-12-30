@@ -7,6 +7,10 @@ import java.time.LocalTime;
 import java.util.List;
 
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,7 +24,9 @@ import com.rephub.dto.PaginaPedidosResponse;
 import com.rephub.dto.RelatorioGeralResponse;
 import com.rephub.dto.RelatorioPrepostosResponse;
 import com.rephub.models.Usuario;
+import com.rephub.pdf.PeriodoRelatorio;
 import com.rephub.services.PedidoService;
+import com.rephub.services.RelatorioPdfService;
 import com.rephub.services.RelatorioService;
 
 import lombok.AllArgsConstructor;
@@ -31,6 +37,7 @@ import lombok.AllArgsConstructor;
 public class RelatorioController {
     private final RelatorioService relatorioService;
     private final PedidoService pedidoService;
+    private final RelatorioPdfService relatorioPdfService;
 
     // inicio/fim no formato yyyy-MM-dd (ex: 2026-01-31). Se omitidos, retorna tudo.
     @GetMapping
@@ -95,6 +102,29 @@ public class RelatorioController {
     ) {
         return ResponseEntity.ok(pedidoService.listarDoRelatorioPrepostos(
                 usuarioId(authentication), prepostoId, inicio, fim, page, size));
+    }
+
+    // PDFs: periodo é o id do filtro da tela (mes, 30d, datas...); inicio/fim só faltam em "tudo".
+    // marcaId vazio = todas; marca de outro usuário dá 404.
+    @GetMapping("/marcas/pdf")
+    public ResponseEntity<byte[]> marcasPdf(
+            Authentication authentication,
+            @RequestParam String periodo,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate inicio,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fim,
+            @RequestParam(required = false) String marcaId
+    ) {
+        return pdf(relatorioPdfService.marcas(UsuarioAutenticado.de(authentication),
+                new PeriodoRelatorio(periodo, inicio, fim), marcaId));
+    }
+
+    private static ResponseEntity<byte[]> pdf(RelatorioPdfService.Arquivo arquivo) {
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .cacheControl(CacheControl.noStore())
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename(arquivo.nome()).build().toString())
+                .body(arquivo.conteudo());
     }
 
     private String usuarioId(Authentication authentication) {

@@ -50,3 +50,18 @@ export async function buscarRelatorioPrepostos(filtro: FiltroRelatorioPrepostos)
   }
   return response.json()
 }
+
+// O PDF é montado no backend. Confere a resposta antes de ler: um erro nunca vira arquivo baixado.
+export async function baixarPdf(caminho: string, params: Record<string, string | undefined> = {}): Promise<void> {
+  const filtros = new URLSearchParams(Object.entries(params).filter((p): p is [string, string] => !!p[1])).toString()
+  const response = await authFetch(filtros ? `${caminho}?${filtros}` : caminho)
+  if (!response.ok) {
+    await lancarErroApi(response, "Não foi possível gerar o PDF")
+  }
+  const url = URL.createObjectURL(await response.blob())
+  const link = document.createElement("a")
+  link.href = url
+  link.download = response.headers.get("Content-Disposition")?.match(/filename="([^"]+)"/)?.[1] ?? "relatorio.pdf"
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(url), 60_000) // o Safari ainda lê a URL depois do clique
+}
