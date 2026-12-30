@@ -4,23 +4,25 @@ import { useState } from 'react'
 import CabecalhoPagina from '@/components/CabecalhoPagina'
 import RelatorioMarcas from '@/components/RelatorioMarcas'
 import RelatorioPrepostos from '@/components/RelatorioPrepostos'
+import RelatorioViagens from '@/components/RelatorioViagens'
 import { useNoNavegador } from '@/lib/useNoNavegador'
 import { useOcultarValores } from '@/lib/useOcultarValores'
 
 const ABAS = [
-  { id: 'marcas', rotulo: 'Vendas por marca' },
-  { id: 'prepostos', rotulo: 'Prepostos' },
+  { id: 'marcas', rotulo: 'Vendas por marca', Relatorio: RelatorioMarcas },
+  { id: 'prepostos', rotulo: 'Prepostos', Relatorio: RelatorioPrepostos },
+  { id: 'viagens', rotulo: 'Viagens', Relatorio: RelatorioViagens },
 ] as const
 type Aba = (typeof ABAS)[number]['id']
 
 function Painel() {
   const { oculto, alternar } = useOcultarValores()
   const [aba, setAba] = useState<Aba>('marcas')
-  const [prepostosAberto, setPrepostosAberto] = useState(false)
+  const [abertas, setAbertas] = useState<Aba[]>(['marcas'])
 
   function abrir(nova: Aba) {
     setAba(nova)
-    if (nova === 'prepostos') setPrepostosAberto(true)
+    if (!abertas.includes(nova)) setAbertas([...abertas, nova])
   }
 
   return (
@@ -45,7 +47,7 @@ function Painel() {
               abrir(proxima.id)
               document.getElementById(`aba-${proxima.id}`)?.focus()
             }}
-            className={`-mb-px min-h-12 border-b-[3px] px-2 text-xs font-bold uppercase tracking-widest transition-colors max-md:flex-1 md:px-5 ${
+            className={`-mb-px min-h-12 border-b-[3px] px-2 text-xs font-bold uppercase whitespace-nowrap transition-colors max-md:flex-auto md:px-5 md:tracking-widest ${
               aba === a.id ? 'border-acao text-titulo' : 'border-transparent text-gray-600 hover:text-titulo'
             }`}
           >
@@ -54,13 +56,12 @@ function Painel() {
         ))}
       </div>
 
-      {/* A aba escondida continua montada, para não perder filtros e dados; Prepostos só é buscada ao abrir */}
-      <div role="tabpanel" id="painel-marcas" aria-labelledby="aba-marcas" hidden={aba !== 'marcas'}>
-        <RelatorioMarcas oculto={oculto} />
-      </div>
-      <div role="tabpanel" id="painel-prepostos" aria-labelledby="aba-prepostos" hidden={aba !== 'prepostos'}>
-        {prepostosAberto && <RelatorioPrepostos oculto={oculto} />}
-      </div>
+      {/* A aba escondida continua montada, para não perder filtros e dados; cada uma só é buscada ao abrir */}
+      {ABAS.map(({ id, Relatorio }) => (
+        <div key={id} role="tabpanel" id={`painel-${id}`} aria-labelledby={`aba-${id}`} hidden={aba !== id}>
+          {abertas.includes(id) && <Relatorio oculto={oculto} />}
+        </div>
+      ))}
     </div>
   )
 }

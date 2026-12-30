@@ -20,6 +20,36 @@ const COLUNAS: { rotulo: string; valor: (m: MarcaRelatorio) => number | string }
   { rotulo: 'Comissão', valor: (m) => m.valorTotalComissao },
 ]
 
+export interface Ordem { coluna: number; crescente: boolean }
+
+// A primeira coluna é o nome; as outras são números, alinhados à direita
+export function CabecalhoOrdenavel({ colunas, ordem, onOrdem }: { colunas: { rotulo: string; classe?: string }[]; ordem: Ordem; onOrdem: (ordem: Ordem) => void }) {
+  const Seta = ordem.crescente ? ArrowUp : ArrowDown
+  return (
+    <thead>
+      <tr className="border-b border-gray-200 bg-[#f8fafc]">
+        {colunas.map(({ rotulo, classe = '' }, i) => {
+          const ativa = i === ordem.coluna
+          return (
+            <th key={rotulo} scope="col" aria-sort={!ativa ? 'none' : ordem.crescente ? 'ascending' : 'descending'}
+              className={`px-1.5 py-1 text-[11px] font-bold uppercase first:pl-5 last:pr-5 xl:px-4 xl:text-xs xl:whitespace-nowrap xl:first:pl-6 xl:last:pr-6 ${i === 0 ? 'text-left' : 'text-right'} ${ativa ? 'text-marca' : 'text-gray-600'} ${classe}`}>
+              <button
+                type="button"
+                // Outra coluna começa pelo maior valor; o nome, pela letra A
+                onClick={() => onOrdem({ coluna: i, crescente: ativa ? !ordem.crescente : i === 0 })}
+                className={`${i === 0 ? 'text-left' : 'text-right'} inline-flex min-h-10 items-center gap-1.5 text-[length:inherit] uppercase tracking-[0.06em] hover:text-marca xl:tracking-widest`}
+              >
+                {rotulo}
+                {ativa && <Seta size={14} aria-hidden="true" />}
+              </button>
+            </th>
+          )
+        })}
+      </tr>
+    </thead>
+  )
+}
+
 /** Guarda também o nome: a marca escolhida pode não ter pedidos no próximo período */
 export type MarcaEscolhida = { id: string; nome: string } | null
 
@@ -32,7 +62,7 @@ interface TabelaRelatorioMarcasProps {
 
 export default function TabelaRelatorioMarcas({ marcas, marca, onMarca, oculto }: TabelaRelatorioMarcasProps) {
   const celular = useCelular()
-  const [ordem, setOrdem] = useState({ coluna: COLUNAS.length - 1, crescente: false })
+  const [ordem, setOrdem] = useState<Ordem>({ coluna: COLUNAS.length - 1, crescente: false })
 
   const { valor } = COLUNAS[ordem.coluna]
   const visiveis = marcas
@@ -110,28 +140,7 @@ export default function TabelaRelatorioMarcas({ marcas, marca, onMarca, oculto }
       ) : (
         <div className="relative overflow-x-auto overscroll-x-contain border-t border-gray-200">
           <table className="w-full min-w-[620px] text-[13px] tabular-nums xl:min-w-[960px] xl:text-[15px]">
-            <thead>
-              <tr className="border-b border-gray-200 bg-[#f8fafc]">
-                {COLUNAS.map(({ rotulo }, i) => {
-                  const ativa = i === ordem.coluna
-                  const Seta = ordem.crescente ? ArrowUp : ArrowDown
-                  return (
-                    <th key={rotulo} scope="col" aria-sort={!ativa ? 'none' : ordem.crescente ? 'ascending' : 'descending'}
-                      className={`px-1.5 py-1 text-[11px] font-bold uppercase first:pl-5 last:pr-5 xl:px-4 xl:text-xs xl:whitespace-nowrap xl:first:pl-6 xl:last:pr-6 ${i === 0 ? 'text-left' : 'text-right'} ${ativa ? 'text-marca' : 'text-gray-600'}`}>
-                      <button
-                        type="button"
-                        // Outra coluna começa pelo maior valor; Marca, pela letra A
-                        onClick={() => setOrdem({ coluna: i, crescente: ativa ? !ordem.crescente : i === 0 })}
-                        className={`${i === 0 ? 'text-left' : 'text-right'} inline-flex min-h-10 items-center gap-1.5 text-[length:inherit] uppercase tracking-[0.06em] hover:text-marca xl:tracking-widest`}
-                      >
-                        {rotulo}
-                        {ativa && <Seta size={14} aria-hidden="true" />}
-                      </button>
-                    </th>
-                  )
-                })}
-              </tr>
-            </thead>
+            <CabecalhoOrdenavel colunas={COLUNAS} ordem={ordem} onOrdem={setOrdem} />
             <tbody>
               {visiveis.map((m, i) => {
                 const t = textos(m)

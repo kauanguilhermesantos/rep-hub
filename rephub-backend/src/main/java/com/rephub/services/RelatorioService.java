@@ -1,6 +1,7 @@
 package com.rephub.services;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -87,10 +88,19 @@ public class RelatorioService {
      */
     public RelatorioDespesasResponse despesasAgrupadas(String usuarioId, String viagemId, Agrupamento agruparPor) {
         viagemService.obter(usuarioId, viagemId);
+        return agrupar(usuarioId, List.of(viagemId), agruparPor);
+    }
+
+    /** Despesas por categoria de todas as viagens do período (as mesmas da listagem), qualquer que seja a data da despesa. */
+    public RelatorioDespesasResponse despesasDasViagens(String usuarioId, LocalDate inicio, LocalDate fim) {
+        return agrupar(usuarioId, viagemService.idsNoPeriodo(usuarioId, inicio, fim), Agrupamento.CATEGORIA);
+    }
+
+    private RelatorioDespesasResponse agrupar(String usuarioId, List<String> viagemIds, Agrupamento agruparPor) {
         String campo = agruparPor == Agrupamento.CATEGORIA ? "categoria" : "formaPagamento";
 
         Aggregation agregacao = Aggregation.newAggregation(
-                Aggregation.match(Criteria.where("usuarioId").is(usuarioId).and("viagemId").is(viagemId)),
+                Aggregation.match(Criteria.where("usuarioId").is(usuarioId).and("viagemId").in(viagemIds)),
                 Aggregation.group(campo).sum("valorCentavos").as("totalCentavos").count().as("quantidade"));
         List<RelatorioDespesasResponse.Grupo> grupos = mongoTemplate
                 .aggregate(agregacao, Despesa.class, RelatorioDespesasResponse.Grupo.class)

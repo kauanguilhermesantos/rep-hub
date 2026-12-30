@@ -6,6 +6,7 @@ import static com.rephub.pdf.FormatoBr.numero;
 import static com.rephub.pdf.FormatoBr.percentual;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -363,6 +364,57 @@ public class RelatorioPdfService {
 
     private static String rotuloDoStatus(StatusViagem status) {
         return status == StatusViagem.FINALIZADA ? "Finalizada" : "Em andamento";
+    }
+
+    // ---------------------------------------------------------------- lucro por viagem
+
+    /** status null = todas. */
+    public Arquivo viagens(Usuario usuario, PeriodoRelatorio periodo, StatusViagem status) {
+        List<ViagemResponse> viagens = viagemService.listar(usuario.getId(), status, periodo.inicio(), periodo.fim()).stream()
+                .sorted(Comparator.comparing(ViagemResponse::getLucro).reversed())
+                .toList();
+        BigDecimal vendas = somar(viagens, ViagemResponse::getTotalVendas);
+        BigDecimal comissao = somar(viagens, ViagemResponse::getTotalComissao);
+        BigDecimal despesas = somar(viagens, ViagemResponse::getTotalDespesas);
+        BigDecimal lucro = somar(viagens, ViagemResponse::getLucro);
+        String margem = percentual(ViagemResponse.percentual(lucro, comissao), 2, 2);
+        long comLucro = viagens.stream().filter(v -> v.getLucro().signum() > 0).count();
+
+        List<Campo> campos = List.of(
+                new Campo("Representante", usuario.getNomeCompleto()),
+                new Campo("Período", periodo.intervalo()),
+                new Campo("Status", status == null ? "Todas" : status == StatusViagem.FINALIZADA ? "Finalizadas" : "Em andamento"),
+                new Campo("Viagens com lucro", comLucro + " de " + viagens.size()));
+        List<Indicador> resumo = List.of(
+                new Indicador("Lucro das viagens", moeda(lucro), margem, "da comissão"),
+                new Indicador("Total de vendas", moeda(vendas), null, "Nos pedidos associados"),
+                new Indicador("Total de despesas", moeda(despesas), null, viagens.isEmpty() ? "Nenhuma viagem"
+                        : "Média de " + moeda(despesas.divide(BigDecimal.valueOf(viagens.size()), 2, RoundingMode.HALF_UP))),
+                new Indicador("Comissão total", moeda(comissao), null, quantos(viagens.size(), "viagem", "viagens")));
+
+        List<Bloco> blocos = new ArrayList<>();
+        if (!viagens.isEmpty()) {
+            blocos.add(new Ranking("Qual viagem mais rendeu", "Lucro por viagem", viagens.stream()
+                    .map(v -> new Item(v.getTitulo(), v.getLucro(), moeda(v.getLucro()), null)).toList(), null, null));
+        }
+        blocos.add(new Tabela("Detalhamento por viagem", "Do maior para o menor lucro",
+                List.of(Coluna.nome("Viagem", 150), Coluna.texto("Início", 80), Coluna.texto("Status", 92), Coluna.numero("Vendas", 92),
+                        Coluna.numero("Comissão", 86), Coluna.numero("Despesas", 80), Coluna.numero("% da comissão", 70), Coluna.numero("Lucro", 86)),
+                viagens.stream().map(v -> List.of(v.getTitulo(), data(v.getDataInicio()), rotuloDoStatus(v.getStatus()), moeda(v.getTotalVendas()),
+                        moeda(v.getTotalComissao()), moeda(v.getTotalDespesas()), percentual(v.getPercentualLucro(), 2, 2), moeda(v.getLucro()))).toList(),
+                List.of("Total", "", "", moeda(vendas), moeda(comissao), moeda(despesas), margem, moeda(lucro)), true));
+        if (!viagens.isEmpty()) {
+            List<Campo> notas = new ArrayList<>(List.of(new Campo("Lucro", "Comissão dos pedidos associados menos as despesas da viagem.")));
+            if (periodo.inicio() != null) {
+                notas.add(new Campo("Período", "Entram as viagens que aconteceram em algum dia do período, com todos os seus pedidos e despesas."));
+            }
+            blocos.add(new Notas("Como ler os números", notas));
+        }
+        return arquivo("lucro-" + periodo.paraArquivo(), new RelatorioPdf("Lucro por viagem", periodo.texto(), campos, resumo, blocos));
+    }
+
+    private static BigDecimal somar(List<ViagemResponse> viagens, Function<ViagemResponse, BigDecimal> valor) {
+        return viagens.stream().map(valor).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     // ---------------------------------------------------------------- comum

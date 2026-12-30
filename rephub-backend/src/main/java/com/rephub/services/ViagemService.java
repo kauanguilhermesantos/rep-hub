@@ -93,8 +93,7 @@ public class ViagemService {
         return paraResposta(viagemRepository.save(viagem));
     }
 
-    /** Viagens do usuário, da mais recente para a mais antiga. Período filtra pela data de início. */
-    public List<ViagemResponse> listar(String usuarioId, StatusViagem status, LocalDate inicio, LocalDate fim) {
+    private static Criteria filtro(String usuarioId, StatusViagem status, LocalDate inicio, LocalDate fim) {
         if (inicio != null && fim != null && inicio.isAfter(fim)) {
             throw new RegraNegocioException("A data inicial do filtro não pode ser posterior à data final");
         }
@@ -113,8 +112,19 @@ public class ViagemService {
         if (fim != null) {
             criterios = criterios.and("dataInicio").lte(fim);
         }
+        return criterios;
+    }
 
-        Query query = new Query(criterios)
+    /** Ids das viagens que listar() traria no período, sem carregar despesas e pedidos. */
+    public List<String> idsNoPeriodo(String usuarioId, LocalDate inicio, LocalDate fim) {
+        Query query = new Query(filtro(usuarioId, null, inicio, fim));
+        query.fields().include("id");
+        return mongoTemplate.find(query, Viagem.class).stream().map(Viagem::getId).toList();
+    }
+
+    /** Viagens do usuário que aconteceram em algum dia do período, da mais recente para a mais antiga. */
+    public List<ViagemResponse> listar(String usuarioId, StatusViagem status, LocalDate inicio, LocalDate fim) {
+        Query query = new Query(filtro(usuarioId, status, inicio, fim))
                 .with(Sort.by(Sort.Order.desc("dataInicio"), Sort.Order.desc("criadoEm")));
         List<Viagem> viagens = mongoTemplate.find(query, Viagem.class);
         if (viagens.isEmpty()) {

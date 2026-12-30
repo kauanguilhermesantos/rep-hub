@@ -24,6 +24,7 @@ import com.rephub.dto.RelatorioDespesasResponse.Agrupamento;
 import com.rephub.dto.PaginaPedidosResponse;
 import com.rephub.dto.RelatorioGeralResponse;
 import com.rephub.dto.RelatorioPrepostosResponse;
+import com.rephub.models.StatusViagem;
 import com.rephub.models.Usuario;
 import com.rephub.pdf.PeriodoRelatorio;
 import com.rephub.services.PedidoService;
@@ -63,6 +64,16 @@ public class RelatorioController {
             @RequestParam(defaultValue = "FORMA_PAGAMENTO") Agrupamento agruparPor
     ) {
         return ResponseEntity.ok(relatorioService.despesasAgrupadas(usuarioId(authentication), viagemId, agruparPor));
+    }
+
+    // Despesas por categoria das viagens que aconteceram em algum dia do período; sem datas, de todas
+    @GetMapping("/viagens/despesas")
+    public ResponseEntity<RelatorioDespesasResponse> despesasDasViagens(
+            Authentication authentication,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate inicio,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fim
+    ) {
+        return ResponseEntity.ok(relatorioService.despesasDasViagens(usuarioId(authentication), inicio, fim));
     }
 
     // Totais por preposto, total geral e série do gráfico. Filtros opcionais e combinados: prepostoId
@@ -134,6 +145,19 @@ public class RelatorioController {
     @GetMapping("/viagens/{id}/pdf")
     public ResponseEntity<byte[]> viagemPdf(Authentication authentication, @PathVariable String id) {
         return pdf(relatorioPdfService.viagem(UsuarioAutenticado.de(authentication), id));
+    }
+
+    // Lucro por viagem: status vazio = todas
+    @GetMapping("/viagens/pdf")
+    public ResponseEntity<byte[]> viagensPdf(
+            Authentication authentication,
+            @RequestParam String periodo,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate inicio,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fim,
+            @RequestParam(required = false) StatusViagem status
+    ) {
+        return pdf(relatorioPdfService.viagens(UsuarioAutenticado.de(authentication),
+                new PeriodoRelatorio(periodo, inicio, fim), status));
     }
 
     private static ResponseEntity<byte[]> pdf(RelatorioPdfService.Arquivo arquivo) {

@@ -28,6 +28,26 @@ interface RankingMedidasProps {
   oculto: boolean
 }
 
+export function SeletorMedida<T extends string>({ por, medidas, medida, onMedida }: { por: string; medidas: { id: T; rotulo: string }[]; medida: T; onMedida: (medida: T) => void }) {
+  return (
+    <div role="group" aria-label={`Medida do gráfico por ${por}`} className="grid grid-cols-3 border border-gray-300 md:flex md:self-start">
+      {medidas.map((m) => (
+        <button
+          key={m.id}
+          type="button"
+          aria-pressed={medida === m.id}
+          onClick={() => onMedida(m.id)}
+          className={`min-h-11 px-1.5 py-1 text-[11px] font-bold uppercase tracking-wider focus-visible:z-10 md:px-4 md:text-xs md:whitespace-nowrap ${
+            medida === m.id ? 'bg-acao text-white' : 'bg-white text-gray-600 hover:bg-gray-100'
+          }`}
+        >
+          {m.rotulo}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 // Barras do maior para o menor, em três medidas; cada uma responde a uma pergunta
 export default function RankingMedidas({ por, medidas, notaComissao, periodo, linhas, carregando, escolhido, casas = 1, vazio, oculto }: RankingMedidasProps) {
   const [medida, setMedida] = useState<MedidaMarca>('comissao')
@@ -44,21 +64,7 @@ export default function RankingMedidas({ por, medidas, notaComissao, periodo, li
         <TituloSecao rotulo={`Por ${por}`} titulo={medidas.find((m) => m.id === medida)!.pergunta} id={`t-por-${por}`} />
         <p className="text-sm text-gray-500">{periodo}</p>
       </div>
-      <div role="group" aria-label={`Medida do gráfico por ${por}`} className="grid grid-cols-3 border border-gray-300 md:flex md:self-start">
-        {medidas.map((m) => (
-          <button
-            key={m.id}
-            type="button"
-            aria-pressed={medida === m.id}
-            onClick={() => setMedida(m.id)}
-            className={`min-h-11 px-1.5 py-1 text-[11px] font-bold uppercase tracking-wider focus-visible:z-10 md:px-4 md:text-xs md:whitespace-nowrap ${
-              medida === m.id ? 'bg-acao text-white' : 'bg-white text-gray-600 hover:bg-gray-100'
-            }`}
-          >
-            {m.rotulo}
-          </button>
-        ))}
-      </div>
+      <SeletorMedida por={por} medidas={medidas} medida={medida} onMedida={setMedida} />
       {!linhas ? (
         <Carregando rotulo={`Carregando comparação por ${por}`}><EsqueletoGrafico altura={220} /></Carregando>
       ) : itens.length === 0 ? <p className={CAIXA_VAZIA}>{vazio}</p> : (

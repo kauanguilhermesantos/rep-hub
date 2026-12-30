@@ -1,5 +1,6 @@
 import { authFetch } from "@/lib/Auth"
 import { lancarErroApi } from "@/lib/ApiError"
+import { paramsPeriodo } from "@/lib/periodo"
 import { AgrupamentoDespesas, GranularidadeSerie, PontoSerie, RelatorioDespesas, RelatorioGeral, RelatorioPrepostos } from "@/types/relatorio"
 import { FiltroRelatorioPrepostos, paramsRelatorioPrepostos } from "@/services/pedidoService"
 
@@ -38,6 +39,15 @@ export async function buscarDespesasAgrupadas(viagemId: string, agruparPor: Agru
   const response = await authFetch(`/api/relatorios/despesas?${params.toString()}`)
   if (!response.ok) {
     await lancarErroApi(response, "Não foi possível carregar o relatório de despesas")
+  }
+  return response.json()
+}
+
+// Despesas por categoria das viagens que aconteceram em algum dia do período; sem datas, de todas
+export async function buscarDespesasDasViagens(periodo: { inicio?: string; fim?: string }): Promise<RelatorioDespesas> {
+  const response = await authFetch(`/api/relatorios/viagens/despesas?${paramsPeriodo(periodo).toString()}`)
+  if (!response.ok) {
+    await lancarErroApi(response, "Não foi possível carregar as despesas das viagens")
   }
   return response.json()
 }
