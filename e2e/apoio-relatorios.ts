@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test"
+import type { Locator, Page } from "@playwright/test"
 import { test as base, expect as expectBase, requisicao, criarUsuarioNovo, entrarComo, type UsuarioNovo } from "./apoio"
 
 // Com vários testes rodando ao mesmo tempo contra o Atlas, cadastro/login e as telas chegam a levar 15s ou mais
@@ -65,8 +65,4 @@ export const pedidoComo = (token: string, p: DadosPedido) =>
   })
 
 // Valor de um indicador do novo visual; o texto vem uma vez só, no trecho para leitor de tela
-export const valorDoCard = (page: Page, rotulo: string) => page.getByTestId(`indicador-${rotulo}`).locator(".sr-only")
-
-// Telas que ainda usam ResumoCard: o <p> logo depois do título (h4). O card não tem rótulo acessível próprio
-export const valorDoCardAntigo = (page: Page, titulo: string) =>
-  page.getByRole("heading", { name: titulo, exact: true }).locator("xpath=following-sibling::p")
+export const valorDoCard = (page: Page | Locator, rotulo: string) => page.getByTestId(`indicador-${rotulo}`).locator(".sr-only")

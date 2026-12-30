@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test"
 import { nomeUnico } from "./apoio"
+import { inativarPreposto } from "./apoio-pedidos"
 import { test, expect, postarComo, pedidoComo, valorDoCard, diasAtras } from "./apoio-relatorios"
 
 test.use({ storageState: { cookies: [], origins: [] } })
@@ -89,4 +90,57 @@ test("mostra o estado vazio para quem não tem pedidos", async ({ page, usuario 
   await conferirIndicadores(page, "0", "0", "R$ 0,00", "R$ 0,00")
   await expect(page.getByText("Nenhum pedido neste período.")).toHaveCount(3) // evolução, por marca e detalhamento
   await expect(page.getByText("Mostrando 0 de 0 marcas")).toBeVisible()
+})
+
+const abaPrepostos = async (page: Page) => {
+  await page.goto("/relatorios")
+  await page.getByRole("tab", { name: "Prepostos" }).click()
+  return page.getByRole("tabpanel", { name: "Prepostos" })
+}
+const preposto = (token: string) => postarComo<{ id: string; nome: string }>(token, "/api/prepostos", { nome: nomeUnico("Preposto"), dataInicio: "2025-03-01" })
+
+test("prepostos: fechamento de todos e, ao escolher um, só os pedidos dele", async ({ page, usuario }) => {
+  const t = usuario.token
+  const [m, ana, rui] = await Promise.all([marca(t), preposto(t), preposto(t)])
+  // Ana: 1.000,00 × 3% = 30,00 | Rui: 2.000,00 × 6% = 120,00; ele fica inativo depois de vender
+  await pedidoComo(t, { marcaId: m.id, cliente: "Loja da Ana", pares: 10, valor: 1000, comissao: 10, prepostoId: ana.id, comissaoPreposto: 3 })
+  await pedidoComo(t, { marcaId: m.id, cliente: "Loja do Rui", pares: 20, valor: 2000, comissao: 10, prepostoId: rui.id, comissaoPreposto: 6 })
+  await pedidoComo(t, { marcaId: m.id, cliente: "Loja sem preposto", pares: 5, valor: 700, comissao: 10 })
+  await inativarPreposto(t, rui.id)
+
+  const painel = await abaPrepostos(page)
+  const fechamento = painel.getByRole("region", { name: "Fechamento por preposto" })
+  const pedidos = painel.getByRole("region", { name: "Pedidos do período" })
+  await expect(valorDoCard(painel, "Comissão dos prepostos")).toHaveText("R$ 150,00")
+  await expect(valorDoCard(painel, "Valor vendido")).toHaveText("R$ 3.000,00")
+  await expect(valorDoCard(painel, "1/12 dos prepostos")).toHaveText("R$ 12,50")
+  await expect(fechamento.locator("tbody").getByRole("rowheader")).toHaveText([`${rui.nome} Inativo`, ana.nome])
+  await expect(fechamento.locator("tfoot").getByRole("cell")).toHaveText(["2", "30", "R$ 3.000,00", "R$ 300,00", "5%", "R$ 12,50", "R$ 150,00"])
+  await expect(pedidos).toContainText("Loja da Ana")
+  await expect(pedidos).not.toContainText("Loja sem preposto")
+
+  await painel.getByLabel("Preposto", { exact: true }).selectOption({ label: `${rui.nome} (inativo)` })
+  await expect(fechamento).toHaveCount(0)
+  await expect(valorDoCard(painel, "Comissão do preposto")).toHaveText("R$ 120,00")
+  await expect(valorDoCard(painel, "Pedidos")).toHaveText("1")
+  await expect(pedidos).toContainText("Loja do Rui")
+  await expect(pedidos).not.toContainText("Loja da Ana")
+  // O gráfico continua com todos, e o escolhido em destaque
+  const barras = painel.getByRole("region", { name: "Quem ganhou mais comissão" }).getByRole("listitem")
+  await expect(barras).toHaveCount(2)
+  await expect(barras.first()).toHaveAttribute("aria-current", "true")
+})
+
+test("prepostos: trocar o filtro volta para a página 1", async ({ page, usuario }) => {
+  const t = usuario.token
+  const [m, p] = await Promise.all([marca(t), preposto(t)])
+  await Promise.all(Array.from({ length: 11 }, () => pedidoComo(t, { marcaId: m.id, cliente: nomeUnico("Loja"), pares: 1, valor: 100, comissao: 5, prepostoId: p.id, comissaoPreposto: 1 })))
+
+  const painel = await abaPrepostos(page)
+  const paginacao = painel.getByRole("navigation", { name: "Paginação de pedidos" })
+  await expect(paginacao).toContainText("Mostrando 1–10 de 11 pedidos")
+  await paginacao.getByRole("button", { name: "Próxima página" }).click()
+  await expect(paginacao).toContainText("Mostrando 11–11 de 11 pedidos")
+  await painel.getByLabel("Preposto", { exact: true }).selectOption({ label: p.nome })
+  await expect(paginacao).toContainText("Mostrando 1–10 de 11 pedidos")
 })

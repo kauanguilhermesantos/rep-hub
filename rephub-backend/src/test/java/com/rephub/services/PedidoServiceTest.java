@@ -14,6 +14,7 @@ import org.springframework.boot.data.mongodb.test.autoconfigure.DataMongoTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.mongodb.core.MongoTemplate;
 
+import com.rephub.dto.RelatorioPrepostosResponse.Granularidade;
 import com.rephub.exceptions.CampoInvalidoException;
 import com.rephub.exceptions.RecursoNaoEncontradoException;
 import com.rephub.exceptions.RegraNegocioException;
@@ -265,28 +266,8 @@ class PedidoServiceTest {
         assertThat(service.relatorioPrepostos(dono.getId(), null, null, null).total()
                 .getTotalPedidos()).isEqualTo(4);
 
-        // Série do gráfico segue o tamanho do período: ano = 12 meses; mês = cada dia; sem período = por ano
-        var doAno = service.relatorioPrepostos(dono.getId(), ativo.getId(), ANO_INICIO, ANO_FIM);
-        assertThat(doAno.serie()).hasSize(12);
-        assertThat(doAno.serie().get(9).valorTotalComissaoPreposto()).isEqualTo("100.00");  // outubro
-        assertThat(doAno.serie().get(10).valorTotalComissaoPreposto()).isEqualTo("200.00"); // novembro
-        assertThat(doAno.serie().get(0).valorTotalComissaoPreposto()).isEqualTo("0.00");
-        var doMes = service.relatorioPrepostos(dono.getId(), null, NOV_INICIO, NOV_FIM);
-        assertThat(doMes.serie()).hasSize(30);
-        assertThat(doMes.serie().get(0).valorTotalComissaoPreposto()).isEqualTo("200.00");  // dia 1
-        assertThat(doMes.serie().get(19).valorTotalComissaoPreposto()).isEqualTo("800.00"); // dia 20
-        assertThat(doMes.serie().get(0).periodo()).isEqualTo("2026-11-01");
-        assertThat(doAno.serie().get(10).periodo()).isEqualTo("2026-11");
-        // Período personalizado: até 62 dias é por dia (cruzando o mês), acima disso por mês
-        var quinzena = service.relatorioPrepostos(dono.getId(), null, LocalDate.of(2026, 10, 25), LocalDate.of(2026, 11, 5));
-        assertThat(quinzena.granularidade()).hasToString("DIA");
-        assertThat(quinzena.serie()).hasSize(12);
-        assertThat(quinzena.total().getValorTotalVendas()).isEqualTo("3000.00"); // 31/10 + 01/11, fim inclusive
-        assertThat(service.relatorioPrepostos(dono.getId(), null, LocalDate.of(2026, 9, 1), LocalDate.of(2026, 11, 30))
-                .granularidade()).hasToString("MES");
-        var deTodos = service.relatorioPrepostos(dono.getId(), null, null, null);
-        assertThat(deTodos.granularidade()).hasToString("ANO");
-        assertThat(deTodos.serie()).extracting(p -> p.periodo()).containsExactly("2025", "2026");
+        assertThat(service.relatorioPrepostos(dono.getId(), null, LocalDate.of(2026, 10, 25), LocalDate.of(2026, 11, 5))
+                .total().getValorTotalVendas()).isEqualTo("3000.00"); // 31/10 + 01/11, fim inclusive
 
         var pagina = service.listarDoRelatorioPrepostos(dono.getId(), ativo.getId(), ANO_INICIO, ANO_FIM, 0, 10);
         assertThat(pagina.getTotalElements()).isEqualTo(2);
@@ -294,11 +275,38 @@ class PedidoServiceTest {
     }
 
     @Test
+    void serieSomaAComissaoDoPrepostoPorDiaMesOuAno() {
+        service.createPedido(noDia(comValores(pedido(ativo.getId(), "10.00"), 1000.0, 10.0), 2026, 10, 31));
+        service.createPedido(noDia(comValores(pedido(ativo.getId(), "10.00"), 2000.0, 10.0), 2026, 11, 1));
+        service.createPedido(noDia(comValores(pedido(ativo.getId(), "10.00"), 4000.0, 10.0), 2025, 11, 15));
+        service.createPedido(noDia(comValores(pedido(outroAtivo.getId(), "10.00"), 8000.0, 10.0), 2026, 11, 20));
+
+        var doAno = service.serieDePedidos(dono.getId(), ativo.getId(), Granularidade.MES, ANO_INICIO, ANO_FIM);
+        assertThat(doAno).hasSize(12);
+        assertThat(doAno.get(0).valorTotalComissaoPreposto()).isEqualTo("0.00");
+        assertThat(doAno.get(9).valorTotalComissaoPreposto()).isEqualTo("100.00");  // outubro
+        assertThat(doAno.get(10).valorTotalComissaoPreposto()).isEqualTo("200.00"); // novembro
+        assertThat(doAno.get(10).periodo()).isEqualTo("2026-11");
+        var doMes = service.serieDePedidos(dono.getId(), null, Granularidade.DIA, NOV_INICIO, NOV_FIM);
+        assertThat(doMes).hasSize(30);
+        assertThat(doMes.get(0).periodo()).isEqualTo("2026-11-01");
+        assertThat(doMes.get(0).valorTotalComissaoPreposto()).isEqualTo("200.00");
+        assertThat(doMes.get(19).valorTotalComissaoPreposto()).isEqualTo("800.00"); // dia 20
+        // Cruzando o mês, fim inclusive
+        assertThat(service.serieDePedidos(dono.getId(), null, Granularidade.DIA, LocalDate.of(2026, 10, 25), LocalDate.of(2026, 11, 5)))
+                .hasSize(12);
+        assertThat(service.serieDePedidos(dono.getId(), null, Granularidade.ANO, null, null))
+                .extracting(p -> p.periodo()).containsExactly("2025", "2026");
+        // Sem pedidos, cada dia vem zerado
+        assertThat(service.serieDePedidos(dono.getId(), ativo.getId(), Granularidade.DIA, LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31)))
+                .hasSize(31).allMatch(p -> p.valorTotalComissaoPreposto().signum() == 0);
+    }
+
+    @Test
     void relatorioDePrepostosSemPedidosVoltaZerado() {
         var relatorio = service.relatorioPrepostos(dono.getId(), ativo.getId(), LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31));
 
         assertThat(relatorio.prepostos()).isEmpty();
-        assertThat(relatorio.serie()).hasSize(31).allMatch(p -> p.valorTotalComissaoPreposto().signum() == 0);
         assertThat(relatorio.total().getTotalPedidos()).isZero();
         assertThat(relatorio.total().getValorTotalComissaoPreposto()).isEqualTo("0.00");
         assertThat(relatorio.total().getUmDozeAvos()).isEqualTo("0.00");
