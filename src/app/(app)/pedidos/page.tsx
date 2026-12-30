@@ -6,6 +6,7 @@ import { AlertCircle, DollarSign, Package, Plus, Search, ShoppingBag } from 'luc
 import AlternadorVisualizacao from '@/components/AlternadorVisualizacao'
 import AvisoPagoAMais from '@/components/AvisoPagoAMais'
 import CabecalhoPagina from '@/components/CabecalhoPagina'
+import ComparacaoPeriodo from '@/components/ComparacaoPeriodo'
 import EditarPedidoModal from '@/components/EditarPedidoModal'
 import ErroCarregamento from '@/components/ErroCarregamento'
 import { Carregando, EsqueletoFaixa, EsqueletoLista } from '@/components/Esqueleto'
@@ -21,11 +22,11 @@ import TituloSecao from '@/components/TituloSecao'
 import VisualizarPedidoModal from '@/components/VisualizarPedidoModal'
 import { formatarMoeda, formatarPercentual } from '@/lib/formatoMoeda'
 import { contarPares, nomeDoPreposto, suaParte } from '@/lib/pedido'
-import { MESES, OPCOES_COM_TUDO, PeriodoEscolhido, periodoDe, variacao } from '@/lib/periodo'
+import { MESES, OPCOES_COM_TUDO, PeriodoEscolhido, periodoDe } from '@/lib/periodo'
 import { useCelular, useTamanhoPagina } from '@/lib/useCelular'
 import { useConsulta } from '@/lib/useConsulta'
 import { useNoNavegador } from '@/lib/useNoNavegador'
-import { CONTAGEM_OCULTA, useOcultarValores, VALOR_OCULTO } from '@/lib/useOcultarValores'
+import { useOcultarValores, VALOR_OCULTO } from '@/lib/useOcultarValores'
 import { paginacaoRemota } from '@/lib/usePaginacao'
 import { useRelatorioComparado } from '@/lib/useRelatorioComparado'
 import { useVisualizacao } from '@/lib/useVisualizacao'
@@ -60,14 +61,6 @@ export interface Pedido {
 type Janela = { tipo: 'novo' } | { tipo: 'ver' | 'editar' | 'excluir'; pedido: Pedido }
 
 const ATRASO_BUSCA_MS = 400
-
-// Rótulo de periodoAnterior -> "sobre outubro", "sobre a semana anterior"
-function sobre(rotulo: string) {
-  if (rotulo === 'semana anterior') return `sobre a ${rotulo}`
-  if (rotulo === 'período anterior') return `sobre o ${rotulo}`
-  if (rotulo.endsWith('dias antes')) return `sobre os ${rotulo.replace('antes', 'anteriores')}`
-  return `sobre ${rotulo}`
-}
 
 function Painel() {
   const [periodo, setPeriodo] = useState<PeriodoEscolhido>(() => periodoDe('semana', new Date()))
@@ -118,14 +111,10 @@ function Painel() {
   const moeda = (valor: number) => (oculto ? VALOR_OCULTO : formatarMoeda(valor))
 
   const { atual, anterior, rotuloAnterior } = relatorio
-  function comparar(campo: 'totalPedidos' | 'totalPares' | 'valorTotalVendas' | 'valorTotalComissao') {
-    const emQuantidade = campo === 'totalPedidos'
-    const diferenca = !atual || !anterior ? null : emQuantidade ? atual[campo] - anterior[campo] : variacao(atual[campo], anterior[campo])
-    if (diferenca === null || !rotuloAnterior) return 'Sem período anterior para comparar'
-    const cor = campo === 'valorTotalComissao' ? 'text-white' : diferenca < 0 ? 'text-perigo' : 'text-marca'
-    const texto = emQuantidade && oculto ? CONTAGEM_OCULTA : `${diferenca > 0 ? '+' : ''}${diferenca.toLocaleString('pt-BR')}${emQuantidade ? '' : '%'}`
-    return <><span className={`font-bold ${cor}`}>{texto}</span> {sobre(rotuloAnterior)}</>
-  }
+  const comparar = (campo: 'totalPedidos' | 'totalPares' | 'valorTotalVendas' | 'valorTotalComissao') => atual && (
+    <ComparacaoPeriodo atual={atual[campo]} anterior={anterior?.[campo]} rotuloAnterior={rotuloAnterior} oculto={oculto}
+      emQuantidade={campo === 'totalPedidos'} destaque={campo === 'valorTotalComissao'} />
+  )
 
   const titulo = periodo.id === 'tudo' ? 'Todos os pedidos' : periodo.id === 'mes' ? `Pedidos de ${MESES[Number(inicio!.slice(5, 7)) - 1]}` : periodo.id === 'semana' ? 'Pedidos da semana' : 'Pedidos do período'
   const dados = lista.dados

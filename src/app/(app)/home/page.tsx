@@ -1,10 +1,11 @@
 'use client'
 
-import { CSSProperties, ReactNode, useState } from 'react'
+import { CSSProperties, useState } from 'react'
 import Link from 'next/link'
 import { ArrowDownRight, ArrowUpRight, DollarSign, LucideIcon, Package, ShoppingBag } from 'lucide-react'
 
 import CabecalhoPagina from '@/components/CabecalhoPagina'
+import ConteudoConsulta from '@/components/ConteudoConsulta'
 import ErroCarregamento from '@/components/ErroCarregamento'
 import { Bloco, Carregando, EsqueletoGrafico } from '@/components/Esqueleto'
 import GraficoColunas from '@/components/GraficoColunas'
@@ -15,7 +16,7 @@ import TituloSecao from '@/components/TituloSecao'
 import { dataIsoLocal } from '@/lib/formatoHora'
 import { formatarMoeda } from '@/lib/formatoMoeda'
 import { granularidadeDoHistorico, IdPeriodo, MESES, OPCOES_PERIODO, PeriodoEscolhido, periodoDe, semanasDoMes, somarNasColunas, variacao } from '@/lib/periodo'
-import { Consulta, useConsulta } from '@/lib/useConsulta'
+import { useConsulta } from '@/lib/useConsulta'
 import { CONTAGEM_OCULTA, useOcultarValores, VALOR_OCULTO } from '@/lib/useOcultarValores'
 import { useNoNavegador } from '@/lib/useNoNavegador'
 import { useRelatorioComparado } from '@/lib/useRelatorioComparado'
@@ -57,22 +58,6 @@ function maioresMarcas(marcas: MarcaRelatorio[], campo: 'totalPedidos' | 'valorT
     itens.push({ id: 'outras', nome: 'Outras', valor: ordenadas.slice(4).reduce((soma, m) => soma + m[campo], 0) })
   }
   return itens
-}
-
-// Erro, skeleton (só na primeira carga) ou os dados, esmaecidos enquanto os novos não chegam
-function Conteudo<T>({ consulta, rotulo, esqueleto, children }: {
-  consulta: Consulta<T>
-  rotulo: string
-  esqueleto: ReactNode
-  children: (dados: T) => ReactNode
-}) {
-  if (consulta.erro) return <ErroCarregamento mensagem={consulta.erro} recarregar={consulta.recarregar} />
-  if (consulta.dados === null) return <Carregando rotulo={rotulo}>{esqueleto}</Carregando>
-  return (
-    <div aria-busy={consulta.carregando} className={`flex flex-1 flex-col ${consulta.carregando ? 'opacity-60' : ''}`}>
-      {children(consulta.dados)}
-    </div>
-  )
 }
 
 // Número em destaque que diminui para caber: o tamanho segue a largura do cartão e a quantidade de caracteres
@@ -251,9 +236,9 @@ function Painel() {
 
         <section aria-labelledby="t-historico" className={`flex flex-[2_1_520px] flex-col gap-6 ${CARTAO}`}>
           <TituloSecao rotulo="Vendas no tempo" titulo="Histórico de vendas" id="t-historico" />
-          <Conteudo consulta={historico} rotulo="Carregando histórico de vendas" esqueleto={<EsqueletoGrafico altura={264} />}>
+          <ConteudoConsulta consulta={historico} rotulo="Carregando histórico de vendas" esqueleto={<EsqueletoGrafico altura={264} />}>
             {(pontos) => <HistoricoVendas pontos={pontos} oculto={oculto} />}
-          </Conteudo>
+          </ConteudoConsulta>
         </section>
       </div>
 
@@ -314,7 +299,7 @@ function Painel() {
                 <span className="flex items-center gap-1.5"><span aria-hidden="true" className="size-2.5 bg-slate-300" />{capitalizar(MESES[mesAnterior.getMonth()])}</span>
               </div>
             </div>
-            <Conteudo consulta={comparativo} rotulo="Carregando comparativo" esqueleto={<EsqueletoGrafico altura={230} />}>
+            <ConteudoConsulta consulta={comparativo} rotulo="Carregando comparativo" esqueleto={<EsqueletoGrafico altura={230} />}>
               {(pontos) => {
                 const semanas = semanasDoMes(hoje, hoje)
                 const doMes = somarNasColunas(semanas, pontos, 'valorTotalVendas')
@@ -322,13 +307,13 @@ function Painel() {
                 return <GraficoColunas rotulo="Vendas por semana, este mês e o anterior" formatar={formatarMoeda} oculto={oculto}
                   colunas={semanas.map((s, i) => ({ ...s, valor: doMes[i], comparado: doAnterior[i] }))} />
               }}
-            </Conteudo>
+            </ConteudoConsulta>
           </section>
         </div>
 
         <section aria-labelledby="t-recentes" className={`flex flex-[1_1_320px] flex-col gap-5 ${CARTAO}`}>
           <TituloSecao rotulo="Movimentações" titulo="Pedidos recentes" id="t-recentes" />
-          <Conteudo consulta={recentes} rotulo="Carregando pedidos recentes" esqueleto={
+          <ConteudoConsulta consulta={recentes} rotulo="Carregando pedidos recentes" esqueleto={
             seis.map((i) => (
               <div key={i} className="flex flex-col gap-2 border-b border-gray-100 py-4 last:border-0">
                 <Bloco className="h-5 w-3/4" />
@@ -353,7 +338,7 @@ function Painel() {
                 ))}
               </ul>
             )}
-          </Conteudo>
+          </ConteudoConsulta>
           <Link href="/pedidos" className="flex min-h-11 items-center justify-center border border-gray-300 text-sm font-semibold text-acao hover:text-acao-hover">
             Ver todos os pedidos
           </Link>

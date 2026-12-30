@@ -17,11 +17,6 @@ export interface RelatorioGeral {
   vendasPorMarca: MarcaRelatorio[]
 }
 
-export interface DadosGrafico {
-  name: string
-  value: number
-  color: string
-}
 // GET /api/relatorios/despesas?viagemId=&agruparPor=
 export type AgrupamentoDespesas = 'FORMA_PAGAMENTO' | 'CATEGORIA'
 
