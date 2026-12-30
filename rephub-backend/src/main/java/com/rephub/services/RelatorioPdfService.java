@@ -13,6 +13,7 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
 import java.util.function.ToDoubleFunction;
@@ -20,6 +21,10 @@ import java.util.function.ToDoubleFunction;
 import org.springframework.stereotype.Service;
 
 import com.rephub.dto.MarcaRelatorioResponse;
+import com.rephub.dto.PedidoViagemResponse;
+import com.rephub.dto.PedidosViagemResponse;
+import com.rephub.dto.RelatorioDespesasResponse;
+import com.rephub.dto.RelatorioDespesasResponse.Agrupamento;
 import com.rephub.dto.RelatorioPrepostosResponse;
 import com.rephub.dto.RelatorioPrepostosResponse.Granularidade;
 import com.rephub.dto.RelatorioPrepostosResponse.Ponto;
@@ -29,6 +34,7 @@ import com.rephub.exceptions.RecursoNaoEncontradoException;
 import com.rephub.models.Marca;
 import com.rephub.models.Pedido;
 import com.rephub.models.Preposto;
+import com.rephub.models.StatusViagem;
 import com.rephub.models.Usuario;
 import com.rephub.pdf.FormatoBr;
 import com.rephub.pdf.GeradorPdf;
@@ -63,8 +69,14 @@ public class RelatorioPdfService {
     private static final String SEM_ANTERIOR = "Sem período anterior";
     private static final String SEM_MARCA = "sem-marca"; // id que RelatorioService dá aos pedidos sem marca
 
+    // Mesmos rótulos de FORMAS_PAGAMENTO em src/services/despesasService.ts
+    private static final Map<String, String> FORMAS_PAGAMENTO = Map.of("DINHEIRO", "Dinheiro", "PIX", "Pix",
+            "CARTAO_CREDITO", "Cartão de crédito", "CARTAO_DEBITO", "Cartão de débito",
+            "TRANSFERENCIA", "Transferência bancária", "OUTRO", "Outro");
+
     private final RelatorioService relatorioService;
     private final PedidoService pedidoService;
+    private final ViagemService viagemService;
     private final MarcaRepository marcaRepository;
     private final PrepostoRepository prepostoRepository;
     private final GeradorPdf gerador;
@@ -277,6 +289,80 @@ public class RelatorioPdfService {
 
     private static BigDecimal percentualMedio(ResumoPrepostoResponse t) {
         return t.getValorTotalVendas().signum() == 0 ? null : ViagemResponse.percentual(t.getValorTotalComissaoPreposto(), t.getValorTotalVendas());
+    }
+
+    // ---------------------------------------------------------------- viagem
+
+    public Arquivo viagem(Usuario usuario, String viagemId) {
+        ViagemResponse v = viagemService.buscar(usuario.getId(), viagemId);
+        PedidosViagemResponse pedidos = viagemService.pedidos(usuario.getId(), viagemId);
+        boolean finalizada = v.getStatus() == StatusViagem.FINALIZADA && v.getDataFinalizacao() != null;
+        long municipios = v.getRoteiro().stream().filter(m -> m != null && !m.isBlank()).count();
+
+        List<Campo> campos = List.of(
+                new Campo("Representante", usuario.getNomeCompleto()),
+                new Campo("Status", finalizada ? "Finalizada em " + data(v.getDataFinalizacao()) : rotuloDoStatus(v.getStatus())),
+                new Campo("Início", data(v.getDataInicio())),
+                new Campo("Municípios", numero(municipios)));
+        int quantos = pedidos.getQuantidadePedidos();
+        List<Indicador> resumo = List.of(
+                new Indicador("Lucro da viagem", moeda(v.getLucro()), null, "Comissão menos despesas"),
+                new Indicador("Comissão total", moeda(v.getTotalComissao()), null, "De " + quantos(quantos, "pedido associado", "pedidos associados")),
+                new Indicador("Despesas totais", moeda(v.getTotalDespesas()), null, quantos(v.getQuantidadeDespesas(), "registrada", "registradas")),
+                new Indicador("% da comissão", percentual(v.getPercentualLucro(), 2, 2), null, "Quanto sobrou"));
+
+        List<Bloco> blocos = new ArrayList<>();
+        List<Campo> anotacoes = new ArrayList<>();
+        if (municipios > 0) {
+            anotacoes.add(new Campo("Roteiro", String.join(", ", v.getRoteiro())));
+        }
+        if (v.getObservacoes() != null) {
+            anotacoes.add(new Campo("Observações", v.getObservacoes()));
+        }
+        if (!anotacoes.isEmpty()) {
+            blocos.add(new Notas(null, anotacoes));
+        }
+        if (v.getQuantidadeDespesas() > 0) {
+            blocos.add(new Lado(
+                    despesas("Despesas por categoria", usuario, viagemId, Agrupamento.CATEGORIA, RelatorioDespesasResponse.Item::getNome),
+                    despesas("Por forma de pagamento", usuario, viagemId, Agrupamento.FORMA_PAGAMENTO, i -> FORMAS_PAGAMENTO.getOrDefault(i.getChave(), "Não informado")),
+                    0.5f));
+        }
+        long pares = pedidos.getPedidos().stream().mapToLong(p -> p.getQuantPares() == null ? 0 : p.getQuantPares()).sum();
+        blocos.add(new Tabela("Pedidos associados", quantos(quantos, "pedido", "pedidos") + ", do mais recente para o mais antigo",
+                List.of(Coluna.texto("Data", 83), Coluna.nome("Cliente", 152), Coluna.texto("Cidade", 122), Coluna.texto("Marca", 97),
+                        Coluna.numero("Pares", 54), Coluna.numero("Valor do pedido", 98), Coluna.numero("Comissão", 92)),
+                pedidos.getPedidos().stream().map(p -> List.of(data(p.getDataCadastro()), texto(p.getCliente()), cidade(p),
+                        texto(p.getMarcaNome() == null ? "Sem marca" : p.getMarcaNome()), numero(p.getQuantPares() == null ? 0 : p.getQuantPares()),
+                        moeda(p.getValorTotal()), moeda(p.getValorComissao()))).toList(),
+                List.of("Total", "", "", "", numero(pares), moeda(pedidos.getValorTotalPedidos()), moeda(pedidos.getValorTotalComissao())), true));
+
+        String datas = finalizada ? data(v.getDataInicio()) + " a " + data(v.getDataFinalizacao()) : "desde " + data(v.getDataInicio());
+        return arquivo("viagem-" + v.getDataInicio(), new RelatorioPdf(v.getTitulo(), "Relatório de viagem · " + datas, campos, resumo, blocos));
+    }
+
+    // Acima de 10 grupos, os menores viram uma linha só: aqui não há tabela para mostrar o resto
+    private Ranking despesas(String titulo, Usuario usuario, String viagemId, Agrupamento agrupamento,
+                             Function<RelatorioDespesasResponse.Item, String> nome) {
+        RelatorioDespesasResponse despesas = relatorioService.despesasAgrupadas(usuario.getId(), viagemId, agrupamento);
+        List<Item> itens = new ArrayList<>(despesas.getGrupos().stream()
+                .map(g -> item(nome.apply(g), g.getTotal(), despesas.getTotalDespesas())).toList());
+        if (itens.size() > 10) {
+            List<Item> menores = itens.subList(9, itens.size());
+            Item outras = item("Outras " + menores.size(), menores.stream().map(Item::valor).reduce(BigDecimal.ZERO, BigDecimal::add), despesas.getTotalDespesas());
+            menores.clear();
+            itens.add(outras);
+        }
+        return new Ranking(titulo, null, itens, null, null);
+    }
+
+    private static String cidade(PedidoViagemResponse p) {
+        boolean semUf = p.getEstado() == null || p.getEstado().isBlank();
+        return semUf ? texto(p.getCidade()) : texto(p.getCidade()) + " - " + p.getEstado();
+    }
+
+    private static String rotuloDoStatus(StatusViagem status) {
+        return status == StatusViagem.FINALIZADA ? "Finalizada" : "Em andamento";
     }
 
     // ---------------------------------------------------------------- comum

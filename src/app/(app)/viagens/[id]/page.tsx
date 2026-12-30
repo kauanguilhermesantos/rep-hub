@@ -8,6 +8,7 @@ import {
 } from 'lucide-react'
 
 import AssociarPedidosModal from '@/components/AssociarPedidosModal'
+import BotaoBaixarPdf from '@/components/BotaoBaixarPdf'
 import BotaoOcultarValores from '@/components/BotaoOcultarValores'
 import CategoriasModal from '@/components/CategoriasModal'
 import DespesaModal from '@/components/DespesaModal'
@@ -229,6 +230,7 @@ export default function DetalheViagemPage() {
             </div>
           </div>
           <div className="flex flex-wrap gap-3 max-md:w-full max-md:*:flex-1">
+            <BotaoBaixarPdf caminho={`/api/relatorios/viagens/${viagem.id}/pdf`} />
             <button type="button" onClick={() => setModalEditar(true)} className={BOTAO_SECUNDARIO}><Pencil size={16} aria-hidden="true" />Editar viagem</button>
             {!finalizada && <button type="button" onClick={() => setModalFinalizar(true)} className={BOTAO_PRIMARIO}><Flag size={16} aria-hidden="true" />Finalizar viagem</button>}
           </div>

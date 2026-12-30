@@ -14,6 +14,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -128,6 +129,11 @@ public class RelatorioController {
     ) {
         return pdf(relatorioPdfService.prepostos(UsuarioAutenticado.de(authentication),
                 new PeriodoRelatorio(periodo, inicio, fim), prepostoId));
+    }
+
+    @GetMapping("/viagens/{id}/pdf")
+    public ResponseEntity<byte[]> viagemPdf(Authentication authentication, @PathVariable String id) {
+        return pdf(relatorioPdfService.viagem(UsuarioAutenticado.de(authentication), id));
     }
 
     private static ResponseEntity<byte[]> pdf(RelatorioPdfService.Arquivo arquivo) {
