@@ -180,6 +180,32 @@ class ViagensApiTest extends ApiIntegracao {
     }
 
     @Test
+    void despesasPorCategoriaSomamAsViagensDaListaDoPeriodo() throws Exception {
+        String outubro = viagem("Outubro", LocalDate.of(2026, 10, 20)); // terminou em novembro: entra inteira
+        finalizadaEm(outubro, LocalDate.of(2026, 11, 2));
+        String novembro = viagem("Novembro", LocalDate.of(2026, 11, 10));
+        String antiga = viagem("Antiga", LocalDate.of(2026, 9, 1));
+        finalizadaEm(antiga, LocalDate.of(2026, 9, 5));
+        String outro = cadastrarELogar("despesas-outro@teste.com");
+        String alheia = ler(como(outro, post("/api/viagens"), "{\"titulo\":\"Alheia\",\"dataInicio\":\"2026-11-10\"}"), "$.id");
+        como(token, post("/api/viagens/" + outubro + "/despesas"), despesa("Hotel", "20.25")).andExpect(status().isCreated());
+        como(token, post("/api/viagens/" + novembro + "/despesas"), despesa("Hotel", "10")).andExpect(status().isCreated());
+        como(token, post("/api/viagens/" + novembro + "/despesas"), despesa("Almoço", "90.75").replace("HOSPEDAGEM", "ALIMENTACAO"))
+                .andExpect(status().isCreated());
+        como(token, post("/api/viagens/" + antiga + "/despesas"), despesa("Hotel", "500")).andExpect(status().isCreated());
+        como(outro, post("/api/viagens/" + alheia + "/despesas"), despesa("Hotel", "700")).andExpect(status().isCreated());
+
+        como(token, get("/api/relatorios/viagens/despesas?inicio=2026-11-01&fim=2026-11-30"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalDespesas").value(121.0))
+                .andExpect(jsonPath("$.grupos[*].nome", contains("Alimentação", "Hospedagem")))
+                .andExpect(jsonPath("$.grupos[*].total", contains(90.75, 30.25)));
+        como(token, get("/api/relatorios/viagens/despesas")).andExpect(jsonPath("$.totalDespesas").value(621.0));
+        como(token, get("/api/relatorios/viagens/despesas?inicio=2025-01-01&fim=2025-01-31"))
+                .andExpect(jsonPath("$.grupos").isEmpty());
+    }
+
+    @Test
     void camposInvalidosDao400ComMensagemPorCampo() throws Exception {
         como(token, post("/api/viagens"), "{\"titulo\":\" \"}").andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.titulo").value("O título é obrigatório"))

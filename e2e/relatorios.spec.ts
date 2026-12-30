@@ -161,3 +161,37 @@ test("baixa o PDF por marca e o de prepostos, com o período da tela", async ({ 
   await painel.getByLabel("Preposto", { exact: true }).selectOption({ label: p.nome })
   expect(await baixarPdf(painel, page)).toBe(`relatorio-preposto-${diasAtras(6)}-a-${diasAtras(0)}.pdf`)
 })
+
+test("viagens: lucro, despesas por categoria, filtro por status e PDF", async ({ page, usuario }) => {
+  const t = usuario.token
+  const [m, serra, litoral] = await Promise.all([
+    marca(t),
+    postarComo(t, "/api/viagens", { titulo: "Serra", roteiro: [], dataInicio: diasAtras(3) }),
+    postarComo(t, "/api/viagens", { titulo: "Litoral", roteiro: [], dataInicio: diasAtras(2) }),
+  ])
+  const pedido = await pedidoComo(t, { marcaId: m.id, cliente: "Loja", pares: 10, valor: 2000, comissao: 10 }) // comissão 200,00
+  await postarComo(t, `/api/viagens/${serra.id}/pedidos`, { pedidoIds: [pedido.id] })
+  const despesa = (viagemId: string, categoria: string, valor: number) =>
+    postarComo(t, `/api/viagens/${viagemId}/despesas`, { categoria, descricao: categoria, valor, data: diasAtras(1), formaPagamento: "PIX", observacoes: null })
+  await Promise.all([despesa(serra.id, "COMBUSTIVEL", 50), despesa(litoral.id, "HOSPEDAGEM", 30)])
+  await postarComo(t, `/api/viagens/${serra.id}/finalizar`, {})
+
+  await page.goto("/relatorios")
+  await page.getByRole("tab", { name: "Viagens" }).click()
+  const painel = page.getByRole("tabpanel", { name: "Viagens" })
+  await expect(valorDoCard(painel, "Lucro das viagens")).toHaveText("R$ 120,00")
+  await expect(valorDoCard(painel, "Despesas")).toHaveText("R$ 80,00")
+  await expect(painel.getByRole("region", { name: "Para onde foi o dinheiro" }).getByRole("listitem")).toHaveText([/Combustível.*50,00.*63%/, /Hospedagem.*30,00.*38%/])
+  await expect(painel.getByRole("region", { name: "Qual viagem mais rendeu" }).getByRole("listitem")).toHaveText([/Serra.*150,00/, /Litoral.*-R\$.*30,00/])
+
+  const tabela = painel.getByRole("region", { name: "Detalhamento por viagem" })
+  await expect(tabela.locator("tfoot").getByRole("cell")).toHaveText(["1", "R$ 2.000,00", "R$ 200,00", "R$ 80,00", "60%", "R$ 120,00"])
+  await tabela.getByLabel("Filtrar por status").selectOption({ label: "Finalizadas" })
+  await expect(tabela.locator("tbody").getByRole("rowheader")).toHaveText([/^Serra/])
+  const chamada = page.waitForRequest(/\/api\/relatorios\/viagens\/pdf/)
+  expect(await baixarPdf(painel, page)).toMatch(/^relatorio-lucro-.*\.pdf$/)
+  expect(new URL((await chamada).url()).searchParams.get("status")).toBe("FINALIZADA")
+
+  await tabela.getByRole("link", { name: "Serra" }).click()
+  await expect(page).toHaveURL(new RegExp(`/viagens/${serra.id}$`))
+})

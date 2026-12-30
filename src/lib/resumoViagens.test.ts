@@ -1,5 +1,5 @@
 import { expect, it } from "vitest"
-import { resumoViagens } from "@/lib/resumoViagens"
+import { rankingViagens, resumoViagens } from "@/lib/resumoViagens"
 import type { Viagem } from "@/services/viagensService"
 
 const viagem = (totalComissao: number, totalDespesas: number, extras: Partial<Viagem> = {}) =>
@@ -11,8 +11,20 @@ it("soma as viagens em centavos e calcula margem e média", () => {
     viagem(100, 130, { totalVendas: 0.2, quantidadePedidos: 1 }),
   ])
   expect(resumo).toEqual({
-    quantidade: 2, lucro: 120, margem: 40, comLucro: 1, emAndamento: 1, vendas: 0.3, pedidos: 3, despesas: 180, mediaDespesas: 90,
+    quantidade: 2, comissao: 300, lucro: 120, margem: 40, comLucro: 1, emAndamento: 1, vendas: 0.3, pedidos: 3, despesas: 180, mediaDespesas: 90,
   })
+})
+
+it("ordena por medida e tira da porcentagem quem não tem comissão", () => {
+  const viagens = [
+    viagem(100, 130, { id: "a", titulo: "A", percentualLucro: -30 }),
+    viagem(0, 10, { id: "b", titulo: "B", percentualLucro: null }),
+    viagem(200, 50, { id: "c", titulo: "C", percentualLucro: 75 }),
+  ]
+  const ordem = (medida: "lucro" | "margem" | "despesas") => rankingViagens(viagens, medida).map((i) => `${i.nome} ${i.valor}`)
+  expect(ordem("lucro")).toEqual(["C 150", "B -10", "A -30"])
+  expect(ordem("margem")).toEqual(["C 75", "A -30"])
+  expect(ordem("despesas")).toEqual(["A 130", "C 50", "B 10"])
 })
 
 it("sem viagens ou sem comissão não divide por zero", () => {

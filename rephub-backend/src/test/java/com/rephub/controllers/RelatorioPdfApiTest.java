@@ -199,6 +199,29 @@ class RelatorioPdfApiTest extends ApiIntegracao {
         pdfDaViagem(cadastrarELogar("pdf-outro@teste.com"), id).andExpect(status().isNotFound());
     }
 
+    // ---------------------------------------------------------------- lucro por viagem
+
+    @Test
+    void lucroPorViagemComOsFiltrosDaTela() throws Exception {
+        String sertao = viagem(token, "Rota do Sertão", "2026-11-10", "");
+        String litoral = viagem(token, "Litoral", "2026-11-05", "");
+        viagem(token, "Dezembro", "2026-12-05", "");
+        String pedido = pedido(token, aurora, "2026-11-11", 2000, null);
+        como(token, post("/api/viagens/" + sertao + "/pedidos"), "{\"pedidoIds\":[\"" + pedido + "\"]}").andExpect(status().is2xxSuccessful());
+        despesa(token, sertao, "50.00", "PIX");
+        despesa(token, litoral, "30.00", "PIX");
+        String outro = cadastrarELogar("pdf-outro@teste.com");
+        viagem(outro, "Viagem Secreta", "2026-11-10", "");
+
+        assertThat(texto(viagens(NOVEMBRO)
+                .andExpect(header().string("Content-Disposition", "attachment; filename=\"relatorio-lucro-2026-11.pdf\""))))
+                .contains("Lucro por viagem", "Qual viagem mais rendeu", "Rota do Sertão", "R$ 150,00", "75,00%", "Litoral", "-R$ 30,00",
+                        "R$ 120,00", "60,00%", "1 de 2") // total: 120 / 200, e não a média das linhas
+                .doesNotContain("Dezembro", "Viagem Secreta");
+        assertThat(texto(viagens(NOVEMBRO + "&status=FINALIZADA"))).contains("Finalizadas", "Nenhum dado no período");
+        viagens(NOVEMBRO + "&status=OUTRO").andExpect(status().isBadRequest());
+    }
+
     // ---------------------------------------------------------------- volume
 
     @Test
@@ -229,6 +252,10 @@ class RelatorioPdfApiTest extends ApiIntegracao {
 
     private ResultActions pdfDaViagem(String dono, String id) throws Exception {
         return como(dono, get("/api/relatorios/viagens/" + id + "/pdf"));
+    }
+
+    private ResultActions viagens(String filtro) throws Exception {
+        return como(token, get("/api/relatorios/viagens/pdf?" + filtro));
     }
 
     private String preposto(String dono, String nome) throws Exception {
