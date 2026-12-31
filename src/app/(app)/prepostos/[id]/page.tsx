@@ -7,7 +7,7 @@ import { ArrowLeft, Calculator, DollarSign, HandCoins, Package, Plus, ShoppingBa
 import AcertoPreposto from '@/components/AcertoPreposto'
 import BotaoOcultarValores from '@/components/BotaoOcultarValores'
 import ErroCarregamento from '@/components/ErroCarregamento'
-import { Bloco, Carregando, EsqueletoFaixa, EsqueletoLista } from '@/components/Esqueleto'
+import { Bloco, Carregando, EsqueletoLista } from '@/components/Esqueleto'
 import FaixaIndicadores from '@/components/FaixaIndicadores'
 import TabelaHistorico, { ListaCompactaHistorico } from '@/components/HistoricoPreposto'
 import PagamentoModal, { ExcluirPagamentoModal } from '@/components/PagamentoModal'
@@ -147,19 +147,21 @@ function Detalhe() {
         ) : (
           <Carregando rotulo="Carregando preposto">
             <Bloco className="h-12 w-80 max-w-full md:h-16" />
-            <Bloco className="mt-3 h-[22px] w-96 max-w-full" />
+            <Bloco className="mt-2 h-11 w-36 md:hidden" />
+            <Bloco className="mt-3 h-11 md:hidden" />
+            <Bloco className="mt-3 h-[22px] w-96 max-w-full md:max-xl:h-11" />
           </Carregando>
         )}
       </div>
 
-      {acerto ? <AcertoPreposto acerto={acerto} oculto={oculto} /> : <Carregando rotulo="Carregando acerto"><EsqueletoFaixa itens={2} /></Carregando>}
+      {acerto ? <AcertoPreposto acerto={acerto} oculto={oculto} /> : <Carregando rotulo="Carregando acerto"><Bloco className="h-[314px] md:h-[178px] xl:h-[174px]" /></Carregando>}
 
       <SeletorPeriodo opcoes={OPCOES_COM_TUDO} valor={periodo} onChange={(p) => { setPeriodo(p); setPagina(1) }} />
 
       {resumo.erro ? (
         <ErroCarregamento mensagem={resumo.erro} recarregar={resumo.recarregar} />
       ) : !resumo.dados ? (
-        <Carregando rotulo="Carregando resumo do período"><Bloco className="h-28" /></Carregando>
+        <Carregando rotulo="Carregando resumo do período"><Bloco className="h-[322px] md:h-[108px]" /></Carregando>
       ) : (
         <div aria-busy={resumo.carregando} className={resumo.carregando ? 'opacity-60' : ''}>
           <FaixaIndicadores
