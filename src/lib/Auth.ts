@@ -101,12 +101,12 @@ async function tentarRenovarToken(): Promise<boolean> {
     try {
       const response = await fetch("/api/auth/refresh", { method: "POST" })
 
-      if (!response.ok) {
-        // Refresh token inválido/expirado: o backend já apagou os cookies, então o login não volta para cá
+      // Refresh token inválido/expirado: o backend já apagou os cookies, então o login não volta para cá.
+      // Em outra falha (403, 502...) o cookie continua, e ir ao login entraria em laço com o middleware
+      if (response.status === 401) {
         window.location.href = "/login"
-        return false
       }
-      return true
+      return response.ok
     } catch {
       return false // falha de rede: mantém a sessão, pode ser só a internet
     }
