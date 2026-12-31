@@ -90,3 +90,37 @@ test("ocultar valores esconde Pedidos, Marcas e viagem e é lembrado ao recarreg
   await expect(page.getByRole("button", { name: "Ocultar valores" })).toHaveAttribute("aria-pressed", "false")
   await expect(ocultos).toHaveCount(0)
 })
+
+test.describe("página não encontrada", () => {
+  test("com login, endereço desconhecido mostra a 404 e Entrar volta para a home", async ({ page }) => {
+    const resposta = await page.goto("/nao-existe")
+    expect(resposta?.status()).toBe(404)
+    await expect(page.getByRole("heading", { name: "Esta página saiu da rota." })).toBeVisible()
+    await page.getByRole("link", { name: "Entrar na conta" }).click()
+    await expect(page).toHaveURL(/\/home$/)
+  })
+
+  test.describe("sem login", () => {
+    test.use({ storageState: { cookies: [], origins: [] } })
+
+    test("endereço desconhecido mostra a 404, com volta para o início", async ({ page }) => {
+      const resposta = await page.goto("/nao-existe")
+      expect(resposta?.status()).toBe(404)
+      await expect(page).toHaveURL(/\/nao-existe$/)
+      await expect(page.getByRole("heading", { name: "Esta página saiu da rota." })).toBeVisible()
+      await page.getByRole("link", { name: "Voltar para o início" }).click()
+      await expect(page).toHaveURL(/\/$/)
+    })
+
+    test("as telas do app continuam exigindo login e os ícones abrem direto", async ({ page }) => {
+      for (const rota of ["/home", "/viagens/abc"]) {
+        await page.goto(rota)
+        await expect(page).toHaveURL(/\/login$/)
+      }
+      for (const icone of ["/apple-icon.png", "/favicon.ico"]) {
+        const resposta = await page.request.get(icone, { maxRedirects: 0 })
+        expect(resposta.status(), icone).toBe(200)
+      }
+    })
+  })
+})
