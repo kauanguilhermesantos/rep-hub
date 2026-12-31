@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import UsuarioLayout from "@/components/UsuarioLayout"
+import { sair } from "@/lib/Auth"
 import { getMe } from "@/services/usuarioService"
 
 let rota = "/home"
@@ -74,5 +75,29 @@ describe("UsuarioLayout", () => {
     rota = "/pedidos"
     rerender(<UsuarioLayout><p>conteúdo</p></UsuarioLayout>)
     await waitFor(() => expect(botao().getAttribute("aria-expanded")).toBe("false"))
+  })
+
+  it("no celular, o avatar abre as opções de perfil e de sair", async () => {
+    const { container } = await abrir()
+    const topo = within(screen.getByRole("banner"))
+    const avatar = topo.getByRole("button", { name: "João Silva, menu da conta" })
+    expect(avatar.getAttribute("aria-expanded")).toBe("false")
+
+    fireEvent.click(avatar)
+    expect(avatar.getAttribute("aria-expanded")).toBe("true")
+    expect(topo.getByRole("link", { name: "Ver perfil" }).getAttribute("href")).toBe("/perfil")
+
+    topo.getByRole("button", { name: "Sair da conta" }).focus()
+    fireEvent.keyDown(document, { key: "Escape" })
+    expect(avatar.getAttribute("aria-expanded")).toBe("false")
+    expect(document.activeElement).toBe(avatar)
+
+    fireEvent.click(avatar)
+    fireEvent.click(container.querySelector("header > div[aria-hidden]")!) // toque fora
+    expect(avatar.getAttribute("aria-expanded")).toBe("false")
+
+    fireEvent.click(avatar)
+    fireEvent.click(topo.getByRole("button", { name: "Sair da conta" }))
+    expect(sair).toHaveBeenCalledOnce()
   })
 })

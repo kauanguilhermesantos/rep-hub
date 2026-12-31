@@ -95,7 +95,7 @@ test("perfil abre sem rolagem horizontal", async ({ page }) => {
   await esperarSemRolagemHorizontal(page)
 })
 
-test("navega pela barra de baixo e sai pelo perfil", async ({ page }) => {
+test("navega pela barra de baixo e sai pelo menu do avatar", async ({ page }) => {
   // Conta própria: sair encerra a sessão, e a do usuário A é usada pelos outros testes
   await page.context().clearCookies()
   await entrarComo(page, await criarUsuarioNovo())
@@ -108,8 +108,14 @@ test("navega pela barra de baixo e sai pelo perfil", async ({ page }) => {
   await expect(page).toHaveURL(/\/marcas$/)
   await expect(barra.getByRole("link", { name: "Marcas" })).toHaveAttribute("aria-current", "page")
 
-  await page.getByRole("link", { name: /ver perfil$/i }).click()
+  const topo = page.getByRole("banner")
+  const avatar = topo.getByRole("button", { name: /menu da conta$/i })
+  await expect(topo.getByRole("link", { name: "Ver perfil" })).toBeHidden()
+  await avatar.click()
+  await topo.getByRole("link", { name: "Ver perfil" }).click()
   await expect(page).toHaveURL(/\/perfil$/)
-  await page.getByRole("button", { name: "Sair da conta" }).click()
+  await expect(topo.getByText("Ver perfil")).toBeHidden()
+  await avatar.click()
+  await topo.getByRole("button", { name: "Sair da conta" }).click()
   await expect(page).toHaveURL(/\/login/)
 })
