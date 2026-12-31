@@ -63,6 +63,44 @@ test.describe("sem login", () => {
     await expect(chamada).toHaveCSS("clip-path", "none")
     await expect(chamada.getByRole("heading")).toHaveCSS("opacity", "1")
   })
+
+  test("clicar numa parada do roteiro leva até ela", async ({ page }) => {
+    await page.goto("/")
+    const paradas = page.getByRole("navigation", { name: "Paradas do roteiro" })
+    await expect(paradas.getByRole("button", { name: "Santa Inês" })).toHaveAttribute("aria-current", "step")
+    await paradas.getByRole("button", { name: "Caxias" }).click()
+    await expect(paradas.getByRole("button", { name: "Caxias" })).toHaveAttribute("aria-current", "step")
+    await expect(paradas.locator("[aria-current]")).toHaveCount(1)
+    await expect(page.getByRole("heading", { name: "O cliente vê a tela. Seus números, não." })).toHaveCSS("opacity", "1")
+  })
+
+  test("com movimento reduzido, o roteiro fica parado e os botões trocam de cena", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" })
+    await page.goto("/")
+    const paradas = page.getByRole("navigation", { name: "Paradas do roteiro" })
+    await expect(paradas.getByRole("button", { name: "Santa Inês" })).toHaveAttribute("aria-current", "step")
+    await expect(page.getByRole("button", { name: "Pausar" })).toBeHidden()
+    await paradas.getByRole("button", { name: "De volta em casa" }).click()
+    await expect(paradas.getByRole("button", { name: "De volta em casa" })).toHaveAttribute("aria-current", "step")
+  })
+
+  test("em tela baixa, o roteiro roda sozinho e pode ser pausado", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 520 })
+    await page.goto("/#roteiro")
+    const paradas = page.getByRole("navigation", { name: "Paradas do roteiro" })
+    await expect(paradas.getByRole("button", { name: "Bacabal" })).toHaveAttribute("aria-current", "step", { timeout: 15_000 })
+    await page.getByRole("button", { name: "Pausar" }).click()
+    await expect(page.getByRole("button", { name: "Reproduzir" })).toBeVisible()
+  })
+
+  test("o leitor de tela lê as cinco cenas, e não o aparelho ilustrado", async ({ page }) => {
+    await page.goto("/")
+    for (const titulo of ["O pedido já sai com a comissão calculada.", "Cada gasto entra na conta da viagem.", "O cliente vê a tela. Seus números, não.", "Valeu a pena?", "O mês fecha sem planilha."]) {
+      await expect(page.getByRole("heading", { level: 2, name: titulo })).toBeAttached()
+    }
+    await expect(page.getByText("Novo pedido", { exact: true })).toBeAttached()
+    await expect(page.getByRole("heading", { name: "Novo pedido" })).toHaveCount(0)
+  })
 })
 
 test("usuário logado que acessa /login vai para /home", async ({ page }) => {

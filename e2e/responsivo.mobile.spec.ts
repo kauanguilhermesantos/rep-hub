@@ -30,6 +30,22 @@ test("no celular, navega pela barra de baixo e vê os prepostos em cards", async
 test("a landing cabe na largura do celular", async ({ page }) => {
   await page.goto("/")
   await expect(page.getByRole("heading", { level: 1, name: "Sua viagem deu lucro?" })).toBeVisible()
+  const caxias = page.getByRole("navigation", { name: "Paradas do roteiro" }).getByRole("button", { name: "Caxias" })
+  await caxias.click()
+  await expect(caxias).toHaveAttribute("aria-current", "step")
   const { largura, visivel } = await page.evaluate(() => ({ largura: document.documentElement.scrollWidth, visivel: document.documentElement.clientWidth }))
   expect(largura).toBeLessThanOrEqual(visivel)
+})
+
+test("em celular baixo, o roteiro fica preso e segue a rolagem", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 560 })
+  await page.goto("/")
+  const paradas = page.getByRole("navigation", { name: "Paradas do roteiro" })
+  await expect(page.getByRole("button", { name: "Pausar" })).toBeHidden()
+  await page.evaluate(() => {
+    const roteiro = document.querySelector<HTMLElement>("#roteiro")!
+    window.scrollTo({ top: roteiro.offsetTop + 0.45 * (roteiro.offsetHeight - window.innerHeight), behavior: "instant" })
+  })
+  await expect(paradas.getByRole("button", { name: "Caxias" })).toHaveAttribute("aria-current", "step")
+  await expect(paradas).toBeInViewport({ ratio: 1 })
 })
