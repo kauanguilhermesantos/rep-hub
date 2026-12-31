@@ -288,7 +288,7 @@ export default function DetalheViagemPage() {
             {/* As divisórias são o fundo cinza aparecendo no vão */}
             <dl className="flex flex-wrap gap-px border-t border-gray-200 bg-gray-200">
               {[['Valor dos pedidos', pedidos.valorTotalPedidos], ['Comissão dos pedidos', pedidos.valorTotalComissao]].map(([rotulo, valor], i) => (
-                <div key={rotulo} className="flex-[1_1_160px] bg-[#f8fafc] px-4 py-3.5 md:px-8 md:py-[18px]">
+                <div key={rotulo} className="flex-[1_1_160px] bg-fundo px-4 py-3.5 md:px-8 md:py-[18px]">
                   <dt className="text-[13px] text-gray-500">{rotulo}</dt>
                   <dd data-testid={`indicador-${rotulo}`} className={`mt-1 text-[22px] leading-7 font-extrabold tracking-[-0.02em] ${i ? 'text-marca' : 'text-titulo'}`}>
                     <NumeroAnimado valor={Number(valor)} formato="moeda" oculto={oculto} />

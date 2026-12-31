@@ -153,7 +153,7 @@ export default function AssociarPedidosModal({
                 value={busca}
                 onChange={(e) => setBusca(e.target.value)}
                 placeholder="Buscar por cliente, marca ou cidade"
-                className={`${classeCampo()} bg-[#f8fafc]! pl-[42px]!`}
+                className={`${classeCampo()} bg-fundo! pl-[42px]!`}
               />
             </div>
 
@@ -162,14 +162,14 @@ export default function AssociarPedidosModal({
             ) : erroCarga ? (
               <ErroCarregamento mensagem={erroCarga} recarregar={carregar} />
             ) : disponiveis.length === 0 ? (
-              <p className="border border-gray-200 bg-[#f8fafc] px-4 py-8 text-center text-sm text-gray-500">
+              <p className="border border-gray-200 bg-fundo px-4 py-8 text-center text-sm text-gray-500">
                 {consulta.busca
                   ? 'Nenhum pedido encontrado para essa busca.'
                   : 'Nenhum pedido disponível. Todos os seus pedidos já estão associados a alguma viagem, ou ainda não há pedidos cadastrados.'}
               </p>
             ) : (
               <div className="border border-gray-200">
-                <label className="flex min-h-11 cursor-pointer items-center gap-3 border-b border-gray-200 bg-[#f8fafc] px-4 text-xs font-bold uppercase tracking-widest text-gray-500">
+                <label className="flex min-h-11 cursor-pointer items-center gap-3 border-b border-gray-200 bg-fundo px-4 text-xs font-bold uppercase tracking-widest text-gray-500">
                   <input
                     type="checkbox"
                     checked={todos}
@@ -185,7 +185,7 @@ export default function AssociarPedidosModal({
                     const marcado = selecionados.has(p.id)
                     return (
                       <li key={p.id}>
-                        <label className={`flex min-w-0 cursor-pointer items-center gap-3 px-4 py-3 transition-colors ${marcado ? 'bg-[#eef4ff] hover:bg-[#dfe9ff]' : 'hover:bg-[#f8fafc]'}`}>
+                        <label className={`flex min-w-0 cursor-pointer items-center gap-3 px-4 py-3 transition-colors ${marcado ? 'bg-[#eef4ff] hover:bg-[#dfe9ff]' : 'hover:bg-fundo'}`}>
                           <input
                             type="checkbox"
                             checked={marcado}

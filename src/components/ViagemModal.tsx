@@ -108,8 +108,8 @@ export default function ViagemModal({ viagem, onClose, onSalva }: ViagemModalPro
           </div>
 
           <aside aria-label="Prévia da viagem na lista" className="flex flex-col gap-3 bg-titulo p-4 text-white md:w-[264px] md:shrink-0 md:px-5 md:py-6">
-            <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-[#93b4ff]">
-              <span aria-hidden="true" className="size-2 shrink-0 bg-[#93b4ff]" />
+            <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-azul-medio">
+              <span aria-hidden="true" className="size-2 shrink-0 bg-azul-medio" />
               Prévia na lista
             </p>
             <div className="bg-white">
@@ -122,7 +122,7 @@ export default function ViagemModal({ viagem, onClose, onSalva }: ViagemModalPro
                 <div className="flex-1 border-l border-gray-100 px-3 py-2.5"><dt className={ROTULO}>Pedidos</dt><dd className="mt-1">{viagem?.quantidadePedidos ?? 0}</dd></div>
               </dl>
             </div>
-            <p className="text-[13px] leading-[19px] text-[#c7d7fe]">
+            <p className="text-[13px] leading-[19px] text-azul-claro">
               {viagem ? 'Os municípios do roteiro são editados no detalhe da viagem.' : 'Ao cadastrar, você vai direto para o detalhe da viagem, onde monta o roteiro.'}
             </p>
           </aside>

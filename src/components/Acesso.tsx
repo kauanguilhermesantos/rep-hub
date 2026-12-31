@@ -79,7 +79,7 @@ export function CampoAcesso({ id, rotulo, erro, ordem, acao, children }: CampoAc
 
 export function RequisitosSenha({ id, senha }: { id: string; senha: string }) {
   return (
-    <ul id={id} aria-label="Requisitos da senha" className="order-2 mt-1 flex flex-col gap-1.5 border border-[#eef2f7] bg-slate-50 px-4 py-3.5 text-[13px]">
+    <ul id={id} aria-label="Requisitos da senha" className="order-2 mt-1 flex flex-col gap-1.5 border border-cinza-hover bg-slate-50 px-4 py-3.5 text-[13px]">
       {passwordRequirements.map((req) => {
         const atendido = req.test(senha)
         return (

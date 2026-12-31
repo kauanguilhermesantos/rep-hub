@@ -129,11 +129,11 @@ export default function PrepostoModal({ isOpen, onClose, preposto, onSalvo }: Pr
           </div>
 
           <aside aria-label="Prévia do card" className="flex flex-col gap-1 bg-titulo p-4 text-white md:w-60 md:shrink-0 md:p-6">
-            <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-[#93b4ff]">
-              <span aria-hidden="true" className="size-2 shrink-0 bg-[#93b4ff]" />
+            <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-azul-medio">
+              <span aria-hidden="true" className="size-2 shrink-0 bg-azul-medio" />
               Prévia
             </p>
-            <p className="mt-0.5 mb-3 text-xs text-[#c7d7fe]">{editando ? 'Como fica depois de salvar.' : 'Assim aparece na lista.'}</p>
+            <p className="mt-0.5 mb-3 text-xs text-azul-claro">{editando ? 'Como fica depois de salvar.' : 'Assim aparece na lista.'}</p>
             <div className="bg-white">
               <div className="flex items-center gap-3 p-3.5">
                 <SiglaMarca nome={nome} ativa={ativo} />
@@ -199,7 +199,7 @@ export function ConfirmarSituacaoPrepostoModal({ preposto, onClose, onConcluido,
       tom={ativo ? 'perigo' : 'acao'}
       onConfirmar={confirmar}
     >
-      <div className="mb-4 flex items-center gap-3.5 border border-gray-200 bg-[#f8fafc] px-4 py-3.5">
+      <div className="mb-4 flex items-center gap-3.5 border border-gray-200 bg-fundo px-4 py-3.5">
         <SiglaMarca nome={nome} ativa={ativo} className="size-11 text-[15px]" />
         <div className="min-w-0 flex-1">
           <p className="font-bold text-gray-800">{nome}</p>

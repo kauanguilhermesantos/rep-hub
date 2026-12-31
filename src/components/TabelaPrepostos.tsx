@@ -14,7 +14,7 @@ export default function TabelaPrepostos({ prepostos, oculto, ...acoes }: ListaPr
     <div className="relative overflow-x-auto overscroll-x-contain border-t border-gray-200 bg-white">
       <table className="w-full min-w-[860px] text-sm">
         <thead>
-          <tr className="border-b border-gray-200 bg-[#f8fafc]">
+          <tr className="border-b border-gray-200 bg-fundo">
             {COLUNAS.map((nome) => (
               <th key={nome} scope="col" className="px-4 py-3.5 text-left text-xs font-bold uppercase tracking-widest whitespace-nowrap text-gray-600 nth-last-[-n+2]:text-right">{nome}</th>
             ))}
@@ -22,7 +22,7 @@ export default function TabelaPrepostos({ prepostos, oculto, ...acoes }: ListaPr
         </thead>
         <tbody>
           {prepostos.map((p, i) => (
-            <tr key={p.id} className="cascata border-b border-gray-100 text-gray-600 tabular-nums hover:bg-[#f8fafc]" style={{ animationDelay: `${i * 40}ms` }}>
+            <tr key={p.id} className="cascata border-b border-gray-100 text-gray-600 tabular-nums hover:bg-fundo" style={{ animationDelay: `${i * 40}ms` }}>
               <td className="px-4 py-3">
                 <div className="flex items-center gap-3">
                   <SiglaMarca nome={p.nome} ativa={p.ativo} />
@@ -39,7 +39,7 @@ export default function TabelaPrepostos({ prepostos, oculto, ...acoes }: ListaPr
               </td>
               <td className="px-4 py-1.5">
                 <div className="flex items-center justify-end">
-                  <Link href={`/prepostos/${p.id}`} aria-label={`Ver detalhes de ${p.nome}`} className="inline-flex min-h-10 items-center px-2.5 text-[13px] font-semibold text-acao-hover transition-colors hover:bg-[#eef2f7] hover:text-marca">
+                  <Link href={`/prepostos/${p.id}`} aria-label={`Ver detalhes de ${p.nome}`} className="inline-flex min-h-10 items-center px-2.5 text-[13px] font-semibold text-acao-hover transition-colors hover:bg-cinza-hover hover:text-marca">
                     Detalhes
                   </Link>
                   <BotoesPreposto preposto={p} {...acoes} />

@@ -25,7 +25,7 @@ export default function ViagemTabela({ viagens, oculto, onEditar }: ListaProps) 
     <div className="relative overflow-x-auto overscroll-x-contain border-t border-gray-200 bg-white">
       <table className="w-full min-w-[880px] text-sm">
         <thead>
-          <tr className="border-b border-gray-200 bg-[#f8fafc]">
+          <tr className="border-b border-gray-200 bg-fundo">
             {COLUNAS.map((nome) => (
               <th key={nome} scope="col" className={`px-2.5 py-3.5 text-left first:pl-4 last:pr-4 text-xs font-bold uppercase tracking-widest whitespace-nowrap text-gray-600 nth-last-[-n+5]:text-right ${nome === 'Finalizada em' ? SO_TELA_LARGA : ''}`}>{nome}</th>
             ))}
@@ -33,7 +33,7 @@ export default function ViagemTabela({ viagens, oculto, onEditar }: ListaProps) 
         </thead>
         <tbody>
           {viagens.map((v, i) => (
-            <tr key={v.id} className="cascata border-b border-gray-100 text-gray-700 tabular-nums hover:bg-[#f8fafc]" style={{ animationDelay: `${i * 40}ms` }}>
+            <tr key={v.id} className="cascata border-b border-gray-100 text-gray-700 tabular-nums hover:bg-fundo" style={{ animationDelay: `${i * 40}ms` }}>
               <td className="py-3 pr-2.5 pl-4">
                 <Link href={`/viagens/${v.id}`} title={v.titulo} className="block max-w-44 truncate text-[15px] font-semibold text-titulo hover:text-acao-hover">{v.titulo}</Link>
               </td>
@@ -46,7 +46,7 @@ export default function ViagemTabela({ viagens, oculto, onEditar }: ListaProps) 
               <td className={`px-2.5 py-3 text-right text-[15px] font-extrabold whitespace-nowrap ${corLucro(v.lucro, oculto)}`}>{texto(v.lucro, oculto)}</td>
               <td className="py-1.5 pr-4 pl-1">
                 <div className="flex items-center justify-end">
-                  <Link href={`/viagens/${v.id}`} aria-label={`Ver detalhes de ${v.titulo}`} title="Ver detalhes" className="inline-flex size-10 items-center justify-center text-acao-hover transition-colors hover:bg-[#eef2f7] hover:text-marca">
+                  <Link href={`/viagens/${v.id}`} aria-label={`Ver detalhes de ${v.titulo}`} title="Ver detalhes" className="inline-flex size-10 items-center justify-center text-acao-hover transition-colors hover:bg-cinza-hover hover:text-marca">
                     <ArrowRight size={18} aria-hidden="true" />
                   </Link>
                   <BotaoEditarViagem viagem={v} onEditar={onEditar} />

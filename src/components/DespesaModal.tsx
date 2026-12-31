@@ -216,7 +216,7 @@ export default function DespesaModal({ isOpen, onClose, viagem, oculto, despesa,
                   type="button"
                   aria-expanded={novaAberta}
                   onClick={() => { setNovaAberta(!novaAberta); setErroNovaCategoria('') }}
-                  className="inline-flex min-h-11 items-center gap-1.5 border border-dashed border-[#93b4ff] bg-white px-3.5 text-sm font-semibold text-marca transition-colors hover:bg-gray-100 xl:min-h-10"
+                  className="inline-flex min-h-11 items-center gap-1.5 border border-dashed border-azul-medio bg-white px-3.5 text-sm font-semibold text-marca transition-colors hover:bg-gray-100 xl:min-h-10"
                 >
                   <Plus size={16} aria-hidden="true" />
                   Nova categoria
@@ -232,7 +232,7 @@ export default function DespesaModal({ isOpen, onClose, viagem, oculto, despesa,
             )}
 
             {novaAberta && (
-              <div className="flex flex-col gap-2 border border-gray-200 bg-[#f8fafc] p-3.5">
+              <div className="flex flex-col gap-2 border border-gray-200 bg-fundo p-3.5">
                 <label htmlFor="desp-nova-categoria" className="text-sm font-medium text-gray-700">Nome da nova categoria</label>
                 <div className="flex gap-2">
                   <input

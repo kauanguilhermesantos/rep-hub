@@ -9,8 +9,8 @@ export interface AcoesDoPedido {
 
 export default function AcoesPedido({ pedido, onView, onEdit, onDelete, tamanho }: AcoesDoPedido & { pedido: Pedido; tamanho: string }) {
   const botoes = [
-    { nome: 'Visualizar pedido', Icone: Eye, acao: onView, cor: 'text-gray-500 hover:bg-[#eef2f7] hover:text-marca' },
-    { nome: 'Editar pedido', Icone: Edit2, acao: onEdit, cor: 'text-gray-500 hover:bg-[#eef2f7] hover:text-marca' },
+    { nome: 'Visualizar pedido', Icone: Eye, acao: onView, cor: 'text-gray-500 hover:bg-cinza-hover hover:text-marca' },
+    { nome: 'Editar pedido', Icone: Edit2, acao: onEdit, cor: 'text-gray-500 hover:bg-cinza-hover hover:text-marca' },
     { nome: 'Excluir pedido', Icone: Trash2, acao: onDelete, cor: 'text-perigo hover:bg-red-50' },
   ]
   return (

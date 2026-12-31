@@ -19,7 +19,7 @@ export default function BotaoOcultarValores({ oculto, onClick }: BotaoOcultarVal
       aria-pressed={oculto}
       aria-label={texto}
       title={texto}
-      className="flex size-11 shrink-0 items-center justify-center rounded-full text-gray-500 transition-colors hover:bg-[#eef2f7] hover:text-marca"
+      className="flex size-11 shrink-0 items-center justify-center rounded-full text-gray-500 transition-colors hover:bg-cinza-hover hover:text-marca"
     >
       <Icone size={22} aria-hidden="true" />
     </button>

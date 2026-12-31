@@ -18,14 +18,14 @@ export default function AcertoPreposto({ acerto, oculto }: { acerto: Acerto; ocu
   return (
     <section aria-label="Acerto com o preposto" className="flex flex-wrap border border-gray-200 bg-white">
       <div className="flex flex-[1_1_300px] flex-col justify-between gap-3.5 bg-marca px-4 py-5 md:px-7 md:py-6">
-        <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-[#c7d7fe]">
-          <span aria-hidden="true" className="size-2 shrink-0 bg-[#93b4ff]" />
+        <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-azul-claro">
+          <span aria-hidden="true" className="size-2 shrink-0 bg-azul-medio" />
           {rotuloSaldo(saldo)}
         </p>
         <p data-testid={`indicador-${rotuloSaldo(saldo)}`} className="text-[clamp(28px,9.4vw,40px)] leading-11 font-extrabold tracking-[-0.03em] text-white">
           <NumeroAnimado valor={Math.abs(saldo)} formato="moeda" oculto={oculto} />
         </p>
-        <p className="text-sm text-[#c7d7fe]">{explicar(acerto)}</p>
+        <p className="text-sm text-azul-claro">{explicar(acerto)}</p>
       </div>
       <div className="flex flex-[2.4_1_300px] flex-col justify-between gap-[18px] px-4 py-5 md:flex-[2.4_1_360px] md:px-7 md:py-6">
         <div className="flex flex-wrap justify-between gap-x-4 gap-y-3">

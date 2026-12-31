@@ -52,7 +52,7 @@ function Aviso({ titulo, className, children }: { titulo: string; className: str
 
 export default function LandingPage() {
   return (
-    <div className={`${s.pg} bg-[#f8fafc] text-gray-800 overflow-clip`}>
+    <div className={`${s.pg} bg-fundo text-gray-800 overflow-clip`}>
       <AnimacoesScroll />
 
       {/* ===== ABERTURA ===== */}
@@ -61,21 +61,21 @@ export default function LandingPage() {
         <header className={`${conteudo} py-6 flex items-center justify-between gap-4`}>
           <img src="/logo/rephub-logo-branco.svg" alt="RepHub" className="h-[30px] w-auto" />
           <nav aria-label="Principal" className="flex items-center gap-[clamp(16px,2.4vw,32px)] text-base whitespace-nowrap">
-            <a href="#roteiro" className={`${linkTopo} max-md:hidden text-[#c7d7fe] hover:text-white font-medium`}>O roteiro</a>
-            <a href="#perguntas" className={`${linkTopo} max-md:hidden text-[#c7d7fe] hover:text-white font-medium`}>Perguntas</a>
-            <Link href="/login" className={`${linkTopo} hover:text-[#c7d7fe] font-semibold`}>Entrar</Link>
+            <a href="#roteiro" className={`${linkTopo} max-md:hidden text-azul-claro hover:text-white font-medium`}>O roteiro</a>
+            <a href="#perguntas" className={`${linkTopo} max-md:hidden text-azul-claro hover:text-white font-medium`}>Perguntas</a>
+            <Link href="/login" className={`${linkTopo} hover:text-azul-claro font-semibold`}>Entrar</Link>
             <Link href="/cadastro" className="min-h-[46px] px-5 inline-flex items-center bg-white hover:bg-selo text-titulo font-semibold transition-colors">Criar conta</Link>
           </nav>
         </header>
 
         <section className={`${conteudo} pt-[clamp(40px,6vw,84px)] pb-[clamp(72px,7vw,100px)] flex flex-wrap items-center gap-x-[72px] gap-y-14`}>
           <div className="flex-[1.35_1_440px] min-w-[min(100%,300px)] flex flex-col items-start gap-7">
-            <h1 className={`${s.entrar} ${s.d1} text-[clamp(52px,7.2vw,100px)] leading-[.98] font-extrabold tracking-[-0.045em]`}>Sua viagem <span className="text-[#93b4ff]">deu lucro?</span></h1>
-            <p className={`${s.entrar} ${s.d2} max-w-[29em] text-[clamp(18px,1.5vw,21px)] leading-[1.55] text-[#c7d7fe] text-pretty`}>
+            <h1 className={`${s.entrar} ${s.d1} text-[clamp(52px,7.2vw,100px)] leading-[.98] font-extrabold tracking-[-0.045em]`}>Sua viagem <span className="text-azul-medio">deu lucro?</span></h1>
+            <p className={`${s.entrar} ${s.d2} max-w-[29em] text-[clamp(18px,1.5vw,21px)] leading-[1.55] text-azul-claro text-pretty`}>
               O RepHub é para o representante de calçados que vende na estrada. Ele soma a comissão de cada pedido, desconta as despesas do roteiro e mostra quanto sobrou.
             </p>
             <div className={`${s.entrar} ${s.d3}`}><BotaoCriarConta /></div>
-            <p className={`${s.entrar} ${s.d3} text-[15px] text-[#c7d7fe]`}>Gratuito. Abre no navegador, sem instalar nada.</p>
+            <p className={`${s.entrar} ${s.d3} text-[15px] text-azul-claro`}>Gratuito. Abre no navegador, sem instalar nada.</p>
           </div>
 
           <div className={`${s.entrar} ${s.d4} relative flex-[1_1_400px] min-w-0`}>
@@ -97,7 +97,7 @@ export default function LandingPage() {
                 <p className="flex justify-between items-baseline gap-3"><span className="text-gray-600">Despesas da viagem</span> <b className="whitespace-nowrap">− R$ 780,00</b></p>
               </div>
               <div className="bg-marca text-white px-7 pt-6 pb-[26px] flex flex-col gap-2">
-                <p className={`${rotulo} text-[#c7d7fe]`}><span aria-hidden="true" className="size-2 bg-[#93b4ff]" />Lucro da viagem</p>
+                <p className={`${rotulo} text-azul-claro`}><span aria-hidden="true" className="size-2 bg-azul-medio" />Lucro da viagem</p>
                 <p className="text-[clamp(36px,calc(4.4vw+20px),60px)] leading-[1.1] font-extrabold tracking-[-0.035em]"><NumeroAnimado valor={1360} formato="moeda" oculto={false} /></p>
               </div>
             </div>
@@ -114,7 +114,7 @@ export default function LandingPage() {
           {[0, 1].map((k) => (
             <div key={k} className="flex items-center gap-10 pr-10">
               {RECURSOS.map((r) => (
-                <span key={r} className="flex items-center gap-10">{r}<span className="size-2.5 bg-[#93b4ff]" /></span>
+                <span key={r} className="flex items-center gap-10">{r}<span className="size-2.5 bg-azul-medio" /></span>
               ))}
             </div>
           ))}
@@ -129,7 +129,7 @@ export default function LandingPage() {
         <div className={`${conteudo} py-[clamp(72px,8vw,112px)] flex flex-wrap items-end justify-between gap-x-16 gap-y-9`}>
           <h2 id="t-proxima" className={`${s.textoCta} flex-[1_1_520px] min-w-[min(100%,300px)] text-[clamp(44px,6.4vw,88px)] leading-none font-extrabold tracking-[-0.045em] text-balance`}>A próxima parada é a sua.</h2>
           <div className={`${s.textoCta} flex-[0_1_340px] flex flex-col items-start gap-5`}>
-            <p className="text-lg leading-[1.55] text-[#c7d7fe]">Crie a conta, cadastre suas marcas e lance o primeiro pedido.</p>
+            <p className="text-lg leading-[1.55] text-azul-claro">Crie a conta, cadastre suas marcas e lance o primeiro pedido.</p>
             <BotaoCriarConta />
           </div>
         </div>
@@ -153,7 +153,7 @@ export default function LandingPage() {
       </section>
 
       {/* ===== RODAPÉ ===== */}
-      <footer className="bg-titulo text-[#c7d7fe]">
+      <footer className="bg-titulo text-azul-claro">
         <div className={`${conteudo} py-9 flex flex-wrap items-center justify-between gap-x-8 gap-y-4 text-[15px]`}>
           <img src="/logo/rephub-logo-branco.svg" alt="RepHub" className="h-[26px] w-auto" />
           <p>Pedidos, comissões, viagens e despesas num lugar só.</p>

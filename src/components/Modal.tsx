@@ -81,7 +81,7 @@ function Dialogo({ onClose, title, children, larguraMaxima = "max-w-[480px]", ro
             type="button"
             onClick={onClose}
             aria-label="Fechar"
-            className="-mt-1.5 flex size-11 shrink-0 items-center justify-center text-gray-500 transition-colors hover:bg-[#eef2f7] hover:text-marca"
+            className="-mt-1.5 flex size-11 shrink-0 items-center justify-center text-gray-500 transition-colors hover:bg-cinza-hover hover:text-marca"
           >
             <X size={20} aria-hidden="true" />
           </button>

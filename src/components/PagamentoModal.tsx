@@ -89,7 +89,7 @@ export default function PagamentoModal({ preposto, pagamento, saldo, onClose, on
     }
   }
 
-  const conta = 'flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-sm text-[#c7d7fe]'
+  const conta = 'flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-sm text-azul-claro'
 
   return (
     <Modal isOpen onClose={salvando ? () => {} : onClose} title={pagamento ? 'Editar pagamento' : 'Registrar pagamento'} rotulo={preposto.nome} larguraMaxima="max-w-[680px]">
@@ -131,14 +131,14 @@ export default function PagamentoModal({ preposto, pagamento, saldo, onClose, on
           </div>
 
           <aside aria-label="Como fica o acerto" className="flex flex-col gap-3.5 bg-titulo p-4 text-white md:w-60 md:shrink-0 md:p-6">
-            <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-[#93b4ff]">
-              <span aria-hidden="true" className="size-2 shrink-0 bg-[#93b4ff]" />
+            <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-azul-medio">
+              <span aria-hidden="true" className="size-2 shrink-0 bg-azul-medio" />
               Como fica
             </p>
             <p className={conta}><span>{pagamento ? 'Sem este pagamento' : 'Falta hoje'}</span><strong className="whitespace-nowrap text-white">{formatarMoeda(falta)}</strong></p>
             <p className={conta}><span>Pagamento</span><strong className="whitespace-nowrap text-white">− {formatarMoeda(numero ?? 0)}</strong></p>
             <div className="mt-auto flex flex-col gap-1 border-t border-[#22356a] pt-3.5">
-              <p className="text-sm text-[#c7d7fe]">{depois < 0 && (numero ?? 0) <= limite ? 'Pago a mais' : 'Vai faltar'}</p>
+              <p className="text-sm text-azul-claro">{depois < 0 && (numero ?? 0) <= limite ? 'Pago a mais' : 'Vai faltar'}</p>
               <p aria-live="polite" className="text-2xl leading-[34px] font-extrabold tracking-[-0.03em] whitespace-nowrap">
                 {(numero ?? 0) > limite ? '—' : formatarMoeda(Math.abs(depois))}
               </p>
@@ -193,7 +193,7 @@ export function ExcluirPagamentoModal({ preposto, pagamento, saldo, oculto, onCl
         onExcluido()
       }}
     >
-      <div className="mb-4 flex items-center gap-3.5 border border-gray-200 bg-[#f8fafc] px-4 py-3.5">
+      <div className="mb-4 flex items-center gap-3.5 border border-gray-200 bg-fundo px-4 py-3.5">
         <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center bg-selo text-marca"><HandCoins size={20} /></span>
         <div className="min-w-0 flex-1">
           <p className="text-lg">{moeda(pagamento.valor)}</p>

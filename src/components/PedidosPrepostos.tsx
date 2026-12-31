@@ -40,7 +40,7 @@ export default function PedidosPrepostos({ pedidos, comNome, oculto }: { pedidos
     <div className="relative overflow-x-auto overscroll-x-contain border-t border-gray-200">
       <table className="w-full min-w-[640px] text-sm tabular-nums">
         <thead>
-          <tr className="border-b border-gray-200 bg-[#f8fafc]">
+          <tr className="border-b border-gray-200 bg-fundo">
             {COLUNAS.map(([nome, lado]) => (
               <th key={nome} scope="col" className={`px-3 py-3 text-[11px] font-bold uppercase tracking-[0.06em] text-gray-600 first:pl-5 last:pr-5 xl:text-xs xl:first:pl-6 xl:last:pr-6 ${lado}`}>{nome}</th>
             ))}
@@ -48,7 +48,7 @@ export default function PedidosPrepostos({ pedidos, comNome, oculto }: { pedidos
         </thead>
         <tbody>
           {pedidos.map((p, i) => (
-            <tr key={p.id} className="cascata border-b border-gray-100 text-gray-600 hover:bg-[#f8fafc]" style={{ animationDelay: `${i * 40}ms` }}>
+            <tr key={p.id} className="cascata border-b border-gray-100 text-gray-600 hover:bg-fundo" style={{ animationDelay: `${i * 40}ms` }}>
               <td className="py-4 pr-3 pl-5 whitespace-nowrap xl:pl-6">{p.dataCadastro}</td>
               <td className="px-3 py-4">
                 <p className="text-[15px] font-semibold text-gray-800 wrap-break-word">{p.cliente}</p>

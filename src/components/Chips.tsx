@@ -32,10 +32,10 @@ export default function Chips({ id, rotulo, opcoes, valor, onChange, erro, child
           return (
             <label
               key={opcao}
-              className={`relative inline-flex min-h-11 min-w-0 items-center gap-2 border px-3.5 text-sm transition-colors has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-[#93b4ff] xl:min-h-10 ${
+              className={`relative inline-flex min-h-11 min-w-0 items-center gap-2 border px-3.5 text-sm transition-colors has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-azul-medio xl:min-h-10 ${
                 marcado
                   ? 'border-acao bg-acao font-bold text-white'
-                  : `bg-white font-medium text-gray-700 hover:border-[#93b4ff] ${erro ? 'border-perigo' : 'border-gray-300'}`
+                  : `bg-white font-medium text-gray-700 hover:border-azul-medio ${erro ? 'border-perigo' : 'border-gray-300'}`
               }`}
             >
               <input type="radio" name={id} value={opcao} checked={marcado} onChange={() => onChange(opcao)} className="absolute inset-0 m-0 size-full cursor-pointer opacity-0" />

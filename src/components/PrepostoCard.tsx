@@ -29,7 +29,7 @@ export function BotoesPreposto({ preposto, onEditar, onSituacao }: AcoesDoPrepos
   ]
   return botoes.map(({ nome, Icone, acao }) => (
     <button key={nome} type="button" onClick={() => acao(preposto)} aria-label={`${nome} ${preposto.nome}`} title={nome}
-      className="inline-flex size-10 items-center justify-center text-gray-500 transition-colors hover:bg-[#eef2f7] hover:text-marca">
+      className="inline-flex size-10 items-center justify-center text-gray-500 transition-colors hover:bg-cinza-hover hover:text-marca">
       <Icone size={18} aria-hidden="true" />
     </button>
   ))
@@ -66,8 +66,8 @@ export default function PrepostoCard({ preposto, oculto, ...acoes }: AcoesDoPrep
         <span className="text-xs text-gray-500">{rotuloSaldo(saldo)}</span>
         <span className={`text-lg font-extrabold whitespace-nowrap ${corSaldo(saldo)}`}>{textoSaldo(saldo, oculto)}</span>
       </p>
-      <div className="mt-auto flex items-center justify-between gap-2 border-t border-gray-100 bg-[#f8fafc] py-1.5 pr-2 pl-2.5">
-        <Link href={`/prepostos/${preposto.id}`} aria-label={`Ver detalhes de ${preposto.nome}`} className="inline-flex min-h-10 items-center gap-2 px-2.5 text-sm font-semibold text-acao-hover transition-colors hover:bg-[#eef2f7] hover:text-marca">
+      <div className="mt-auto flex items-center justify-between gap-2 border-t border-gray-100 bg-fundo py-1.5 pr-2 pl-2.5">
+        <Link href={`/prepostos/${preposto.id}`} aria-label={`Ver detalhes de ${preposto.nome}`} className="inline-flex min-h-10 items-center gap-2 px-2.5 text-sm font-semibold text-acao-hover transition-colors hover:bg-cinza-hover hover:text-marca">
           Ver detalhes
           <ArrowRight size={16} aria-hidden="true" />
         </Link>

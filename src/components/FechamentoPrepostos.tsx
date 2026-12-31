@@ -64,13 +64,13 @@ export default function FechamentoPrepostos({ linhas, total, oculto }: { linhas:
               <li key={l.prepostoId} className="cascata border-t border-gray-200 px-4 py-[18px]" style={{ animationDelay: `${i * 40}ms` }}>{cartao(l.nome, textos(l.totais), !l.ativo)}</li>
             ))}
           </ul>
-          <div className="bg-[#e8efff] px-4 py-[18px]">{cartao('Total geral', textos(total))}</div>
+          <div className="bg-selo px-4 py-[18px]">{cartao('Total geral', textos(total))}</div>
         </div>
       ) : (
         <div className="relative overflow-x-auto overscroll-x-contain border-t border-gray-200">
           <table className="w-full min-w-[620px] text-[13px] tabular-nums xl:min-w-[960px] xl:text-[15px]">
             <thead>
-              <tr className="border-b border-gray-200 bg-[#f8fafc]">
+              <tr className="border-b border-gray-200 bg-fundo">
                 {COLUNAS.map((nome, i) => (
                   <th key={nome} scope="col" className={`px-1.5 py-3 text-[11px] font-bold uppercase tracking-[0.06em] text-gray-600 first:pl-5 last:pr-5 xl:px-4 xl:text-xs xl:first:pl-6 xl:last:pr-6 ${i === 0 ? 'text-left' : 'text-right'}`}>{nome}</th>
                 ))}
@@ -78,7 +78,7 @@ export default function FechamentoPrepostos({ linhas, total, oculto }: { linhas:
             </thead>
             <tbody>
               {ordenadas.map((l, i) => (
-                <tr key={l.prepostoId} className="cascata border-b border-gray-100 text-gray-800 hover:bg-[#f8fafc]" style={{ animationDelay: `${i * 40}ms` }}>
+                <tr key={l.prepostoId} className="cascata border-b border-gray-100 text-gray-800 hover:bg-fundo" style={{ animationDelay: `${i * 40}ms` }}>
                   <th scope="row" className="py-4 pr-1.5 pl-5 text-left font-semibold text-titulo xl:pr-4 xl:pl-6">
                     <span className="block max-w-28 wrap-break-word xl:max-w-64">{l.nome} {!l.ativo && <Inativo />}</span>
                   </th>
@@ -87,7 +87,7 @@ export default function FechamentoPrepostos({ linhas, total, oculto }: { linhas:
               ))}
             </tbody>
             <tfoot>
-              <tr className="bg-[#e8efff] font-bold text-titulo">
+              <tr className="bg-selo font-bold text-titulo">
                 <th scope="row" className="py-[18px] pr-1.5 pl-5 text-left xl:pr-4 xl:pl-6">Total geral</th>
                 {celulas(textos(total))}
               </tr>

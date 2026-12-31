@@ -21,7 +21,7 @@ const Valor = ({ children, cor = 'text-titulo' }: { children: ReactNode; cor?: s
 )
 
 const Variacao = ({ children, azul }: { children: ReactNode; azul?: boolean }) => (
-  <p className={`flex items-center gap-2 text-[13px] ${azul ? 'text-[#c7d7fe]' : 'text-gray-500'}`}>
+  <p className={`flex items-center gap-2 text-[13px] ${azul ? 'text-azul-claro' : 'text-gray-500'}`}>
     <span className={`inline-flex items-center gap-1 px-2 py-0.5 font-bold ${azul ? 'bg-[#2f54a8] text-white' : 'bg-selo text-marca'}`}>
       <ArrowUpRight size={12} strokeWidth={2.8} />{children}
     </span>
@@ -143,7 +143,7 @@ const CARDS: Record<string, { rotulo: string; azul?: boolean; corpo: ReactNode }
   lucro: {
     rotulo: 'Lucro da viagem',
     azul: true,
-    corpo: <><Valor cor="text-white">R$ 2.140,00</Valor><p className="text-[13px] text-[#c7d7fe]">Sul de Minas · comissão menos despesas</p></>,
+    corpo: <><Valor cor="text-white">R$ 2.140,00</Valor><p className="text-[13px] text-azul-claro">Sul de Minas · comissão menos despesas</p></>,
   },
 }
 
@@ -172,7 +172,7 @@ function Peca({ id, nivel }: { id: string; nivel: Nivel }) {
   const { rotulo, azul, corpo } = CARDS[id]
   return (
     <div className={`relative flex w-[300px] shrink-0 flex-col gap-3.5 px-7 py-[26px] ${PROFUNDIDADE[nivel]} ${azul ? 'bg-marca' : 'bg-white'}`}>
-      <p className={`flex items-center gap-2 text-xs font-bold tracking-[0.12em] uppercase ${azul ? 'text-[#c7d7fe]' : 'text-gray-600'}`}>
+      <p className={`flex items-center gap-2 text-xs font-bold tracking-[0.12em] uppercase ${azul ? 'text-azul-claro' : 'text-gray-600'}`}>
         <span className={`size-2 ${azul ? 'bg-white' : 'bg-acao'}`} />{rotulo}
       </p>
       {corpo}
@@ -193,7 +193,7 @@ export default function ColagemAcesso() {
           </div>
         ))}
       </div>
-      <div className="absolute inset-0 bg-[linear-gradient(160deg,#0f1f45_0%,rgba(15,31,69,.85)_12%,rgba(15,31,69,0)_30%)]" />
+      <div className="absolute inset-0 bg-[linear-gradient(160deg,var(--color-titulo)_0%,rgba(15,31,69,.85)_12%,rgba(15,31,69,0)_30%)]" />
     </div>
   )
 }

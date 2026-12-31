@@ -181,7 +181,7 @@ function Painel() {
               value={digitado}
               onChange={(e) => setDigitado(e.target.value)}
               placeholder="Buscar por cliente ou marca..."
-              className="min-h-11 w-full border border-gray-300 bg-[#f8fafc] pr-4 pl-11 text-base text-gray-800 xl:text-[15px]"
+              className="min-h-11 w-full border border-gray-300 bg-fundo pr-4 pl-11 text-base text-gray-800 xl:text-[15px]"
             />
           </label>
           <AlternadorVisualizacao valor={visualizacao} onChange={definir} />
@@ -270,7 +270,7 @@ function Painel() {
             aposMudar('Pedido excluído com sucesso.')
           }}
         >
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border border-gray-200 bg-[#f8fafc] px-4 py-3.5">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border border-gray-200 bg-fundo px-4 py-3.5">
             <div className="min-w-0">
               <p className="font-bold text-gray-800">{janela.pedido.cliente}</p>
               <p className="text-[13px] text-gray-500">{janela.pedido.marcaNome} · {janela.pedido.dataCadastro} · {contarPares(janela.pedido.pares)}</p>

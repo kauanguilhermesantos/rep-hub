@@ -11,7 +11,7 @@ export const corLucro = (lucro: number, oculto: boolean) => (lucro < 0 && !ocult
 export function BotaoEditarViagem({ viagem, onEditar }: { viagem: Viagem; onEditar: (viagem: Viagem) => void }) {
   return (
     <button type="button" onClick={() => onEditar(viagem)} aria-label={`Editar ${viagem.titulo}`} title="Editar"
-      className="inline-flex size-10 shrink-0 items-center justify-center text-gray-500 transition-colors hover:bg-[#eef2f7] hover:text-marca">
+      className="inline-flex size-10 shrink-0 items-center justify-center text-gray-500 transition-colors hover:bg-cinza-hover hover:text-marca">
       <Edit2 size={18} aria-hidden="true" />
     </button>
   )
@@ -52,8 +52,8 @@ export default function ViagemCard({ viagem, oculto, onEditar }: { viagem: Viage
         <p className="text-xs font-bold uppercase tracking-widest">Lucro da viagem</p>
         <p className="text-xl leading-6 font-extrabold tracking-[-0.02em] whitespace-nowrap tabular-nums">{moeda(viagem.lucro)}</p>
       </div>
-      <div className="flex items-center justify-between gap-2 border-t border-gray-100 bg-[#f8fafc] py-1.5 pr-2 pl-3">
-        <Link href={`/viagens/${viagem.id}`} aria-label={`Ver detalhes de ${viagem.titulo}`} className="inline-flex min-h-10 items-center gap-2 px-2.5 text-sm font-semibold text-acao-hover transition-colors hover:bg-[#eef2f7] hover:text-marca">
+      <div className="flex items-center justify-between gap-2 border-t border-gray-100 bg-fundo py-1.5 pr-2 pl-3">
+        <Link href={`/viagens/${viagem.id}`} aria-label={`Ver detalhes de ${viagem.titulo}`} className="inline-flex min-h-10 items-center gap-2 px-2.5 text-sm font-semibold text-acao-hover transition-colors hover:bg-cinza-hover hover:text-marca">
           Ver detalhes
           <ArrowRight size={16} aria-hidden="true" />
         </Link>

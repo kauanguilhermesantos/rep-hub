@@ -11,7 +11,7 @@ import { useConsulta } from '@/lib/useConsulta'
 import { buscarSerie } from '@/services/relatorioService'
 
 export const CARTAO_GRAFICO = 'flex min-w-0 flex-[1_1_440px] flex-col gap-6 border border-gray-200 bg-white px-4 pt-[22px] pb-6 max-md:basis-full md:px-8 md:pt-7 md:pb-8'
-export const CAIXA_VAZIA = 'border border-gray-200 bg-[#f8fafc] p-4 text-[15px] text-gray-600'
+export const CAIXA_VAZIA = 'border border-gray-200 bg-fundo p-4 text-[15px] text-gray-600'
 
 interface EvolucaoComissaoProps {
   periodo: PeriodoEscolhido

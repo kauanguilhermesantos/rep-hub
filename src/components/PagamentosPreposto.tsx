@@ -19,7 +19,7 @@ const valorDe = (p: PagamentoComissao, oculto: boolean) => (oculto ? VALOR_OCULT
 
 function Botoes({ pagamento, oculto, onEditar, onExcluir }: Omit<PagamentosProps, 'pagamentos'> & { pagamento: PagamentoComissao }) {
   const botoes = [
-    { nome: 'Editar', Icone: Edit2, acao: onEditar, cor: 'text-gray-500 hover:bg-[#eef2f7] hover:text-marca' },
+    { nome: 'Editar', Icone: Edit2, acao: onEditar, cor: 'text-gray-500 hover:bg-cinza-hover hover:text-marca' },
     { nome: 'Excluir', Icone: Trash2, acao: onExcluir, cor: 'text-perigo hover:bg-red-50' },
   ]
   return (
@@ -40,7 +40,7 @@ export default function TabelaPagamentos({ pagamentos, ...resto }: PagamentosPro
     <div className="relative overflow-x-auto overscroll-x-contain border-t border-gray-200 bg-white">
       <table className="w-full text-sm">
         <thead>
-          <tr className="border-b border-gray-200 bg-[#f8fafc]">
+          <tr className="border-b border-gray-200 bg-fundo">
             {COLUNAS.map(([nome, classe]) => (
               <th key={nome} scope="col" className={`px-4 py-3.5 text-xs font-bold uppercase tracking-widest whitespace-nowrap text-gray-600 ${classe}`}>{nome}</th>
             ))}
@@ -48,7 +48,7 @@ export default function TabelaPagamentos({ pagamentos, ...resto }: PagamentosPro
         </thead>
         <tbody>
           {pagamentos.map((p, i) => (
-            <tr key={p.id} className="cascata border-b border-gray-100 text-gray-600 tabular-nums hover:bg-[#f8fafc]" style={{ animationDelay: `${i * 40}ms` }}>
+            <tr key={p.id} className="cascata border-b border-gray-100 text-gray-600 tabular-nums hover:bg-fundo" style={{ animationDelay: `${i * 40}ms` }}>
               <td className="px-4 py-2.5 text-[15px] font-semibold whitespace-nowrap text-gray-800">{formatarDataIso(p.data)}</td>
               <td className="px-4 py-2.5"><span className="bg-selo px-2.5 py-1 text-xs font-bold whitespace-nowrap text-marca">{FORMAS_COMISSAO[p.forma]}</span></td>
               <td className="px-4 py-2.5 wrap-anywhere">{p.observacao || '—'}</td>

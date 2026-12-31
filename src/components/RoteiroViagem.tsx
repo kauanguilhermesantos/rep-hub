@@ -87,7 +87,7 @@ export default function RoteiroViagem({ viagem, pedidos, oculto, onSalvo }: Rote
       <li key={`${nome}-${repeticao}`} className="flex gap-3 md:gap-4">
         <span aria-hidden="true" className="flex w-8 shrink-0 flex-col items-center">
           <span className="mt-2 flex size-8 shrink-0 items-center justify-center rounded-full bg-marca text-[13px] font-bold text-white">{i + 1}</span>
-          <span className="min-h-4 w-0.5 flex-1 bg-[#c7d7fe]" />
+          <span className="min-h-4 w-0.5 flex-1 bg-azul-claro" />
         </span>
         <div className="flex min-w-0 flex-1 items-center gap-1 pt-1 pb-4">
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -99,9 +99,9 @@ export default function RoteiroViagem({ viagem, pedidos, oculto, onSalvo }: Rote
             </p>
           </div>
           <button type="button" disabled={salvando || i === 0} onClick={() => mudarOrdem(i, i - 1)} aria-label={`Mover ${nome} para cima`} title="Mover para cima"
-            className={`${BOTAO} text-gray-500 hover:bg-[#eef2f7] hover:text-marca`}><ArrowUp size={18} aria-hidden="true" /></button>
+            className={`${BOTAO} text-gray-500 hover:bg-cinza-hover hover:text-marca`}><ArrowUp size={18} aria-hidden="true" /></button>
           <button type="button" disabled={salvando || i === roteiro.length - 1} onClick={() => mudarOrdem(i, i + 1)} aria-label={`Mover ${nome} para baixo`} title="Mover para baixo"
-            className={`${BOTAO} text-gray-500 hover:bg-[#eef2f7] hover:text-marca`}><ArrowDown size={18} aria-hidden="true" /></button>
+            className={`${BOTAO} text-gray-500 hover:bg-cinza-hover hover:text-marca`}><ArrowDown size={18} aria-hidden="true" /></button>
           <button type="button" disabled={salvando} onClick={() => removerParada(i)} aria-label={`Remover ${nome} do roteiro`} title="Remover do roteiro"
             className={`${BOTAO} text-perigo hover:bg-red-50`}><X size={18} aria-hidden="true" /></button>
         </div>
@@ -113,9 +113,9 @@ export default function RoteiroViagem({ viagem, pedidos, oculto, onSalvo }: Rote
   const Seta = recolhido ? ChevronDown : ChevronUp
   const alternador = longo && (
     <li key="alternar" className="flex gap-3 md:gap-4">
-      <span aria-hidden="true" className="flex w-8 shrink-0 justify-center"><span className="border-l-2 border-dashed border-[#c7d7fe]" /></span>
+      <span aria-hidden="true" className="flex w-8 shrink-0 justify-center"><span className="border-l-2 border-dashed border-azul-claro" /></span>
       <button type="button" aria-expanded={!recolhido} onClick={() => setAberto(recolhido)}
-        className="mb-4 inline-flex min-h-11 items-center gap-2 border border-dashed border-[#93b4ff] bg-[#f8fafc] px-4 text-sm font-semibold text-marca transition-colors hover:bg-selo">
+        className="mb-4 inline-flex min-h-11 items-center gap-2 border border-dashed border-azul-medio bg-fundo px-4 text-sm font-semibold text-marca transition-colors hover:bg-selo">
         <Seta size={16} aria-hidden="true" />
         {recolhido ? `Mostrar mais ${roteiro.length - 4} paradas` : 'Mostrar menos'}
       </button>
@@ -135,7 +135,7 @@ export default function RoteiroViagem({ viagem, pedidos, oculto, onSalvo }: Rote
             {recolhido ? [...itens.slice(0, 3), alternador, itens.at(-1)] : [...itens, alternador]}
           </ol>
           <form onSubmit={adicionar} noValidate className="flex gap-3 md:gap-4">
-            <span aria-hidden="true" className="mt-9 flex size-8 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-[#93b4ff] text-acao"><Plus size={16} /></span>
+            <span aria-hidden="true" className="mt-9 flex size-8 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-azul-medio text-acao"><Plus size={16} /></span>
             <div className="flex min-w-0 flex-1 flex-wrap items-start gap-3 *:max-md:basis-full">
               <div className="grid min-w-0 flex-[2_1_360px] gap-3 md:grid-cols-2">
                 <SeletorEstadoCidade obrigatorio estado={estado} cidade={cidade} erroEstado={erros.estado} erroCidade={erros.cidade}

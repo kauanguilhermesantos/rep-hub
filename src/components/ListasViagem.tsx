@@ -28,7 +28,7 @@ interface LinhaProps {
 function Linha({ indice, selo, titulo, valor, extra, detalhes, acoes }: LinhaProps) {
   return (
     <li
-      className="cascata grid grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 border-b border-gray-100 pt-3.5 pr-1 pb-2 pl-4 hover:bg-[#f8fafc] md:grid-cols-[44px_minmax(0,1fr)_auto_auto] md:gap-x-4 md:gap-y-1 md:py-4 md:pr-6 md:pl-8"
+      className="cascata grid grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 border-b border-gray-100 pt-3.5 pr-1 pb-2 pl-4 hover:bg-fundo md:grid-cols-[44px_minmax(0,1fr)_auto_auto] md:gap-x-4 md:gap-y-1 md:py-4 md:pr-6 md:pl-8"
       style={{ animationDelay: `${indice * 40}ms` }}
     >
       <span aria-hidden="true" className="row-span-3 flex size-10 items-center justify-center self-start bg-selo text-sm font-extrabold text-marca md:row-span-2 md:size-11 md:self-center">{selo}</span>
@@ -67,7 +67,7 @@ export function ListaDespesas({ despesas, oculto, onEditar, onExcluir }: {
             }
             acoes={
               <>
-                <button type="button" onClick={() => onEditar(d)} aria-label={`Editar despesa ${d.descricao}`} title="Editar despesa" className={`${BOTAO} text-gray-500 hover:bg-[#eef2f7] hover:text-marca`}>
+                <button type="button" onClick={() => onEditar(d)} aria-label={`Editar despesa ${d.descricao}`} title="Editar despesa" className={`${BOTAO} text-gray-500 hover:bg-cinza-hover hover:text-marca`}>
                   <Pencil size={18} aria-hidden="true" />
                 </button>
                 <button type="button" onClick={() => onExcluir(d)} aria-label={`Excluir despesa ${d.descricao}`} title="Excluir despesa" className={`${BOTAO} text-perigo hover:bg-red-50`}>

@@ -8,14 +8,20 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+}
+
+/* static: publica todas as variáveis, porque os .module.css também usam */
+@theme static {
   --color-titulo: #0f1f45;
   --color-marca: #1d3f8f;
   --color-acao: #2563eb;
   --color-acao-hover: #1d4ed8;
   --color-selo: #e8efff;
   --color-perigo: #b91c1c;
+  --color-fundo: #f8fafc;
+  --color-azul-claro: #c7d7fe;
+  --color-azul-medio: #93b4ff;
+  --color-cinza-hover: #eef2f7;
 }
 
 /* @media (prefers-color-scheme: dark) {
@@ -33,7 +39,7 @@ body {
 
 @layer base {
   :is(a, button, input, select, textarea, summary):focus-visible {
-    outline: 3px solid #93b4ff;
+    outline: 3px solid var(--color-azul-medio);
     outline-offset: 2px;
   }
 }

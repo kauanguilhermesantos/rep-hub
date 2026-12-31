@@ -185,13 +185,13 @@ export default function CategoriasModal({ isOpen, onClose }: CategoriasModalProp
                 <span className="text-gray-500">· {personalizadas.length}</span>
               </h3>
               {personalizadas.length === 0 ? (
-                <p className="border border-gray-200 bg-[#f8fafc] p-4 text-sm text-gray-500">Você ainda não criou categorias. Use o campo acima para adicionar a primeira.</p>
+                <p className="border border-gray-200 bg-fundo p-4 text-sm text-gray-500">Você ainda não criou categorias. Use o campo acima para adicionar a primeira.</p>
               ) : (
                 <ul className="divide-y divide-gray-100 border border-gray-200">
                   {personalizadas.map((c) => (
                     <li key={c.id} className="min-w-0">
                       {editandoId === c.id ? (
-                        <div className="flex flex-col gap-1.5 bg-[#f8fafc] p-3 pl-4">
+                        <div className="flex flex-col gap-1.5 bg-fundo p-3 pl-4">
                           <label htmlFor={`edit-${c.id}`} className="text-xs font-bold uppercase tracking-widest text-marca">
                             Renomeando<span className="sr-only"> {c.nome}</span>
                           </label>
@@ -239,9 +239,9 @@ export default function CategoriasModal({ isOpen, onClose }: CategoriasModalProp
                           </div>
                         </div>
                       ) : (
-                        <div className="flex items-center py-1.5 pr-1.5 pl-4 transition-colors hover:bg-[#f8fafc]">
+                        <div className="flex items-center py-1.5 pr-1.5 pl-4 transition-colors hover:bg-fundo">
                           <span className="min-w-0 flex-1 text-[15px] font-semibold text-gray-800 wrap-anywhere">{c.nome}</span>
-                          <button type="button" onClick={() => iniciarEdicao(c)} aria-label={`Renomear categoria ${c.nome}`} title="Renomear" className={`${ICONE} text-gray-500 hover:bg-[#eef2f7] hover:text-marca`}>
+                          <button type="button" onClick={() => iniciarEdicao(c)} aria-label={`Renomear categoria ${c.nome}`} title="Renomear" className={`${ICONE} text-gray-500 hover:bg-cinza-hover hover:text-marca`}>
                             <Pencil size={18} aria-hidden="true" />
                           </button>
                           <button type="button" onClick={() => { setEditandoId(null); setConfirmandoId(c.id) }} aria-label={`Excluir categoria ${c.nome}`} title="Excluir" className={`${ICONE} text-perigo hover:bg-red-50`}>

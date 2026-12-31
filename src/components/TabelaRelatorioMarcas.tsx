@@ -27,7 +27,7 @@ export function CabecalhoOrdenavel({ colunas, ordem, onOrdem }: { colunas: { rot
   const Seta = ordem.crescente ? ArrowUp : ArrowDown
   return (
     <thead>
-      <tr className="border-b border-gray-200 bg-[#f8fafc]">
+      <tr className="border-b border-gray-200 bg-fundo">
         {colunas.map(({ rotulo, classe = '' }, i) => {
           const ativa = i === ordem.coluna
           return (
@@ -135,7 +135,7 @@ export default function TabelaRelatorioMarcas({ marcas, marca, onMarca, oculto }
             ))}
           </ul>
           {visiveis.length === 0 && <p className="border-t border-gray-200 px-4 py-6 text-[15px] text-gray-600">{vazio}</p>}
-          <div className="bg-[#e8efff] px-4 py-[18px]">{cartao('Total', total)}</div>
+          <div className="bg-selo px-4 py-[18px]">{cartao('Total', total)}</div>
         </div>
       ) : (
         <div className="relative overflow-x-auto overscroll-x-contain border-t border-gray-200">
@@ -145,7 +145,7 @@ export default function TabelaRelatorioMarcas({ marcas, marca, onMarca, oculto }
               {visiveis.map((m, i) => {
                 const t = textos(m)
                 return (
-                  <tr key={m.id} className="cascata border-b border-gray-100 text-gray-800 hover:bg-[#f8fafc]" style={{ animationDelay: `${i * 40}ms` }}>
+                  <tr key={m.id} className="cascata border-b border-gray-100 text-gray-800 hover:bg-fundo" style={{ animationDelay: `${i * 40}ms` }}>
                     <th scope="row" className="py-4 pr-2 pl-5 text-left font-semibold xl:pr-4 xl:pl-6 text-titulo"><span className="block max-w-28 wrap-break-word xl:max-w-72">{m.nome}</span></th>
                     {celulas(t)}
                     <td className="py-4 pr-5 pl-2 text-right xl:pr-6 xl:pl-4 font-bold whitespace-nowrap text-marca">{t.comissao}</td>
@@ -155,7 +155,7 @@ export default function TabelaRelatorioMarcas({ marcas, marca, onMarca, oculto }
               {visiveis.length === 0 && <tr><td colSpan={COLUNAS.length} className="px-6 py-7 text-gray-600">{vazio}</td></tr>}
             </tbody>
             <tfoot>
-              <tr className="bg-[#e8efff] font-bold text-titulo">
+              <tr className="bg-selo font-bold text-titulo">
                 <th scope="row" className="py-[18px] pr-2 pl-5 text-left xl:pr-4 xl:pl-6">Total</th>
                 {celulas(total)}
                 <td className="py-4 pr-5 pl-2 text-right xl:pr-6 xl:pl-4 whitespace-nowrap text-marca">{total.comissao}</td>

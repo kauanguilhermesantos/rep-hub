@@ -4,7 +4,7 @@ import ColagemAcesso from '@/components/ColagemAcesso'
 // Até o tablet em pé, a colagem fica atrás do card; a partir do tablet deitado, ao lado
 export default function LayoutAcesso({ children }: { children: React.ReactNode }) {
   return (
-    <div className="relative flex min-h-screen flex-col overflow-x-clip bg-titulo text-gray-800 lg:flex-row lg:bg-[#f8fafc]">
+    <div className="relative flex min-h-screen flex-col overflow-x-clip bg-titulo text-gray-800 lg:flex-row lg:bg-fundo">
       <div className="absolute inset-0 bg-titulo lg:sticky lg:top-0 lg:h-screen lg:w-1/2 lg:shrink-0">
         <ColagemAcesso />
         <Link href="/" className="absolute top-[22px] left-5 z-[5] md:top-10 md:left-[clamp(24px,4vw,56px)]">

@@ -71,7 +71,7 @@ function ItemNotificacao({ notificacao }: { notificacao: Notificacao }) {
         type="button"
         onClick={fechar}
         aria-label="Fechar notificação"
-        className="flex size-9 shrink-0 items-center justify-center text-gray-500 transition-colors hover:bg-[#eef2f7] hover:text-marca"
+        className="flex size-9 shrink-0 items-center justify-center text-gray-500 transition-colors hover:bg-cinza-hover hover:text-marca"
       >
         <X size={16} aria-hidden="true" />
       </button>

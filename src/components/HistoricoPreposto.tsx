@@ -21,7 +21,7 @@ export default function TabelaHistorico({ pedidos, oculto, onVer }: HistoricoPro
     <div className="relative overflow-x-auto overscroll-x-contain border-t border-gray-200 bg-white">
       <table className="w-full min-w-[860px] text-sm">
         <thead>
-          <tr className="border-b border-gray-200 bg-[#f8fafc]">
+          <tr className="border-b border-gray-200 bg-fundo">
             {COLUNAS.map(([nome, lado]) => (
               <th key={nome} scope="col" className={`px-4 py-3.5 text-xs font-bold uppercase tracking-widest whitespace-nowrap text-gray-600 ${lado}`}>{nome}</th>
             ))}
@@ -29,7 +29,7 @@ export default function TabelaHistorico({ pedidos, oculto, onVer }: HistoricoPro
         </thead>
         <tbody>
           {pedidos.map((p, i) => (
-            <tr key={p.id} className="cascata border-b border-gray-100 text-gray-600 tabular-nums hover:bg-[#f8fafc]" style={{ animationDelay: `${i * 40}ms` }}>
+            <tr key={p.id} className="cascata border-b border-gray-100 text-gray-600 tabular-nums hover:bg-fundo" style={{ animationDelay: `${i * 40}ms` }}>
               <td className="p-4"><span className="inline-block max-w-40 truncate bg-selo px-2.5 py-1 align-middle text-xs font-bold text-marca" title={p.marcaNome}>{p.marcaNome}</span></td>
               <td className="max-w-80 min-w-48 p-4">
                 <p className="text-[15px] font-semibold text-gray-800 wrap-anywhere">{p.cliente}</p>
@@ -44,7 +44,7 @@ export default function TabelaHistorico({ pedidos, oculto, onVer }: HistoricoPro
               <td className="p-4 whitespace-nowrap">{p.dataCadastro}</td>
               <td className="px-4 py-2 text-center">
                 <button type="button" onClick={() => onVer(p)} aria-label={`Visualizar pedido de ${p.cliente}`} title="Visualizar pedido"
-                  className="inline-flex size-10 items-center justify-center text-gray-500 transition-colors hover:bg-[#eef2f7] hover:text-marca">
+                  className="inline-flex size-10 items-center justify-center text-gray-500 transition-colors hover:bg-cinza-hover hover:text-marca">
                   <Eye size={18} aria-hidden="true" />
                 </button>
               </td>
@@ -62,7 +62,7 @@ export function ListaCompactaHistorico({ pedidos, oculto, onVer }: HistoricoProp
     <ul aria-label="Pedidos do preposto" className="border-t border-gray-200">
       {pedidos.map((p, i) => (
         <li key={p.id} className="cascata border-b border-gray-100" style={{ animationDelay: `${i * 40}ms` }}>
-          <button type="button" onClick={() => onVer(p)} className="flex w-full items-center gap-3 bg-white py-3.5 pr-3 pl-4 text-left text-[13px] text-gray-500 tabular-nums hover:bg-[#f8fafc]">
+          <button type="button" onClick={() => onVer(p)} className="flex w-full items-center gap-3 bg-white py-3.5 pr-3 pl-4 text-left text-[13px] text-gray-500 tabular-nums hover:bg-fundo">
             <span className="sr-only">Ver pedido: </span>
             <span className="flex min-w-0 flex-1 flex-col gap-1">
               <span className="truncate text-[15px] font-semibold text-gray-800">{p.cliente}</span>

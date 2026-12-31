@@ -93,7 +93,7 @@ export default function TabelaDespesasAgrupadas({ viagemId, oculto, recarregarQu
           <div className="relative overflow-x-auto overscroll-x-contain border-t border-gray-200">
             <table className="w-full min-w-[480px] text-sm tabular-nums">
               <thead>
-                <tr className="border-b border-gray-200 bg-[#f8fafc] text-xs font-bold uppercase tracking-widest text-gray-600">
+                <tr className="border-b border-gray-200 bg-fundo text-xs font-bold uppercase tracking-widest text-gray-600">
                   <th scope="col" className={PRIMEIRA}>{AGRUPAMENTOS[agruparPor]}</th>
                   <th scope="col" className={CELULA}>Despesas</th>
                   <th scope="col" className={CELULA}>Valor total</th>

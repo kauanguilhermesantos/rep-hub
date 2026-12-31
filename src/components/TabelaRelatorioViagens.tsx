@@ -80,7 +80,7 @@ export default function TabelaRelatorioViagens({ viagens, periodo, status, onSta
 
   const link = (v: Viagem) => (
     <>
-      <Link href={`/viagens/${v.id}`} className="text-titulo underline decoration-[#93b4ff] underline-offset-[3px] wrap-anywhere hover:text-acao-hover">{v.titulo}</Link>
+      <Link href={`/viagens/${v.id}`} className="text-titulo underline decoration-azul-medio underline-offset-[3px] wrap-anywhere hover:text-acao-hover">{v.titulo}</Link>
       <span className="mt-0.5 block text-[13px] font-normal text-gray-500">{datas(v)}</span>
     </>
   )
@@ -128,7 +128,7 @@ export default function TabelaRelatorioViagens({ viagens, periodo, status, onSta
             ))}
           </ul>
           {visiveis.length === 0 && <p className="border-t border-gray-200 px-4 py-6 text-[15px] text-gray-600">{VAZIO[status]}</p>}
-          <div className="bg-[#e8efff] px-4 py-[18px]">{cartao('Total', total)}</div>
+          <div className="bg-selo px-4 py-[18px]">{cartao('Total', total)}</div>
         </div>
       ) : (
         <div className="relative overflow-x-auto overscroll-x-contain border-t border-gray-200">
@@ -136,7 +136,7 @@ export default function TabelaRelatorioViagens({ viagens, periodo, status, onSta
             <CabecalhoOrdenavel colunas={COLUNAS} ordem={ordem} onOrdem={setOrdem} />
             <tbody>
               {paginacao.itensPagina.map((v, i) => (
-                <tr key={v.id} className="cascata border-b border-gray-100 text-gray-800 hover:bg-[#f8fafc]" style={{ animationDelay: `${i * 40}ms` }}>
+                <tr key={v.id} className="cascata border-b border-gray-100 text-gray-800 hover:bg-fundo" style={{ animationDelay: `${i * 40}ms` }}>
                   <th scope="row" className="py-3.5 pr-2 pl-5 text-left font-semibold xl:pr-4 xl:pl-6"><div className="max-w-72">{link(v)}</div></th>
                   {celulas(daViagem(v))}
                 </tr>
@@ -144,7 +144,7 @@ export default function TabelaRelatorioViagens({ viagens, periodo, status, onSta
               {visiveis.length === 0 && <tr><td colSpan={COLUNAS.length} className="px-6 py-7 text-gray-600">{VAZIO[status]}</td></tr>}
             </tbody>
             <tfoot>
-              <tr className="bg-[#e8efff] font-bold text-titulo">
+              <tr className="bg-selo font-bold text-titulo">
                 <th scope="row" className="py-[18px] pr-2 pl-5 text-left xl:pr-4 xl:pl-6">Total</th>
                 {celulas(total)}
               </tr>

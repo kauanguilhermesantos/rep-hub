@@ -12,7 +12,7 @@ export default function TabelaMarcas({ marcas, oculto, onAlternarStatus, ...acoe
     <div className="relative overflow-x-auto overscroll-x-contain border-t border-gray-200 bg-white">
       <table className="w-full min-w-[680px] text-sm">
         <thead>
-          <tr className="border-b border-gray-200 bg-[#f8fafc]">
+          <tr className="border-b border-gray-200 bg-fundo">
             {COLUNAS.map(([nome, lado]) => (
               <th key={nome} scope="col" className={`px-4 py-3.5 text-xs font-bold uppercase tracking-widest whitespace-nowrap text-gray-600 ${lado}`}>{nome}</th>
             ))}
@@ -20,7 +20,7 @@ export default function TabelaMarcas({ marcas, oculto, onAlternarStatus, ...acoe
         </thead>
         <tbody>
           {marcas.map((marca, i) => (
-            <tr key={marca.id} className="cascata border-b border-gray-100 text-gray-600 tabular-nums hover:bg-[#f8fafc]" style={{ animationDelay: `${i * 40}ms` }}>
+            <tr key={marca.id} className="cascata border-b border-gray-100 text-gray-600 tabular-nums hover:bg-fundo" style={{ animationDelay: `${i * 40}ms` }}>
               <td className="px-4 py-3">
                 <div className="flex items-center gap-3">
                   <SiglaMarca nome={marca.nome} ativa={marca.ativa} />

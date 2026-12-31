@@ -31,14 +31,14 @@ export default function ResumoPedidoModal({ quantidade, valorTotal, comissaoPerc
 
   return (
     <aside aria-label="Resumo do pedido" className="flex w-full flex-col gap-1 bg-titulo p-6 text-white">
-      <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-[#93b4ff]">
-        <span aria-hidden="true" className="size-2 shrink-0 bg-[#93b4ff]" />
+      <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-azul-medio">
+        <span aria-hidden="true" className="size-2 shrink-0 bg-azul-medio" />
         Resumo
       </p>
-      <p className="mt-0.5 mb-3 text-xs text-[#c7d7fe]">Atualiza enquanto você preenche.</p>
+      <p className="mt-0.5 mb-3 text-xs text-azul-claro">Atualiza enquanto você preenche.</p>
       {linhas.map(([rotulo, texto]) => (
-        <div key={rotulo} className="flex flex-wrap items-baseline justify-between gap-x-3 border-t border-[#c7d7fe]/20 py-2.5">
-          <span className="text-[13px] text-[#c7d7fe]">{rotulo}</span>
+        <div key={rotulo} className="flex flex-wrap items-baseline justify-between gap-x-3 border-t border-azul-claro/20 py-2.5">
+          <span className="text-[13px] text-azul-claro">{rotulo}</span>
           <span className="ml-auto text-[15px] font-semibold whitespace-nowrap">{texto}</span>
         </div>
       ))}
@@ -52,7 +52,7 @@ export default function ResumoPedidoModal({ quantidade, valorTotal, comissaoPerc
         </p>
         <div aria-hidden="true" className="flex h-2 gap-0.5">
           <span className="bg-acao" style={{ flexGrow: Math.max(pctVoce, 0) || (comPreposto ? 0 : 1) }} />
-          {pctPreposto > 0 && <span className="bg-[#c7d7fe]" style={{ flexGrow: pctPreposto }} />}
+          {pctPreposto > 0 && <span className="bg-azul-claro" style={{ flexGrow: pctPreposto }} />}
         </div>
         <div className="flex flex-wrap justify-between gap-2 text-xs text-gray-600">
           <span className="flex items-center gap-1.5">
@@ -61,7 +61,7 @@ export default function ResumoPedidoModal({ quantidade, valorTotal, comissaoPerc
           </span>
           {comPreposto && (
             <span className="flex items-center gap-1.5">
-              <span aria-hidden="true" className="size-2 shrink-0 bg-[#c7d7fe]" />
+              <span aria-hidden="true" className="size-2 shrink-0 bg-azul-claro" />
               Preposto {formatarPercentual(pctPreposto)}
             </span>
           )}

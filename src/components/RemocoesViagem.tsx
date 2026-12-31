@@ -18,7 +18,7 @@ interface RemocaoProps {
 
 function Item({ selo, titulo, detalhes, valor, extra }: { selo?: string; titulo: string; detalhes: string; valor: string; extra?: string }) {
   return (
-    <div className="flex items-center gap-3.5 border border-gray-200 bg-[#f8fafc] px-4 py-3.5">
+    <div className="flex items-center gap-3.5 border border-gray-200 bg-fundo px-4 py-3.5">
       {selo && <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center bg-selo text-sm font-extrabold text-marca max-md:hidden">{selo}</span>}
       <div className="min-w-0 flex-1">
         <p className="font-semibold text-gray-800">{titulo}</p>
@@ -35,7 +35,7 @@ function Item({ selo, titulo, detalhes, valor, extra }: { selo?: string; titulo:
 function AntesEDepois({ linhas, piora, oculto }: { linhas: { rotulo: string; antes: number; depois: number }[]; piora: boolean; oculto: boolean }) {
   const [caixa, rotuloCor, valorCor] = piora
     ? ['divide-red-200 border-red-200 bg-red-50', 'text-[#7f1d1d]', 'text-[#991b1b]']
-    : ['divide-[#c7d7fe] border-[#c7d7fe] bg-[#f5f8ff]', 'text-gray-600', 'text-marca']
+    : ['divide-azul-claro border-azul-claro bg-[#f5f8ff]', 'text-gray-600', 'text-marca']
   return (
     <dl className={`flex border max-md:flex-col max-md:divide-y md:divide-x ${caixa}`}>
       {linhas.map(({ rotulo, antes, depois }) => (

@@ -42,7 +42,7 @@ export function BotaoStatusMarca({ marca, onAlternarStatus, soIcone = false }: {
   const Icone = marca.ativa ? CirclePause : RotateCcw
   return (
     <button type="button" onClick={() => onAlternarStatus(marca)} aria-label={`${acao} ${marca.nome}`} title={acao}
-      className={`${BOTAO} text-gray-600 hover:bg-[#eef2f7] hover:text-marca ${soIcone ? 'size-10' : 'min-h-10 gap-2 px-2.5 text-[13px] font-semibold'}`}>
+      className={`${BOTAO} text-gray-600 hover:bg-cinza-hover hover:text-marca ${soIcone ? 'size-10' : 'min-h-10 gap-2 px-2.5 text-[13px] font-semibold'}`}>
       <Icone size={soIcone ? 18 : 16} aria-hidden="true" />
       {!soIcone && acao}
     </button>
@@ -53,7 +53,7 @@ export function BotoesMarca({ marca, onEditar, onExcluir }: { marca: Marca } & P
   return (
     <>
       <button type="button" onClick={() => onEditar(marca)} aria-label={`Editar ${marca.nome}`} title="Editar"
-        className={`${BOTAO} size-10 text-gray-500 hover:bg-[#eef2f7] hover:text-marca`}>
+        className={`${BOTAO} size-10 text-gray-500 hover:bg-cinza-hover hover:text-marca`}>
         <Edit2 size={18} aria-hidden="true" />
       </button>
       <button type="button" onClick={() => onExcluir(marca)} aria-label={`Excluir ${marca.nome}`} title="Excluir"
@@ -84,7 +84,7 @@ export default function MarcaCard({ marca, oculto, onAlternarStatus, ...acoes }:
           <dd className="mt-1 text-[15px] leading-[26px] font-semibold text-gray-700">{marca.dataCadastro}</dd>
         </div>
       </dl>
-      <div className="mt-auto flex items-center justify-between gap-2 border-t border-gray-100 bg-[#f8fafc] py-1.5 pr-2 pl-3">
+      <div className="mt-auto flex items-center justify-between gap-2 border-t border-gray-100 bg-fundo py-1.5 pr-2 pl-3">
         <BotaoStatusMarca marca={marca} onAlternarStatus={onAlternarStatus} />
         <div className="flex gap-0.5"><BotoesMarca marca={marca} {...acoes} /></div>
       </div>

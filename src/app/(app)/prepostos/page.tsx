@@ -137,7 +137,7 @@ function Painel() {
               value={digitado}
               onChange={(e) => setDigitado(e.target.value)}
               placeholder="Buscar por nome..."
-              className="min-h-11 w-full border border-gray-300 bg-[#f8fafc] pr-4 pl-11 text-base text-gray-800 xl:text-[15px]"
+              className="min-h-11 w-full border border-gray-300 bg-fundo pr-4 pl-11 text-base text-gray-800 xl:text-[15px]"
             />
           </label>
         </div>

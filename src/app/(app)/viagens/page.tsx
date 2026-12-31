@@ -100,7 +100,7 @@ function Painel() {
               nota: (
                 <>
                   Margem de lucro <strong className="text-white">{resumo.margem === null ? '—' : formatarPercentual(resumo.margem)}</strong>
-                  <span aria-hidden="true" className="mx-2 text-[#93b4ff]">|</span>
+                  <span aria-hidden="true" className="mx-2 text-azul-medio">|</span>
                   <strong className="text-white">{resumo.comLucro} de {resumo.quantidade}</strong> com lucro
                 </>
               ),
@@ -145,7 +145,7 @@ function Painel() {
                 value={busca}
                 onChange={(e) => setBusca(e.target.value)}
                 placeholder="Buscar viagem pelo nome..."
-                className="min-h-11 w-full border border-gray-300 bg-[#f8fafc] pr-4 pl-11 text-base text-gray-800 xl:text-[15px]"
+                className="min-h-11 w-full border border-gray-300 bg-fundo pr-4 pl-11 text-base text-gray-800 xl:text-[15px]"
               />
             </label>
           </div>

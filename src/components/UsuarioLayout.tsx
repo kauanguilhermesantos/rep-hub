@@ -181,7 +181,7 @@ export default function UsuarioLayout({ children }: { children: React.ReactNode 
               title={nome}
               aria-current={ativo(href) ? 'page' : undefined}
               className={`relative shrink-0 flex items-center gap-3 min-h-[46px] px-3.5 overflow-hidden whitespace-nowrap text-[15px] -outline-offset-3! transition-colors ${
-                ativo(href) ? 'bg-acao text-white font-bold' : 'text-[#c7d7fe] font-medium hover:bg-[#1a2d5e] hover:text-white'
+                ativo(href) ? 'bg-acao text-white font-bold' : 'text-azul-claro font-medium hover:bg-[#1a2d5e] hover:text-white'
               }`}
             >
               <Icone size={20} aria-hidden="true" className="shrink-0" />
@@ -208,7 +208,7 @@ export default function UsuarioLayout({ children }: { children: React.ReactNode 
             type="button"
             onClick={sair}
             title="Sair"
-            className={`relative flex items-center gap-3 min-h-11 px-3.5 overflow-hidden whitespace-nowrap text-sm font-medium text-[#c7d7fe] hover:bg-[#1a2d5e] hover:text-white transition-colors`}
+            className={`relative flex items-center gap-3 min-h-11 px-3.5 overflow-hidden whitespace-nowrap text-sm font-medium text-azul-claro hover:bg-[#1a2d5e] hover:text-white transition-colors`}
           >
             <LogOut size={20} aria-hidden="true" className="shrink-0" />
             <span className={seAberto}>Sair</span>
@@ -253,7 +253,7 @@ export default function UsuarioLayout({ children }: { children: React.ReactNode 
 
       {/* No celular, o espaço embaixo soma a altura da navegação fixa (69px) */}
       <main
-        className={`min-h-screen min-w-0 overflow-x-clip text-gray-800 bg-[#f8fafc] bg-[url(/logo/rephub-marca-dagua.svg)] bg-no-repeat
+        className={`min-h-screen min-w-0 overflow-x-clip text-gray-800 bg-fundo bg-[url(/logo/rephub-marca-dagua.svg)] bg-no-repeat
           bg-size-[780px_780px] bg-position-[right_-180px_top_-140px]
           px-4 pt-6 pb-[calc(109px+env(safe-area-inset-bottom))] md:ml-20 md:px-7 md:pt-8 md:pb-14 xl:px-10 xl:pt-10 xl:pb-16 ${recolhido ? '' : 'xl:ml-60'} ${animacao}`}
       >
@@ -270,7 +270,7 @@ export default function UsuarioLayout({ children }: { children: React.ReactNode 
             href={href}
             aria-current={ativo(href) ? 'page' : undefined}
             className={`flex-1 min-w-0 min-h-14 flex flex-col items-center justify-center gap-1 text-[11px] transition-colors ${
-              ativo(href) ? 'bg-acao text-white font-bold' : 'text-[#c7d7fe] font-medium hover:bg-[#1a2d5e] hover:text-white'
+              ativo(href) ? 'bg-acao text-white font-bold' : 'text-azul-claro font-medium hover:bg-[#1a2d5e] hover:text-white'
             }`}
           >
             <Icone size={20} aria-hidden="true" />

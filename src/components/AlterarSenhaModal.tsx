@@ -77,7 +77,7 @@ export default function AlterarSenhaModal({ onClose }: { onClose: () => void }) 
               aria-describedby={erros.nova ? "nova-senha-erro nova-senha-requisitos" : "nova-senha-requisitos"}
             />
           </Campo>
-          <ul id="nova-senha-requisitos" aria-label="Requisitos da senha" className="flex flex-col gap-1.5 border border-[#eef2f7] bg-slate-50 px-4 py-3.5 text-[13px]">
+          <ul id="nova-senha-requisitos" aria-label="Requisitos da senha" className="flex flex-col gap-1.5 border border-cinza-hover bg-slate-50 px-4 py-3.5 text-[13px]">
             {passwordRequirements.map((req) => {
               const atendido = req.test(nova)
               return (

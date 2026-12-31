@@ -87,11 +87,11 @@ export default function MarcaModal({ marca, oculto, onClose, onSalvar }: MarcaMo
           </div>
 
           <aside aria-label="Prévia do card" className="flex flex-col gap-1 bg-titulo p-4 text-white md:w-60 md:shrink-0 md:p-6">
-            <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-[#93b4ff]">
-              <span aria-hidden="true" className="size-2 shrink-0 bg-[#93b4ff]" />
+            <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-azul-medio">
+              <span aria-hidden="true" className="size-2 shrink-0 bg-azul-medio" />
               Prévia
             </p>
-            <p className="mt-0.5 mb-3 text-xs text-[#c7d7fe]">{marca ? 'Como fica depois de salvar.' : 'Assim ela aparece na lista.'}</p>
+            <p className="mt-0.5 mb-3 text-xs text-azul-claro">{marca ? 'Como fica depois de salvar.' : 'Assim ela aparece na lista.'}</p>
             <div className="bg-white">
               <div className="flex items-center gap-3 p-3.5">
                 <SiglaMarca nome={nome} ativa={marca?.ativa ?? true} />

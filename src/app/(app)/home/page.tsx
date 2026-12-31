@@ -28,7 +28,7 @@ import type { MarcaRelatorio } from '@/types/relatorio'
 const PEDIDOS_NO: Partial<Record<IdPeriodo, string>> = {
   semana: 'Pedidos na semana', '30d': 'Pedidos em 30 dias', mes: 'Pedidos no mês', ano: 'Pedidos no ano',
 }
-const CORES_MARCAS = ['#1d3f8f', '#2563eb', '#60a5fa', '#bfdbfe', '#e5e7eb']
+const CORES_MARCAS = ['var(--color-marca)', 'var(--color-acao)', '#60a5fa', '#bfdbfe', '#e5e7eb']
 const CARTAO = 'min-w-0 border border-gray-200 bg-white px-5 py-6 md:p-8'
 
 const seis = [0, 1, 2, 3, 4, 5]
@@ -100,7 +100,7 @@ function Indicador({ id, rotulo, icone: Icone, valor, anterior, rotuloAnterior, 
   const bloco = destaque ? 'bg-white/25!' : ''
   return (
     <div className={`min-w-0 flex-[1_1_240px] p-5 md:px-7 md:py-6 ${destaque ? 'bg-marca' : 'border border-gray-200 bg-white'}`}>
-      <p className={`mb-3 flex items-center gap-2 text-sm font-medium ${destaque ? 'text-[#c7d7fe]' : 'text-gray-500'}`}>
+      <p className={`mb-3 flex items-center gap-2 text-sm font-medium ${destaque ? 'text-azul-claro' : 'text-gray-500'}`}>
         <Icone size={16} aria-hidden="true" className={`shrink-0 ${destaque ? '' : 'text-acao'}`} />
         {rotulo}
       </p>
@@ -113,7 +113,7 @@ function Indicador({ id, rotulo, icone: Icone, valor, anterior, rotuloAnterior, 
         <div aria-busy={carregando} className={`flex flex-col gap-3 ${carregando ? 'opacity-60' : ''}`}>
           <NumeroGrande id={id} valor={valor} formato={formato} oculto={oculto}
             className={`text-[min(34px,var(--cabe))] md:text-[min(40px,var(--cabe))] ${destaque ? 'text-white' : 'text-titulo'}`} />
-          <p className={`border-t pt-3 text-[13px] ${destaque ? 'border-[#2f54a8] text-[#c7d7fe]' : 'border-gray-100 text-gray-500'}`}>
+          <p className={`border-t pt-3 text-[13px] ${destaque ? 'border-[#2f54a8] text-azul-claro' : 'border-gray-100 text-gray-500'}`}>
             {diferenca === null || !rotuloAnterior ? SEM_ANTERIOR : (
               <><span className={`font-bold ${corDiferenca}`}>{emQuantidade && oculto ? CONTAGEM_OCULTA : textoDiferenca}</span> em relação {emRelacao(rotuloAnterior)}</>
             )}

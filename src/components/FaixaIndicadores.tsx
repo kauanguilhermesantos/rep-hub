@@ -33,8 +33,8 @@ export default function FaixaIndicadores({ rotulo, destaque, itens, oculto }: Fa
     : itens.length > 3 ? ['flex-[1.6_1_200px]', 'flex-[1_1_80px] max-md:basis-[40%]']
     : ['flex-[1.6_1_240px]', 'flex-[1_1_140px]']
   const rotuloDestaque = destaque && (
-    <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-[#c7d7fe] md:max-xl:col-span-2">
-      <span aria-hidden="true" className="size-2 shrink-0 bg-[#93b4ff]" />
+    <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-azul-claro md:max-xl:col-span-2">
+      <span aria-hidden="true" className="size-2 shrink-0 bg-azul-medio" />
       {destaque.rotulo}
     </p>
   )
@@ -47,7 +47,7 @@ export default function FaixaIndicadores({ rotulo, destaque, itens, oculto }: Fa
           </span>
           <div className="flex min-w-0 flex-col gap-1.5">
             {rotuloDestaque}
-            <p className="flex flex-wrap items-baseline gap-x-2.5 text-[15px] font-semibold text-[#c7d7fe]">
+            <p className="flex flex-wrap items-baseline gap-x-2.5 text-[15px] font-semibold text-azul-claro">
               <span data-testid={`indicador-${destaque.rotulo}`} className={`font-extrabold tracking-[-0.04em] text-white ${destaque.formato === 'moeda' ? 'text-[clamp(24px,7.4vw,44px)] leading-[50px]' : 'text-[52px] leading-[54px]'}`}>
                 <Numero indicador={destaque} oculto={oculto} />
               </span>
@@ -61,7 +61,7 @@ export default function FaixaIndicadores({ rotulo, destaque, itens, oculto }: Fa
           <p data-testid={`indicador-${destaque.rotulo}`} className="text-[32px] leading-9 font-extrabold tracking-[-0.03em] text-white md:max-xl:text-[44px] md:max-xl:leading-12">
             <Numero indicador={destaque} oculto={oculto} />
           </p>
-          {destaque.nota && <div className="border-t border-[#2f54a8] pt-2.5 text-[13px] text-[#c7d7fe] md:max-xl:border-0 md:max-xl:bg-[#2f54a8] md:max-xl:px-3.5 md:max-xl:py-2.5">{destaque.nota}</div>}
+          {destaque.nota && <div className="border-t border-[#2f54a8] pt-2.5 text-[13px] text-azul-claro md:max-xl:border-0 md:max-xl:bg-[#2f54a8] md:max-xl:px-3.5 md:max-xl:py-2.5">{destaque.nota}</div>}
         </div>
       ))}
 
