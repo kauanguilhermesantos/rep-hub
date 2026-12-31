@@ -112,7 +112,7 @@ export default function PerfilPage() {
                 </button>
               </section>
 
-              {/* No celular o menu não tem o botão Sair: ele fica aqui */}
+              {/* No celular não há menu lateral: além do menu do avatar, dá para sair por aqui */}
               <button type="button" onClick={sair} className={`${BOTAO} w-full md:hidden`}>
                 <LogOut size={18} aria-hidden="true" />
                 Sair da conta

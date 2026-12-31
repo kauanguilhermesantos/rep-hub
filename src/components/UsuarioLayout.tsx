@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
@@ -10,6 +10,7 @@ import {
   BarChart3,
   MapPin,
   Users,
+  User,
   LogOut,
   ChevronLeft
 } from 'lucide-react'
@@ -33,11 +34,16 @@ const NAVEGACAO = [
 const classeAlternar =
   'absolute top-[43px] -right-[13px] size-[26px] items-center justify-center border border-gray-200 bg-white text-gray-500 hover:text-marca hover:border-slate-400 transition-colors'
 
+const classeOpcaoConta =
+  'flex w-full min-h-12 items-center gap-3 px-4 text-[15px] font-medium text-gray-700 hover:bg-gray-100 transition-colors'
+
 // Celular (<768px): barra no topo e navegação embaixo. Tablet: menu só com ícones, que abre por cima do
 // conteúdo. Computador (≥1280px): menu aberto, que pode ser recolhido (lembrado no navegador).
 export default function UsuarioLayout({ children }: { children: React.ReactNode }) {
   const [recolhido, setRecolhido] = useState(false)       // computador
   const [abertoTablet, setAbertoTablet] = useState(false) // tablet
+  const [contaAberta, setContaAberta] = useState(false)   // celular: menu do avatar
+  const botaoConta = useRef<HTMLButtonElement>(null)
   const [animar, setAnimar] = useState(false)             // só depois do primeiro clique: ao carregar, o menu já aparece no lugar
   const [usuario, setUsuario] = useState<Usuario | null>(null)
   const pathname = usePathname()
@@ -51,9 +57,10 @@ export default function UsuarioLayout({ children }: { children: React.ReactNode 
     }
   }, [])
 
-  // Tablet: fecha ao navegar para outra página
+  // Tablet e celular: fecha ao navegar para outra página
   useEffect(() => {
     setAbertoTablet(false)
+    setContaAberta(false)
   }, [pathname])
 
   useEffect(() => {
@@ -62,6 +69,17 @@ export default function UsuarioLayout({ children }: { children: React.ReactNode 
     document.addEventListener('keydown', aoTeclar)
     return () => document.removeEventListener('keydown', aoTeclar)
   }, [abertoTablet])
+
+  useEffect(() => {
+    if (!contaAberta) return
+    const aoTeclar = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      setContaAberta(false)
+      botaoConta.current?.focus() // as opções somem: sem isto o foco do teclado se perderia
+    }
+    document.addEventListener('keydown', aoTeclar)
+    return () => document.removeEventListener('keydown', aoTeclar)
+  }, [contaAberta])
 
   // Busca os dados reais do usuário logado (nome e iniciais no menu)
   useEffect(() => {
@@ -200,9 +218,37 @@ export default function UsuarioLayout({ children }: { children: React.ReactNode 
 
       <header className="md:hidden sticky top-0 z-20 flex items-center justify-between py-2.5 pl-4 pr-3 bg-titulo">
         <img src="/logo/rephub-logo-branco.svg" alt="RepHub" className="h-[22px] w-auto" />
-        <Link href="/perfil" aria-label={rotuloPerfil} className="size-11 flex items-center justify-center hover:bg-[#1a2d5e] transition-colors">
-          {avatar('size-[34px]')}
-        </Link>
+        {/* Tocar fora fecha o menu da conta */}
+        {contaAberta && <div aria-hidden="true" className="fixed inset-0" onClick={() => setContaAberta(false)} />}
+        <div className="relative">
+          <button
+            ref={botaoConta}
+            type="button"
+            onClick={() => setContaAberta(!contaAberta)}
+            aria-expanded={contaAberta}
+            aria-label={nome ? `${nome}, menu da conta` : 'Menu da conta'}
+            className={`size-11 flex items-center justify-center hover:bg-[#1a2d5e] transition-colors ${contaAberta ? 'bg-[#1a2d5e]' : ''}`}
+          >
+            {avatar('size-[34px]')}
+          </button>
+          {/* Fechado, fica invisível em vez de sair da página: assim o fechamento também é animado */}
+          <div
+            className={`absolute right-0 top-full mt-2.5 w-56 origin-top-right border border-gray-200 bg-white shadow-[0_12px_24px_rgba(15,31,69,0.2)]
+              motion-safe:transition-[opacity,translate,scale,visibility] ${contaAberta
+                ? 'duration-[180ms] ease-[cubic-bezier(.2,.7,.2,1)]'
+                : 'invisible -translate-y-2 scale-95 opacity-0 duration-[130ms] ease-in'}`}
+          >
+            {nome && <p className="truncate border-b border-gray-200 px-4 py-3 text-sm font-bold text-titulo">{nome}</p>}
+            <Link href="/perfil" onClick={() => setContaAberta(false)} className={classeOpcaoConta}>
+              <User size={18} aria-hidden="true" />
+              Ver perfil
+            </Link>
+            <button type="button" onClick={sair} className={classeOpcaoConta}>
+              <LogOut size={18} aria-hidden="true" />
+              Sair da conta
+            </button>
+          </div>
+        </div>
       </header>
 
       {/* No celular, o espaço embaixo soma a altura da navegação fixa (69px) */}
