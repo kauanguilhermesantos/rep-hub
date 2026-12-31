@@ -2,8 +2,8 @@ import Link from 'next/link'
 import { ArrowRight, Check, Plus } from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
 import AnimacoesScroll from '@/components/AnimacoesScroll'
-import ComoFuncionaScroll from '@/components/ComoFuncionaScroll'
 import NumeroAnimado from '@/components/NumeroAnimado'
+import RoteiroLanding from '@/components/RoteiroLanding'
 import s from './landing.module.css'
 
 // Atraso da revelação ao rolar, para entrar em sequência
@@ -122,9 +122,7 @@ export default function LandingPage() {
       </section>
 
       {/* ===== ROTEIRO ===== */}
-      <section id="roteiro" className="px-6 pt-10">
-        <ComoFuncionaScroll />
-      </section>
+      <RoteiroLanding />
 
       {/* ===== CHAMADA FINAL ===== */}
       <section aria-labelledby="t-proxima" className={`${s.abrirCta} bg-titulo text-white`}>
