@@ -1,150 +1,101 @@
 "use client"
 
 import { Suspense, useState } from "react"
-import { useRouter, useSearchParams } from "next/navigation"
+import { useSearchParams } from "next/navigation"
 import Link from "next/link"
-import { logout, redefinirSenha } from "@/lib/Auth"
-import { ApiError } from "@/lib/ApiError"
-import { passwordRequirements, isPasswordValid } from "@/lib/validation"
-import "@/app/globals.css"
+import { ArrowRight, Check, CircleAlert } from "lucide-react"
+import { atraso, BotaoAcesso, CampoAcesso, classeBotaoAcesso, classeFormAcesso, classeLinkAcesso, doCampoAcesso, ErroAcesso, RequisitosSenha, RodapeAcesso, TituloAcesso } from "@/components/Acesso"
 import SenhaInput from "@/components/SenhaInput"
+import { ApiError } from "@/lib/ApiError"
+import { logout, redefinirSenha } from "@/lib/Auth"
+import { isPasswordValid } from "@/lib/validation"
 
-function FormRedefinirSenha() {
-  const router = useRouter()
+const LINK_INVALIDO = "Link inválido ou expirado"
+
+const VoltarLogin = () => (
+  <RodapeAcesso ordem={4}>
+    <Link href="/login" className={`-my-3 inline-block py-3 ${classeLinkAcesso}`}>Voltar para o login</Link>
+  </RodapeAcesso>
+)
+
+function RedefinirSenha() {
   const token = useSearchParams().get("token") ?? ""
   const [senha, setSenha] = useState("")
   const [confirmarSenha, setConfirmarSenha] = useState("")
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
+  const [erros, setErros] = useState<Record<string, string>>({})
   const [erro, setErro] = useState("")
-  const [linkInvalido, setLinkInvalido] = useState(!token)
+  const [tela, setTela] = useState<"form" | "pronto" | "invalido">(token ? "form" : "invalido")
   const [carregando, setCarregando] = useState(false)
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
     setErro("")
 
-    const erros: Record<string, string> = {}
-    if (!senha) erros.senha = "A nova senha é obrigatória"
-    else if (!isPasswordValid(senha)) erros.senha = "A senha não atende a todos os requisitos"
-    if (!confirmarSenha) erros.confirmarSenha = "Confirme a nova senha"
-    else if (senha !== confirmarSenha) erros.confirmarSenha = "As senhas não coincidem"
-    setFieldErrors(erros)
-    if (Object.keys(erros).length > 0) return
+    const novos: Record<string, string> = {}
+    if (!senha) novos.senha = "A nova senha é obrigatória"
+    else if (!isPasswordValid(senha)) novos.senha = "A senha não atende a todos os requisitos"
+    if (!confirmarSenha) novos.confirmarSenha = "Confirme a nova senha"
+    else if (senha !== confirmarSenha) novos.confirmarSenha = "As senhas não coincidem"
+    setErros(novos)
+    if (Object.keys(novos).length > 0) return
 
     setCarregando(true)
     try {
       await redefinirSenha(token, senha)
       await logout() // a sessão antiga deste navegador já foi revogada no servidor
-      router.push("/login?senhaAlterada=1")
+      setTela("pronto")
     } catch (err) {
-      if (err instanceof ApiError && err.fieldErrors?.novaSenha) {
-        setFieldErrors({ senha: err.fieldErrors.novaSenha })
-      } else if (err instanceof ApiError && err.message === "Link inválido ou expirado") {
-        setLinkInvalido(true)
-      } else {
-        setErro(err instanceof Error ? err.message : "Não foi possível redefinir a senha")
-      }
+      if (err instanceof ApiError && err.fieldErrors?.novaSenha) setErros({ senha: err.fieldErrors.novaSenha })
+      else if (err instanceof ApiError && err.message === LINK_INVALIDO) setTela("invalido")
+      else setErro(err instanceof ApiError ? err.message : "Não foi possível redefinir a senha. Tente novamente.")
     } finally {
       setCarregando(false)
     }
   }
 
-  if (linkInvalido) {
+  if (tela === "pronto") {
     return (
-      <div className="text-center space-y-6">
-        <p role="alert" className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg p-4">
-          Link inválido ou expirado. Peça um novo link para redefinir a senha.
-        </p>
-        <Link
-          href="/esqueci-senha"
-          className="block w-full bg-blue-500 hover:bg-blue-600 text-white font-medium py-3 px-4 rounded-lg transition-colors duration-200"
-        >
-          Pedir um novo link
-        </Link>
-      </div>
+      <>
+        <span aria-hidden="true" className="cascata flex size-14 items-center justify-center bg-selo text-marca"><Check size={26} /></span>
+        <TituloAcesso rotulo="Tudo certo" titulo="Senha alterada" focar>Entre com a nova senha.</TituloAcesso>
+        <Link href="/login" className={classeBotaoAcesso} style={atraso(1)}>Entrar<ArrowRight size={18} aria-hidden="true" /></Link>
+      </>
+    )
+  }
+
+  if (tela === "invalido") {
+    return (
+      <>
+        <span aria-hidden="true" className="cascata flex size-14 items-center justify-center bg-red-50 text-perigo"><CircleAlert size={26} /></span>
+        <TituloAcesso rotulo="Recuperar acesso" titulo={LINK_INVALIDO} focar={!!token}>
+          Peça um novo link para redefinir a senha. Cada link vale por 30 minutos.
+        </TituloAcesso>
+        <Link href="/esqueci-senha" className={classeBotaoAcesso} style={atraso(1)}>Pedir um novo link<ArrowRight size={18} aria-hidden="true" /></Link>
+        <VoltarLogin />
+      </>
     )
   }
 
   return (
-    <form className="space-y-6" onSubmit={handleSubmit} noValidate>
-      <div>
-        <label htmlFor="redefinir-senha" className="block text-sm font-medium text-gray-700 mb-2">
-          Nova senha
-        </label>
-        <SenhaInput id="redefinir-senha"
-          value={senha}
-          onChange={setSenha}
-          placeholder="Digite a nova senha"
-          autoComplete="new-password"
-          temErro={!!fieldErrors.senha}
-          className="px-4 py-3"
-          aria-describedby={fieldErrors.senha ? "redefinir-senha-erro" : undefined}
-        />
-        {fieldErrors.senha && (
-          <p id="redefinir-senha-erro" className="text-xs text-red-600 mt-1">{fieldErrors.senha}</p>
-        )}
-        <ul className="mt-2 space-y-1">
-          {passwordRequirements.map((req) => {
-            const atendido = req.test(senha)
-            return (
-              <li key={req.label} className={`text-xs flex items-center gap-1.5 ${atendido ? "text-green-600" : "text-gray-400"}`}>
-                <span>{atendido ? "✓" : "○"}</span>
-                {req.label}
-              </li>
-            )
-          })}
-        </ul>
-      </div>
-
-      <div>
-        <label htmlFor="redefinir-confirmar-senha" className="block text-sm font-medium text-gray-700 mb-2">
-          Confirmar nova senha
-        </label>
-        <SenhaInput id="redefinir-confirmar-senha"
-          value={confirmarSenha}
-          onChange={setConfirmarSenha}
-          placeholder="Digite a nova senha novamente"
-          autoComplete="new-password"
-          temErro={!!fieldErrors.confirmarSenha}
-          className="px-4 py-3"
-          aria-describedby={fieldErrors.confirmarSenha ? "redefinir-confirmar-senha-erro" : undefined}
-        />
-        {fieldErrors.confirmarSenha && (
-          <p id="redefinir-confirmar-senha-erro" className="text-xs text-red-600 mt-1">{fieldErrors.confirmarSenha}</p>
-        )}
-      </div>
-
-      {erro && <p className="text-sm text-red-600 text-center">{erro}</p>}
-
-      <button
-        type="submit"
-        disabled={carregando}
-        className="w-full bg-blue-500 hover:bg-blue-600 text-white font-medium py-3 px-4 rounded-lg transition-colors duration-200 transform hover:scale-[1.02] disabled:opacity-60 disabled:hover:scale-100"
-      >
-        {carregando ? "Salvando..." : "Salvar nova senha"}
-      </button>
-    </form>
+    <>
+      <TituloAcesso rotulo="Recuperar acesso" titulo="Nova senha">Crie uma senha nova para a sua conta.</TituloAcesso>
+      <form className={classeFormAcesso} onSubmit={handleSubmit} noValidate>
+        <CampoAcesso id="redefinir-senha" rotulo="Nova senha" erro={erros.senha} ordem={1}>
+          <SenhaInput {...doCampoAcesso("redefinir-senha", erros.senha, "redefinir-senha-requisitos")} temErro={!!erros.senha} placeholder="Digite a nova senha" autoComplete="new-password" required value={senha} onChange={(v) => { setSenha(v); setErros((e) => ({ ...e, senha: "" })) }} />
+          <RequisitosSenha id="redefinir-senha-requisitos" senha={senha} />
+        </CampoAcesso>
+        <CampoAcesso id="redefinir-confirmar-senha" rotulo="Confirmar nova senha" erro={erros.confirmarSenha} ordem={2}>
+          <SenhaInput {...doCampoAcesso("redefinir-confirmar-senha", erros.confirmarSenha)} temErro={!!erros.confirmarSenha} placeholder="Digite a nova senha novamente" autoComplete="new-password" required value={confirmarSenha} onChange={(v) => { setConfirmarSenha(v); setErros((e) => ({ ...e, confirmarSenha: "" })) }} />
+        </CampoAcesso>
+        {erro && <ErroAcesso>{erro}</ErroAcesso>}
+        <BotaoAcesso carregando={carregando} ordem={3}>{carregando ? "Salvando..." : "Salvar nova senha"}</BotaoAcesso>
+      </form>
+      <VoltarLogin />
+    </>
   )
 }
 
 export default function TelaRedefinirSenha() {
-  return (
-    <div className="min-h-screen bg-linear-to-br from-blue-50 to-blue-300 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-5 sm:p-8">
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-gray-800">Nova senha</h1>
-          <p className="text-gray-600 mt-2">Crie uma senha nova para a sua conta</p>
-        </div>
-        {/* useSearchParams precisa de Suspense para o build estático do Next */}
-        <Suspense>
-          <FormRedefinirSenha />
-        </Suspense>
-        <div className="text-center mt-6">
-          <Link href="/login" className="text-sm font-medium text-blue-500 hover:text-blue-600">
-            Voltar para o login
-          </Link>
-        </div>
-      </div>
-    </div>
-  )
+  // useSearchParams precisa de Suspense para o build estático do Next
+  return <Suspense><RedefinirSenha /></Suspense>
 }
