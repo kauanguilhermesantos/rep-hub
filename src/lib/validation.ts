@@ -14,12 +14,18 @@ export function isValidTelefone(telefone: string): boolean {
 export function formatarTelefone(valor: string): string {
   const digitos = valor.replace(/\D/g, "").slice(0, 11)
 
+  if (!digitos) return ""
   if (digitos.length <= 2) return digitos.replace(/^(\d*)/, "($1")
   if (digitos.length <= 6) return digitos.replace(/^(\d{2})(\d*)/, "($1) $2")
   if (digitos.length <= 10) {
     return digitos.replace(/^(\d{2})(\d{4})(\d*)/, "($1) $2-$3")
   }
   return digitos.replace(/^(\d{2})(\d{5})(\d*)/, "($1) $2-$3")
+}
+
+// Telefone já salvo: fora do padrão (ex.: com +55) fica como está, porque a máscara cortaria dígitos
+export function exibirTelefone(telefone: string): string {
+  return isValidTelefone(telefone) ? formatarTelefone(telefone) : telefone
 }
 
 export interface PasswordRequirement {

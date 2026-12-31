@@ -7,9 +7,4 @@ export interface Usuario {
   dataCadastro: string
   avatar?: string
   ultimoAcesso?: string
-  preferencias?: {
-    notificacoes: boolean
-    idioma: string
-    tema: 'light' | 'dark' | 'system'
-  }
 }

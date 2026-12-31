@@ -108,7 +108,7 @@ export default function TelaLogin() {
                 Esqueci minha senha
               </Link>
             </div>
-            <SenhaInput id="login-senha"
+            <SenhaInput id="login-senha" className="px-4 py-3"
               placeholder="Digite sua senha"
               value={senha}
               onChange={setSenha}

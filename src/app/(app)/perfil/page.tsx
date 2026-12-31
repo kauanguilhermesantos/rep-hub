@@ -1,468 +1,196 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import {
-  User,
-  Mail,
-  Phone,
-  Calendar,
-  Clock,
-  Save,
-  Edit2,
-  X,
-  Globe,
-  Bell,
-  Moon,
-  Sun,
-  AlertCircle,
-  Shield,
-  Key,
-  Trash2,
-  LogOut
-} from 'lucide-react'
-import { Usuario } from '@/types/usuario'
-import AvatarUsuario from '@/components/AvatarUsuario'
+import { ReactNode, useCallback, useEffect, useRef, useState } from 'react'
+import { Calendar, Clock, Lock, LogOut, Pencil, Trash2 } from 'lucide-react'
 import AlterarSenhaModal from '@/components/AlterarSenhaModal'
+import CabecalhoPagina from '@/components/CabecalhoPagina'
+import DadosPessoaisForm from '@/components/DadosPessoaisForm'
+import ErroCarregamento from '@/components/ErroCarregamento'
+import { Bloco, Carregando } from '@/components/Esqueleto'
 import ExcluirContaModal from '@/components/ExcluirContaModal'
+import TituloSecao from '@/components/TituloSecao'
 import { sair } from '@/lib/Auth'
-import { getMe, updateMe } from '@/services/usuarioService'
-import { notificar } from '@/services/notificacoesService'
-import { ApiError } from '@/lib/ApiError'
-import { isValidEmail, isValidTelefone } from '@/lib/validation'
 import { formatarData, formatarDataHora } from '@/lib/formatoHora'
+import { iniciais } from '@/lib/formatoNome'
+import { exibirTelefone } from '@/lib/validation'
+import { getMe } from '@/services/usuarioService'
+import { Usuario } from '@/types/usuario'
+
+const CARTAO = 'cascata min-w-0 border border-gray-200 bg-white'
+const BOTAO = 'inline-flex min-h-11 shrink-0 items-center justify-center gap-2 border border-gray-300 bg-white px-5 text-[15px] font-semibold text-gray-700 transition-colors hover:bg-gray-100'
 
 export default function PerfilPage() {
   const [usuario, setUsuario] = useState<Usuario | null>(null)
-  const [formData, setFormData] = useState<Usuario | null>(null)
+  const [erro, setErro] = useState('')
+  const [editando, setEditando] = useState(false)
+  const [modal, setModal] = useState<'senha' | 'excluir' | null>(null)
+  const botaoEditar = useRef<HTMLButtonElement>(null)
+  const estavaEditando = useRef(false)
 
-  const [carregando, setCarregando] = useState(true)
-  const [erroCarregamento, setErroCarregamento] = useState('')
-
-  const [isEditing, setIsEditing] = useState(false)
-  const [isSaving, setIsSaving] = useState(false)
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
-
-  const [mostrarModalSenha, setMostrarModalSenha] = useState(false)
-  const [mostrarModalExcluir, setMostrarModalExcluir] = useState(false)
-
-  // Busca os dados reais do usuário logado ao carregar a página
-  useEffect(() => {
-    async function carregarUsuario() {
-      try {
-        const dados = await getMe()
-        setUsuario(dados)
-        setFormData(dados)
-      } catch (err) {
-        setErroCarregamento('Não foi possível carregar seus dados. Tente recarregar a página.')
-      } finally {
-        setCarregando(false)
-      }
-    }
-
-    carregarUsuario()
+  const carregar = useCallback(() => {
+    setErro('')
+    getMe().then(setUsuario).catch(() => setErro('Não foi possível carregar seus dados.'))
   }, [])
+  useEffect(carregar, [carregar])
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    const { name, value } = e.target
-    setFormData(prev => (prev ? { ...prev, [name]: value } : prev))
-  }
+  // O formulário some ao salvar ou cancelar: sem isto o foco do teclado se perderia
+  useEffect(() => {
+    if (estavaEditando.current && !editando) botaoEditar.current?.focus()
+    estavaEditando.current = editando
+  }, [editando])
 
-  // Preferências continuam apenas em estado local por enquanto (não persistem no backend)
-  const handlePreferenciaChange = (key: string, value: any) => {
-    setFormData(prev =>
-      prev
-        ? {
-            ...prev,
-            preferencias: { ...prev.preferencias!, [key]: value }
-          }
-        : prev
-    )
-  }
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!formData) return
-
-    const erros: Record<string, string> = {}
-    if (!formData.nomeCompleto?.trim()) erros.nomeCompleto = 'O nome completo é obrigatório'
-    if (!formData.email?.trim()) erros.email = 'O e-mail é obrigatório'
-    else if (!isValidEmail(formData.email)) erros.email = 'Digite um e-mail válido'
-    if (!formData.telefone?.trim()) erros.telefone = 'O telefone é obrigatório'
-    else if (!isValidTelefone(formData.telefone)) erros.telefone = 'Digite um telefone válido, com DDD'
-    setFieldErrors(erros)
-    if (Object.keys(erros).length > 0) return
-
-    setIsSaving(true)
-
-    try {
-      const usuarioAtualizado = await updateMe({
-        nomeCompleto: formData.nomeCompleto,
-        email: formData.email,
-        telefone: formData.telefone,
-      })
-
-      // Preserva as preferências locais (não vieram da API de update)
-      const usuarioComPreferencias = { ...usuarioAtualizado, preferencias: formData.preferencias }
-
-      setUsuario(usuarioComPreferencias)
-      setFormData(usuarioComPreferencias)
-      setIsEditing(false)
-      notificar.sucesso('Perfil atualizado com sucesso.')
-    } catch (err) {
-      if (err instanceof ApiError && err.fieldErrors) {
-        setFieldErrors(err.fieldErrors)
-      }
-      notificar.erro(err instanceof Error ? err.message : 'Não foi possível salvar as alterações')
-    } finally {
-      setIsSaving(false)
-    }
-  }
-
-  const handleCancel = () => {
-    setFormData(usuario)
-    setIsEditing(false)
-  }
-
-  // Formatar telefone enquanto digita
-  const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    let value = e.target.value.replace(/\D/g, '')
-    if (value.length <= 11) {
-      if (value.length <= 2) {
-        value = value.replace(/(\d{0,2})/, '($1')
-      } else if (value.length <= 7) {
-        value = value.replace(/(\d{2})(\d{0,5})/, '($1) $2')
-      } else {
-        value = value.replace(/(\d{2})(\d{5})(\d{0,4})/, '($1) $2-$3')
-      }
-    }
-    setFormData(prev => (prev ? { ...prev, telefone: value } : prev))
-  }
-
-  if (carregando) {
-    return (
-      <div className="flex items-center justify-center py-24">
-        <div className="w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
-      </div>
-    )
-  }
-
-  if (erroCarregamento || !usuario || !formData) {
-    return (
-      <div className="p-6 bg-red-50 text-red-700 rounded-lg flex items-center gap-2">
-        <AlertCircle size={20} />
-        <span>{erroCarregamento || 'Não foi possível carregar seu perfil.'}</span>
-      </div>
-    )
-  }
+  const [data, hora] = formatarDataHora(usuario?.ultimoAcesso).split(' ')
 
   return (
-    <div className="space-y-8">
-      {/* Cabeçalho */}
-      <div>
-        <h1 className="text-2xl font-bold text-gray-800">Meu Perfil</h1>
-        <p className="text-gray-600 mt-1">
-          Gerencie suas informações pessoais e preferências
-        </p>
-      </div>
+    <div className="flex flex-col gap-8">
+      <CabecalhoPagina titulo="Perfil" subtitulo="Seus dados e o acesso à sua conta." />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8">
-        {/* Coluna da Esquerda - Avatar e Informações Rápidas */}
-        <div className="lg:col-span-1 space-y-6">
-          {/* Card do Avatar */}
-          <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 sm:p-6 text-center">
-            <div className="flex justify-center mb-4">
-              <AvatarUsuario nome={usuario.nomeCompleto} tamanho="xl" />
+      {erro ? (
+        <ErroCarregamento mensagem={erro} recarregar={carregar} />
+      ) : !usuario ? (
+        <EsqueletoPerfil />
+      ) : (
+        <>
+          <section aria-label="Resumo da conta" className={`${CARTAO} flex flex-wrap`}>
+            <div className="flex min-w-0 flex-[1_1_380px] items-center gap-4 bg-marca px-4 py-5 md:gap-6 md:p-7">
+              <span aria-hidden="true" className="flex size-[60px] shrink-0 items-center justify-center rounded-full bg-[#3b74e8] text-[21px] font-extrabold text-white md:size-[76px] md:text-[26px]">
+                {iniciais(usuario.nomeCompleto)}
+              </span>
+              <p className="min-w-0 text-[26px] leading-[30px] font-extrabold tracking-[-0.03em] text-white wrap-anywhere md:text-[32px] md:leading-[38px]">{usuario.nomeCompleto}</p>
             </div>
-            <h2 className="text-xl font-bold text-gray-800 wrap-break-word">{usuario.nomeCompleto}</h2>
-            <p className="text-blue-600 font-medium mt-1">{usuario.cargo || 'Cargo não definido'}</p>
+            <dl className="flex min-w-0 flex-[1_1_340px] divide-x divide-gray-200">
+              <Marco icone={<Calendar size={16} />} rotulo="Membro desde">{formatarData(usuario.dataCadastro)}</Marco>
+              <Marco icone={<Clock size={16} />} rotulo="Último acesso">
+                {data}
+                {hora && <span className="text-sm font-medium tracking-normal text-gray-500">às {hora}</span>}
+              </Marco>
+            </dl>
+          </section>
 
-            <div className="mt-4 pt-4 border-t border-gray-100">
-              <div className="flex flex-wrap items-center justify-center gap-2 text-sm text-gray-500">
-                <Calendar size={16} />
-                <span>Membro desde {formatarData(usuario.dataCadastro)}</span>
+          <div className="flex flex-wrap items-start gap-6">
+            <section aria-labelledby="t-dados" className={`${CARTAO} flex-[2_1_560px]`} style={{ animationDelay: '90ms' }}>
+              <div className="flex items-end justify-between gap-4 px-4 py-5 md:px-8 md:pt-7 md:pb-6">
+                <TituloSecao rotulo="Sua conta" titulo="Dados pessoais" id="t-dados" />
+                {!editando && (
+                  <button ref={botaoEditar} type="button" onClick={() => setEditando(true)} aria-label="Editar dados pessoais" className={BOTAO}>
+                    <Pencil size={18} aria-hidden="true" />
+                    Editar
+                  </button>
+                )}
               </div>
-              <div className="flex flex-wrap items-center justify-center gap-2 text-sm text-gray-500 mt-2">
-                <Clock size={16} />
-                <span>Último acesso: {formatarDataHora(usuario.ultimoAcesso)}</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Card de Segurança */}
-          <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 sm:p-6">
-            <div className="flex items-center gap-2 mb-4">
-              <Shield className="text-blue-600" size={20} />
-              <h3 className="font-semibold text-gray-800">Segurança</h3>
-            </div>
-            <button
-              onClick={() => setMostrarModalSenha(true)}
-              className="w-full flex items-center justify-between p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors"
-            >
-              <div className="flex items-center gap-2">
-                <Key size={18} className="text-gray-500" />
-                <span className="text-sm text-gray-700">Alterar senha</span>
-              </div>
-              <Edit2 size={16} className="text-gray-400" />
-            </button>
-          </div>
-
-          {/* No celular o menu não tem o botão Sair: ele fica aqui */}
-          <button
-            type="button"
-            onClick={sair}
-            className="md:hidden w-full min-h-12 flex items-center justify-center gap-2 bg-white border border-gray-300 text-gray-700 font-medium hover:bg-gray-50 transition-colors"
-          >
-            <LogOut size={18} aria-hidden="true" />
-            Sair da conta
-          </button>
-
-          {/* Zona de perigo */}
-          <div className="bg-white rounded-xl shadow-sm border border-red-100 p-6">
-            <div className="flex items-center gap-2 mb-4">
-              <Trash2 className="text-red-600" size={20} />
-              <h3 className="font-semibold text-gray-800">Zona de perigo</h3>
-            </div>
-            <button
-              onClick={() => setMostrarModalExcluir(true)}
-              className="w-full flex items-center justify-between p-3 bg-red-50 rounded-lg hover:bg-red-100 transition-colors"
-            >
-              <span className="text-sm text-red-700 font-medium">Excluir minha conta</span>
-              <Trash2 size={16} className="text-red-500" />
-            </button>
-          </div>
-        </div>
-
-        {/* Coluna da Direita - Formulário de Perfil */}
-        <div className="lg:col-span-2 space-y-6">
-          {/* Formulário de Informações Pessoais */}
-          <form onSubmit={handleSubmit} noValidate className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-              <h3 className="text-lg font-semibold text-gray-800">Informações Pessoais</h3>
-              {!isEditing ? (
-                <button
-                  type="button"
-                  onClick={() => setIsEditing(true)}
-                  className="flex items-center gap-2 px-4 py-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                >
-                  <Edit2 size={18} />
-                  Editar
-                </button>
+              {editando ? (
+                <DadosPessoaisForm
+                  usuario={usuario}
+                  onSalvo={(novo) => { setUsuario(novo); setEditando(false) }}
+                  onCancelar={() => setEditando(false)}
+                />
               ) : (
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handleCancel}
-                    className="flex items-center gap-2 px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
-                  >
-                    <X size={18} />
-                    Cancelar
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={isSaving}
-                    className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    {isSaving ? (
-                      <>
-                        <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                        Salvando...
-                      </>
-                    ) : (
-                      <>
-                        <Save size={18} />
-                        Salvar
-                      </>
-                    )}
-                  </button>
-                </div>
+                <dl>
+                  <Dado rotulo="Nome completo">{usuario.nomeCompleto}</Dado>
+                  <Dado rotulo="E-mail">
+                    {usuario.email}
+                    <span className="block text-[13px] leading-5 font-normal text-gray-500">É com ele que você entra no RepHub.</span>
+                  </Dado>
+                  <Dado rotulo="Telefone">{exibirTelefone(usuario.telefone ?? '') || '—'}</Dado>
+                </dl>
               )}
-            </div>
+            </section>
 
-            <div className="space-y-5">
-              {/* Nome Completo */}
-              <div>
-                <label htmlFor="perfil-nome" className="block text-sm font-medium text-gray-700 mb-2">
-                  <div className="flex items-center gap-1">
-                    <User size={16} />
-                    <span>Nome Completo</span>
-                  </div>
-                </label>
-                {isEditing ? (
-                  <>
-                    <input id="perfil-nome"
-                      type="text"
-                      name="nomeCompleto"
-                      value={formData.nomeCompleto}
-                      onChange={handleChange}
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
-                      required
-                      aria-describedby={fieldErrors.nomeCompleto ? 'perfil-nome-erro' : undefined}
-                      aria-invalid={!!fieldErrors.nomeCompleto}
-                    />
-                    {fieldErrors.nomeCompleto && (
-                      <p id="perfil-nome-erro" className="text-xs text-red-600 mt-1">{fieldErrors.nomeCompleto}</p>
-                    )}
-                  </>
-                ) : (
-                  <p className="text-gray-800 py-2 wrap-break-word">{usuario.nomeCompleto}</p>
-                )}
-              </div>
-
-              {/* Email */}
-              <div>
-                <label htmlFor="perfil-email" className="block text-sm font-medium text-gray-700 mb-2">
-                  <div className="flex items-center gap-1">
-                    <Mail size={16} />
-                    <span>E-mail</span>
-                  </div>
-                </label>
-                {isEditing ? (
-                  <>
-                    <input id="perfil-email"
-                      type="email"
-                      name="email"
-                      value={formData.email}
-                      onChange={handleChange}
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
-                      required
-                      aria-describedby={fieldErrors.email ? 'perfil-email-erro' : undefined}
-                      aria-invalid={!!fieldErrors.email}
-                    />
-                    {fieldErrors.email && (
-                      <p id="perfil-email-erro" className="text-xs text-red-600 mt-1">{fieldErrors.email}</p>
-                    )}
-                  </>
-                ) : (
-                  <p className="text-gray-800 py-2 break-all">{usuario.email}</p>
-                )}
-              </div>
-
-              {/* Telefone */}
-              <div>
-                <label htmlFor="perfil-telefone" className="block text-sm font-medium text-gray-700 mb-2">
-                  <div className="flex items-center gap-1">
-                    <Phone size={16} />
-                    <span>Telefone</span>
-                  </div>
-                </label>
-                {isEditing ? (
-                  <>
-                    <input id="perfil-telefone"
-                      type="tel"
-                      name="telefone"
-                      value={formData.telefone}
-                      onChange={handlePhoneChange}
-                      placeholder="(11) 99999-9999"
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
-                      required
-                      aria-describedby={fieldErrors.telefone ? 'perfil-telefone-erro' : undefined}
-                      aria-invalid={!!fieldErrors.telefone}
-                    />
-                    {fieldErrors.telefone && (
-                      <p id="perfil-telefone-erro" className="text-xs text-red-600 mt-1">{fieldErrors.telefone}</p>
-                    )}
-                  </>
-                ) : (
-                  <p className="text-gray-800 py-2">{usuario.telefone}</p>
-                )}
-              </div>
-
-              {/* Cargo (somente leitura) */}
-              <div>
-                <p className="block text-sm font-medium text-gray-700 mb-2">
-                  Cargo
+            <div className="flex min-w-0 flex-[1_1_300px] flex-wrap gap-6">
+              <section aria-labelledby="t-senha" className={`${CARTAO} flex flex-[1_1_280px] flex-col gap-4 px-4 py-5 md:px-6 md:py-7`} style={{ animationDelay: '180ms' }}>
+                <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-acao">
+                  <span aria-hidden="true" className="size-2 shrink-0 bg-acao" />
+                  Segurança
                 </p>
-                <p className="text-gray-800 py-2 bg-gray-50 rounded-lg px-4">
-                  {usuario.cargo || 'Não definido'}
-                </p>
-                <p className="text-xs text-gray-500 mt-1">
-                  Para alterar o cargo, entre em contato com o administrador
-                </p>
-              </div>
-            </div>
-          </form>
-
-          {/* Preferências (ainda não persiste no backend) */}
-          <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 sm:p-6">
-            <h3 className="text-lg font-semibold text-gray-800 mb-4">Preferências</h3>
-
-            <div className="space-y-4">
-              {/* Notificações */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 bg-gray-50 rounded-lg">
-                <div className="flex items-center gap-3 min-w-0">
-                  <Bell size={20} className="text-gray-500" />
-                  <div>
-                    <p className="font-medium text-gray-800">Notificações</p>
-                    <p className="text-sm text-gray-500">Receber alertas por e-mail</p>
-                  </div>
+                <div className="flex flex-1 flex-col gap-1.5">
+                  <h2 id="t-senha" className="text-xl font-bold tracking-[-0.01em] text-titulo">Senha de acesso</h2>
+                  <p className="text-sm leading-[21px] text-gray-500">Para trocar, você vai precisar da senha atual.</p>
                 </div>
-                <button
-                  onClick={() => handlePreferenciaChange('notificacoes', !formData.preferencias?.notificacoes)}
-                  className={`relative w-11 h-6 rounded-full transition-colors ${
-                    formData.preferencias?.notificacoes ? 'bg-blue-600' : 'bg-gray-300'
-                  }`}
-                >
-                  <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-transform ${
-                    formData.preferencias?.notificacoes ? 'right-1' : 'left-1'
-                  }`} />
+                <button type="button" aria-haspopup="dialog" onClick={() => setModal('senha')} className={BOTAO}>
+                  <Lock size={18} aria-hidden="true" />
+                  Alterar senha
                 </button>
-              </div>
+              </section>
 
-              {/* Idioma */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 bg-gray-50 rounded-lg">
-                <div className="flex items-center gap-3">
-                  <Globe size={20} className="text-gray-500" />
-                  <div>
-                    <p className="font-medium text-gray-800">Idioma</p>
-                    <p className="text-sm text-gray-500">Selecione o idioma preferido</p>
-                  </div>
-                </div>
-                <select
-                  value={formData.preferencias?.idioma}
-                  onChange={(e) => handlePreferenciaChange('idioma', e.target.value)}
-                  className="px-3 py-1 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white"
-                >
-                  <option value="pt-BR">Português (BR)</option>
-                  <option value="en-US">English (US)</option>
-                  <option value="es-ES">Español</option>
-                </select>
-              </div>
+              {/* No celular o menu não tem o botão Sair: ele fica aqui */}
+              <button type="button" onClick={sair} className={`${BOTAO} w-full md:hidden`}>
+                <LogOut size={18} aria-hidden="true" />
+                Sair da conta
+              </button>
 
-              {/* Tema */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 bg-gray-50 rounded-lg">
-                <div className="flex items-center gap-3">
-                  <div className="flex gap-1">
-                    <Sun size={20} className="text-gray-500" />
-                    <Moon size={20} className="text-gray-500" />
-                  </div>
-                  <div>
-                    <p className="font-medium text-gray-800">Tema</p>
-                    <p className="text-sm text-gray-500">Escolha o tema da aplicação</p>
-                  </div>
+              <section aria-labelledby="t-excluir" className={`${CARTAO} flex flex-[1_1_280px] flex-col gap-3 px-4 py-5 md:p-6`} style={{ animationDelay: '270ms' }}>
+                <div className="flex flex-1 flex-col gap-1.5">
+                  <h2 id="t-excluir" className="text-base font-bold text-gray-800">Excluir conta</h2>
+                  <p className="text-sm leading-[21px] text-gray-500">Apaga todos os seus dados, como pedidos, marcas e viagens. Não dá para desfazer.</p>
                 </div>
-                <select
-                  value={formData.preferencias?.tema}
-                  onChange={(e) => handlePreferenciaChange('tema', e.target.value)}
-                  className="px-3 py-1 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white"
-                >
-                  <option value="light">Claro</option>
-                  <option value="dark">Escuro</option>
-                  <option value="system">Sistema</option>
-                </select>
-              </div>
+                <button type="button" aria-haspopup="dialog" onClick={() => setModal('excluir')} className="-ml-2.5 inline-flex min-h-11 items-center gap-2 self-start px-2.5 text-sm font-semibold text-perigo transition-colors hover:bg-red-50">
+                  <Trash2 size={18} aria-hidden="true" />
+                  Excluir minha conta
+                </button>
+              </section>
             </div>
           </div>
+        </>
+      )}
+
+      {modal === 'senha' && <AlterarSenhaModal onClose={() => setModal(null)} />}
+      {modal === 'excluir' && <ExcluirContaModal onClose={() => setModal(null)} />}
+    </div>
+  )
+}
+
+function Marco({ icone, rotulo, children }: { icone: ReactNode; rotulo: string; children: ReactNode }) {
+  return (
+    <div className="flex min-w-0 flex-1 flex-col gap-2.5 p-4 md:justify-center md:p-6">
+      <dt className="flex items-center gap-2 text-sm font-medium text-gray-500">
+        <span aria-hidden="true" className="text-acao">{icone}</span>
+        {rotulo}
+      </dt>
+      <dd className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-lg leading-7 font-extrabold tracking-[-0.02em] text-titulo tabular-nums md:text-[22px]">{children}</dd>
+    </div>
+  )
+}
+
+function Dado({ rotulo, children }: { rotulo: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-1 border-t border-gray-100 px-4 py-3.5 md:flex-row md:items-baseline md:gap-6 md:px-8 md:py-5">
+      <dt className="shrink-0 text-sm text-gray-500 md:w-[140px]">{rotulo}</dt>
+      <dd className="min-w-0 text-base font-semibold text-gray-800 wrap-anywhere">{children}</dd>
+    </div>
+  )
+}
+
+function EsqueletoPerfil() {
+  return (
+    <Carregando rotulo="Carregando perfil">
+      <div className="flex flex-col gap-8">
+        <div className="flex flex-wrap border border-gray-200 bg-white">
+          <div className="flex min-w-0 flex-[1_1_380px] items-center gap-4 bg-marca px-4 py-5 md:gap-6 md:p-7">
+            <Bloco className="size-[60px] shrink-0 rounded-full bg-white/25! md:size-[76px]" />
+            <Bloco className="h-8 w-48 bg-white/25!" />
+          </div>
+          <div className="flex min-w-0 flex-[1_1_340px] divide-x divide-gray-200">
+            {[0, 1].map((i) => (
+              <div key={i} className="flex flex-1 flex-col justify-center gap-2.5 p-4 md:p-6">
+                <Bloco className="h-5 w-24" />
+                <Bloco className="h-7 w-28" />
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="border border-gray-200 bg-white">
+          <div className="flex flex-col gap-3 px-4 py-5 md:px-8 md:py-7">
+            <Bloco className="h-4 w-24" />
+            <Bloco className="h-8 w-52" />
+          </div>
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="flex gap-6 border-t border-gray-100 px-4 py-5 md:px-8">
+              <Bloco className="h-6 w-28" />
+              <Bloco className="h-6 w-40" />
+            </div>
+          ))}
         </div>
       </div>
-
-      <AlterarSenhaModal
-        isOpen={mostrarModalSenha}
-        onClose={() => setMostrarModalSenha(false)}
-      />
-      <ExcluirContaModal
-        isOpen={mostrarModalExcluir}
-        onClose={() => setMostrarModalExcluir(false)}
-      />
-    </div>
+    </Carregando>
   )
 }

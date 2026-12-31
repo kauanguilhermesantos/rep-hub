@@ -16,7 +16,7 @@ export const doCampo = (id: string, erro?: string) => ({
 
 interface CampoProps {
   id: string
-  rotulo: string
+  rotulo: ReactNode
   /** true mostra o asterisco; false mostra "(opcional)" */
   obrigatorio: boolean
   erro?: ReactNode

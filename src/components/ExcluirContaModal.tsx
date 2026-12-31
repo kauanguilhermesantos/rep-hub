@@ -2,124 +2,84 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { AlertCircle, AlertTriangle } from "lucide-react"
+import { AlertCircle, AlertTriangle, Loader2 } from "lucide-react"
+import Campo, { doCampo } from "@/components/Campo"
 import Modal from "@/components/Modal"
+import SenhaInput from "@/components/SenhaInput"
+import { ApiError } from "@/lib/ApiError"
 import { excluirConta } from "@/services/usuarioService"
 
-interface ExcluirContaModalProps {
-  isOpen: boolean
-  onClose: () => void
-}
-
 const FRASE_CONFIRMACAO = "EXCLUIR"
+const BOTAO = "inline-flex min-h-11 items-center justify-center gap-2 px-5 text-[15px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 whitespace-nowrap max-md:px-3"
 
-export default function ExcluirContaModal({ isOpen, onClose }: ExcluirContaModalProps) {
+export default function ExcluirContaModal({ onClose }: { onClose: () => void }) {
   const router = useRouter()
   const [senha, setSenha] = useState("")
   const [confirmacao, setConfirmacao] = useState("")
-  const [erro, setErro] = useState("")
   const [erroSenha, setErroSenha] = useState("")
+  const [erroGeral, setErroGeral] = useState("")
   const [excluindo, setExcluindo] = useState(false)
 
-  const confirmacaoValida = confirmacao === FRASE_CONFIRMACAO
+  const liberado = !!senha && confirmacao === FRASE_CONFIRMACAO
 
-  function fecharEResetar() {
-    setSenha("")
-    setConfirmacao("")
-    setErro("")
-    setErroSenha("")
-    onClose()
-  }
-
-  async function handleSubmit(e: React.FormEvent) {
+  async function enviar(e: React.FormEvent) {
     e.preventDefault()
-    setErro("")
+    if (excluindo || !liberado) return
     setErroSenha("")
-
-    if (!senha) {
-      setErroSenha("Digite sua senha")
-      return
-    }
-
-    if (!confirmacaoValida) {
-      setErro(`Digite "${FRASE_CONFIRMACAO}" para confirmar`)
-      return
-    }
-
+    setErroGeral("")
     setExcluindo(true)
-
     try {
       await excluirConta(senha)
       router.push("/login")
     } catch (err) {
-      setErro(err instanceof Error ? err.message : "Não foi possível excluir a conta")
+      const mensagem = err instanceof ApiError ? err.message : "Não foi possível excluir a conta. Tente novamente."
+      if (mensagem === "Senha incorreta") setErroSenha(mensagem)
+      else setErroGeral(mensagem)
       setExcluindo(false)
     }
   }
 
   return (
-    <Modal isOpen={isOpen} onClose={fecharEResetar} title="Excluir conta">
-      <form onSubmit={handleSubmit} noValidate className="space-y-4">
-        <div className="p-3 bg-red-50 text-red-700 rounded-lg flex items-start gap-2 text-sm">
-          <AlertTriangle size={18} className="flex-shrink-0 mt-0.5" />
+    <Modal isOpen onClose={excluindo ? () => {} : onClose} title="Excluir sua conta?" rotulo="Excluir conta" tom="perigo" larguraMaxima="max-w-[520px]">
+      <form onSubmit={enviar} noValidate className="flex flex-col gap-[18px]">
+        <p className="flex gap-2.5 text-[15px] leading-[23px] text-gray-600">
+          <AlertTriangle size={18} className="mt-0.5 shrink-0 text-perigo" aria-hidden="true" />
           <span>
-            Essa ação é <strong>permanente e irreversível</strong>. Todos os seus
-            dados serão excluídos e você não conseguirá recuperar sua conta.
+            Todos os seus dados serão apagados e você não vai conseguir recuperar a conta. Essa ação{" "}
+            <strong className="text-gray-800">não pode ser desfeita</strong>.
           </span>
-        </div>
+        </p>
 
-        <div>
-          <label htmlFor="excluir-senha" className="block text-sm font-medium text-gray-700 mb-1">
-            Digite sua senha para confirmar
-          </label>
-          <input id="excluir-senha"
-            type="password"
+        <Campo id="excluir-senha" rotulo="Sua senha" obrigatorio erro={erroSenha}>
+          <SenhaInput
+            id="excluir-senha"
             value={senha}
-            onChange={(e) => setSenha(e.target.value)}
+            onChange={(v) => { setSenha(v); setErroSenha("") }}
             required
-            aria-invalid={!!erroSenha}
-            className={`w-full px-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none ${
-              erroSenha ? "border-red-400" : "border-gray-300"
-            }`}
-            aria-describedby={erroSenha ? 'excluir-senha-erro' : undefined}
+            temErro={!!erroSenha}
+            autoComplete="current-password"
+            aria-describedby={erroSenha ? "excluir-senha-erro" : undefined}
           />
-          {erroSenha && <p id="excluir-senha-erro" className="text-xs text-red-600 mt-1">{erroSenha}</p>}
-        </div>
+        </Campo>
 
-        <div>
-          <label htmlFor="excluir-confirmacao" className="block text-sm font-medium text-gray-700 mb-1">
-            Digite <strong>{FRASE_CONFIRMACAO}</strong> para confirmar
-          </label>
-          <input id="excluir-confirmacao"
-            type="text"
-            value={confirmacao}
-            onChange={(e) => setConfirmacao(e.target.value)}
-            required
-            className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none"
-          />
-        </div>
+        <Campo id="excluir-confirmacao" rotulo={<>Digite <strong className="text-perigo">{FRASE_CONFIRMACAO}</strong> para confirmar</>} obrigatorio>
+          <input {...doCampo("excluir-confirmacao")} type="text" autoComplete="off" required value={confirmacao} onChange={(e) => setConfirmacao(e.target.value)} />
+        </Campo>
 
-        {erro && (
-          <div className="p-3 bg-red-50 text-red-700 rounded-lg flex items-center gap-2 text-sm">
-            <AlertCircle size={16} />
-            <span>{erro}</span>
+        {erroGeral && (
+          <div role="alert" className="flex items-start gap-2 border border-red-200 bg-red-50 p-3 text-sm text-perigo">
+            <AlertCircle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
+            <span>{erroGeral}</span>
           </div>
         )}
 
-        <div className="flex gap-3 pt-2">
-          <button
-            type="button"
-            onClick={fecharEResetar}
-            className="flex-1 px-4 py-2.5 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
-          >
+        <div className="flex justify-end gap-3 pt-1">
+          <button type="button" onClick={onClose} disabled={excluindo} className={`${BOTAO} max-md:flex-1 border border-gray-300 bg-white text-gray-700 hover:bg-gray-100`}>
             Cancelar
           </button>
-          <button
-            type="submit"
-            disabled={excluindo || !confirmacaoValida}
-            className="flex-1 px-4 py-2.5 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {excluindo ? "Excluindo..." : "Excluir conta"}
+          <button type="submit" disabled={excluindo || !liberado} className={`${BOTAO} max-md:flex-[1.6] bg-perigo text-white hover:bg-[#991b1b]`}>
+            {excluindo && <Loader2 size={18} className="animate-spin" aria-hidden="true" />}
+            Excluir conta
           </button>
         </div>
       </form>
