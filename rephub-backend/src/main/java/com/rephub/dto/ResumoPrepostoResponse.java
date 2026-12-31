@@ -15,6 +15,7 @@ public class ResumoPrepostoResponse {
     private BigDecimal valorTotalComissao;
     // Soma da comissão do preposto de cada pedido (cada uma já com 2 casas, HALF_UP)
     private BigDecimal valorTotalComissaoPreposto;
-    // 1/12 da comissão do preposto, calculado na consulta (acompanha pedidos criados/editados/excluídos)
+    // 1/12 da comissão do preposto, calculado na consulta (acompanha pedidos criados/editados/excluídos).
+    // Nos relatórios, do período; no resumo do preposto, do ano inteiro (ver PedidoService.resumirPreposto)
     private BigDecimal umDozeAvos;
 }

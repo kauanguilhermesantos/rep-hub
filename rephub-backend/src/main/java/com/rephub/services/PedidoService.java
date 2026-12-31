@@ -90,9 +90,21 @@ public class PedidoService {
         return paginar(doPreposto, doPreposto, page, size);
     }
 
-    /** Totais dos pedidos do preposto no período (sem datas, todos), com a comissão dele e o 1/12 dela. */
+    /**
+     * Totais dos pedidos do preposto no período (sem datas, todos), com a comissão dele. O 1/12 não segue
+     * o período: é sempre o do ano atual inteiro, que zera na virada, ou o do ano anterior pesquisado
+     * (o da data final).
+     */
     public ResumoPrepostoResponse resumirPreposto(String usuarioId, String prepostoId, LocalDate inicio, LocalDate fim) {
-        return totalizar(buscarParaTotais(noPeriodo(criteriosDoPreposto(usuarioId, prepostoId), inicio, fim)));
+        ResumoPrepostoResponse resumo = totalizar(
+                buscarParaTotais(noPeriodo(criteriosDoPreposto(usuarioId, prepostoId), inicio, fim)));
+
+        int anoAtual = LocalDate.now().getYear();
+        int ano = fim == null ? anoAtual : Math.min(fim.getYear(), anoAtual);
+        Criteria doAno = noPeriodo(Criteria.where("usuario.id").is(usuarioId).and("prepostoId").is(prepostoId),
+                LocalDate.of(ano, 1, 1), LocalDate.of(ano, 12, 31));
+        resumo.setUmDozeAvos(totalizar(buscarParaTotais(doAno)).getUmDozeAvos());
+        return resumo;
     }
 
     /** Comissão de todo o histórico de cada preposto, numa consulta só; quem não tem pedido fica fora do mapa. */

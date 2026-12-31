@@ -83,7 +83,7 @@ public class PrepostoController {
         return ResponseEntity.ok(pedidoService.listarDoPreposto(usuarioId(authentication), id, inicio, fim, page, size));
     }
 
-    // GET /api/prepostos/{id}/resumo?inicio=yyyy-MM-dd&fim=yyyy-MM-dd — totais, comissão do preposto e 1/12
+    // GET /api/prepostos/{id}/resumo?inicio=yyyy-MM-dd&fim=yyyy-MM-dd — totais e comissão do período; o 1/12 é do ano
     @GetMapping("/{id}/resumo")
     public ResponseEntity<ResumoPrepostoResponse> resumo(Authentication authentication, @PathVariable String id,
                                                          @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate inicio,

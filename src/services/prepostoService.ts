@@ -122,7 +122,8 @@ export async function reativarPreposto(id: string): Promise<Preposto> {
   return response.json()
 }
 
-// Totais dos pedidos do preposto no período; o 1/12 é a comissão do preposto ÷ 12, calculado no servidor
+// Totais dos pedidos do preposto no período. O 1/12 (comissão ÷ 12) vem do servidor: no resumo do preposto
+// é do ano atual, ou do ano anterior pesquisado; nos relatórios, do período
 export interface ResumoPreposto {
   totalPedidos: number
   totalPares: number

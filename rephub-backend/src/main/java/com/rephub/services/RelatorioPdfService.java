@@ -202,8 +202,8 @@ public class RelatorioPdfService {
     // ---------------------------------------------------------------- prepostos
 
     /**
-     * prepostoId vazio = todos. O PDF de um preposto só pode ser entregue a ele, então não mostra a comissão
-     * total do representante nem o 1/12, que cria a expectativa de um valor a receber no fim do ano.
+     * prepostoId vazio = todos. O PDF de um preposto só pode ser entregue a ele, então não mostra
+     * a comissão total do representante nem o 1/12.
      */
     public Arquivo prepostos(Usuario usuario, PeriodoRelatorio periodo, String prepostoId) {
         boolean todos = prepostoId == null || prepostoId.isBlank();
