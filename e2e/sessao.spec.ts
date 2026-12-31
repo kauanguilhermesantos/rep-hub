@@ -9,8 +9,8 @@ test.use({ storageState: { cookies: [], origins: [] } })
 test("login pela tela guarda os tokens só em cookies HttpOnly, fora do alcance do JavaScript", async ({ page }) => {
   const u = await criarUsuarioNovo()
   await page.goto("/login")
-  await page.getByPlaceholder("Digite seu e-mail").fill(u.email)
-  await page.getByPlaceholder("Digite sua senha").fill(u.senha)
+  await page.getByLabel("E-mail").fill(u.email)
+  await page.getByLabel("Senha", { exact: true }).fill(u.senha)
   await page.getByRole("button", { name: "Entrar" }).click()
   await page.waitForURL("**/home")
 

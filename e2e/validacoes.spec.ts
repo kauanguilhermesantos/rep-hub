@@ -19,10 +19,10 @@ test.describe("cadastro e login", () => {
   ) {
     await page.goto("/cadastro")
     await page.getByPlaceholder("Digite seu nome completo").fill("Fulano de Tal")
-    await page.getByPlaceholder("Digite seu e-mail").fill(dados.email ?? `${nomeUnico("val").replace(" ", "-")}@rephub.test`)
+    await page.getByLabel("E-mail").fill(dados.email ?? `${nomeUnico("val").replace(" ", "-")}@rephub.test`)
     await page.getByPlaceholder("(00) 00000-0000").fill(dados.telefone ?? "11987654321")
-    await page.getByPlaceholder("Digite sua senha", { exact: true }).fill(dados.senha ?? SENHA)
-    await page.getByPlaceholder("Digite sua senha novamente").fill(dados.confirmar ?? dados.senha ?? SENHA)
+    await page.getByLabel("Senha", { exact: true }).fill(dados.senha ?? SENHA)
+    await page.getByLabel("Confirmar senha").fill(dados.confirmar ?? dados.senha ?? SENHA)
   }
 
   test("cadastro com e-mail já cadastrado mostra a mensagem do backend", async ({ page }) => {
@@ -39,7 +39,8 @@ test.describe("cadastro e login", () => {
     await expect(page.getByText("Digite um e-mail válido")).toBeVisible() // aviso ao sair do campo
 
     await page.getByRole("button", { name: "Criar conta" }).click()
-    await expect(page.getByText("Digite um e-mail válido")).toHaveCount(2) // aviso do campo + erro do formulário
+    await expect(page.getByText("Digite um e-mail válido")).toBeVisible()
+    await expect(page.getByLabel("E-mail")).toHaveAttribute("aria-invalid", "true")
     await expect(page).toHaveURL(/\/cadastro$/)
     expect(envios).toHaveLength(0)
   })
@@ -50,7 +51,7 @@ test.describe("cadastro e login", () => {
     await expect(page.getByText("Digite um telefone válido, com DDD")).toBeVisible()
 
     await page.getByRole("button", { name: "Criar conta" }).click()
-    await expect(page.getByText("Digite um telefone válido, com DDD")).toHaveCount(2)
+    await expect(page.getByLabel("Telefone")).toHaveAttribute("aria-invalid", "true")
     expect(envios).toHaveLength(0)
   })
 
@@ -59,9 +60,9 @@ test.describe("cadastro e login", () => {
     await preencherCadastro(page, { senha: "abc" })
 
     const requisito = (texto: string) => page.getByRole("listitem").filter({ hasText: texto })
-    await expect(requisito("Uma letra minúscula")).toContainText("✓")
+    await expect(requisito("Uma letra minúscula")).toContainText("(atendido)")
     for (const faltando of ["Pelo menos 8 caracteres", "Uma letra maiúscula", "Um número", "Um caractere especial"]) {
-      await expect(requisito(faltando)).toContainText("○")
+      await expect(requisito(faltando)).toContainText("(falta)")
     }
 
     await page.getByRole("button", { name: "Criar conta" }).click()
@@ -75,14 +76,14 @@ test.describe("cadastro e login", () => {
     await expect(page.getByText("As senhas não coincidem")).toBeVisible()
 
     await page.getByRole("button", { name: "Criar conta" }).click()
-    await expect(page.getByText("As senhas não coincidem")).toHaveCount(2)
+    await expect(page.getByLabel("Confirmar senha")).toHaveAttribute("aria-invalid", "true")
     expect(envios).toHaveLength(0)
   })
 
   test("login com e-mail inexistente mostra a mensagem de erro", async ({ page }) => {
     await page.goto("/login")
-    await page.getByPlaceholder("Digite seu e-mail").fill(`${nomeUnico("inexistente").replace(" ", "-")}@rephub.test`)
-    await page.getByPlaceholder("Digite sua senha").fill(SENHA)
+    await page.getByLabel("E-mail").fill(`${nomeUnico("inexistente").replace(" ", "-")}@rephub.test`)
+    await page.getByLabel("Senha", { exact: true }).fill(SENHA)
     await page.getByRole("button", { name: "Entrar" }).click()
 
     await expect(page.getByText("E-mail ou senha inválidos")).toBeVisible()
@@ -96,7 +97,7 @@ test.describe("cadastro e login", () => {
     await expect(page.getByText("O e-mail é obrigatório")).toBeVisible()
     await expect(page.getByText("A senha é obrigatória")).toBeVisible()
 
-    await page.getByPlaceholder("Digite seu e-mail").fill("sem-arroba")
+    await page.getByLabel("E-mail").fill("sem-arroba")
     await page.getByRole("button", { name: "Entrar" }).click()
     await expect(page.getByText("Digite um e-mail válido")).toBeVisible()
     expect(envios).toHaveLength(0)

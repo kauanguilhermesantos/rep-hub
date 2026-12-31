@@ -28,7 +28,7 @@ async function pedirLink(page: import("@playwright/test").Page, email: string) {
   await page.goto("/login")
   await page.getByRole("link", { name: "Esqueci minha senha" }).click()
   await expect(page).toHaveURL(/\/esqueci-senha$/)
-  await page.getByPlaceholder("Digite seu e-mail").fill(email)
+  await page.getByLabel("E-mail").fill(email)
   await page.getByRole("button", { name: "Enviar link" }).click()
   await expect(page.getByText("Se esse e-mail estiver cadastrado, enviamos um link para redefinir a senha.")).toBeVisible()
 }
@@ -40,40 +40,47 @@ test("esqueci a senha: recebe o link, define uma senha nova e o link deixa de va
 
   await page.goto(link)
   // Confirmação diferente e senha fraca: erro embaixo do campo
-  await page.getByPlaceholder("Digite a nova senha", { exact: true }).fill("fraca")
-  await page.getByPlaceholder("Digite a nova senha novamente").fill("outra")
+  await page.getByLabel("Nova senha", { exact: true }).fill("fraca")
+  await page.getByLabel("Confirmar nova senha").fill("outra")
   await page.getByRole("button", { name: "Salvar nova senha" }).click()
   await expect(page.getByText("A senha não atende a todos os requisitos")).toBeVisible()
   await expect(page.getByText("As senhas não coincidem")).toBeVisible()
 
-  await page.getByPlaceholder("Digite a nova senha", { exact: true }).fill(SENHA_NOVA)
-  await page.getByPlaceholder("Digite a nova senha novamente").fill(SENHA_NOVA)
+  await page.getByLabel("Nova senha", { exact: true }).fill(SENHA_NOVA)
+  await page.getByLabel("Confirmar nova senha").fill(SENHA_NOVA)
   await page.getByRole("button", { name: "Salvar nova senha" }).click()
-  await expect(page).toHaveURL(/\/login\?senhaAlterada=1$/)
-  await expect(page.getByText("Senha alterada. Entre com a nova senha.")).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Senha alterada" })).toBeFocused()
+  await expect(page.getByText("Entre com a nova senha.")).toBeVisible()
+  await page.getByRole("link", { name: "Entrar" }).click()
+  await expect(page).toHaveURL(/\/login$/)
 
   // Senha antiga não entra mais; a nova entra
-  await page.getByPlaceholder("Digite seu e-mail").fill(usuario.email)
-  await page.getByPlaceholder("Digite sua senha").fill(usuario.senha)
+  await page.getByLabel("E-mail").fill(usuario.email)
+  await page.getByLabel("Senha", { exact: true }).fill(usuario.senha)
   await page.getByRole("button", { name: "Entrar" }).click()
   await expect(page.getByText("E-mail ou senha inválidos")).toBeVisible()
-  await page.getByPlaceholder("Digite sua senha").fill(SENHA_NOVA)
+  await page.getByLabel("Senha", { exact: true }).fill(SENHA_NOVA)
   await page.getByRole("button", { name: "Entrar" }).click()
   await expect(page).toHaveURL(/\/home$/)
 
   // O mesmo link não funciona uma segunda vez
   await page.context().clearCookies()
   await page.goto(link)
-  await page.getByPlaceholder("Digite a nova senha", { exact: true }).fill("Outra@123456")
-  await page.getByPlaceholder("Digite a nova senha novamente").fill("Outra@123456")
+  await page.getByLabel("Nova senha", { exact: true }).fill("Outra@123456")
+  await page.getByLabel("Confirmar nova senha").fill("Outra@123456")
   await page.getByRole("button", { name: "Salvar nova senha" }).click()
   await expect(page.getByText("Link inválido ou expirado")).toBeVisible()
   await page.getByRole("link", { name: "Pedir um novo link" }).click()
   await expect(page).toHaveURL(/\/esqueci-senha$/)
 })
 
-test("e-mail sem conta mostra a mesma mensagem", async ({ page }) => {
+test("e-mail sem conta mostra a mesma mensagem, e dá para usar outro e-mail", async ({ page }) => {
   await pedirLink(page, `ninguem-${Date.now()}@rephub.test`)
+  await expect(page.getByRole("heading", { name: "Confira seu e-mail" })).toBeFocused()
+
+  await page.getByRole("button", { name: "Usar outro e-mail" }).click()
+  await expect(page.getByRole("heading", { name: "Esqueci minha senha" })).toBeFocused()
+  await expect(page.getByLabel("E-mail")).toHaveValue("")
 })
 
 test("link sem token mostra link inválido", async ({ page }) => {

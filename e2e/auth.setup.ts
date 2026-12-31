@@ -42,8 +42,8 @@ setup("cria os usuários de teste e salva as sessões", async ({ browser }) => {
     const contexto = await browser.newContext({ baseURL: APP_URL })
     const page = await contexto.newPage()
     await page.goto("/login")
-    await page.getByPlaceholder("Digite seu e-mail").fill(email)
-    await page.getByPlaceholder("Digite sua senha").fill(SENHA)
+    await page.getByLabel("E-mail").fill(email)
+    await page.getByLabel("Senha", { exact: true }).fill(SENHA)
     await page.getByRole("button", { name: "Entrar" }).click()
     await page.waitForURL("**/home")
 
