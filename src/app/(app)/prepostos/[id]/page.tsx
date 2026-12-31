@@ -232,7 +232,7 @@ function Detalhe() {
 
       {janela?.tipo === 'pedido' && <VisualizarPedidoModal onClose={fechar} pedido={janela.pedido} oculto={oculto} />}
       {preposto && acerto && janela?.tipo === 'pagar' && (
-        <PagamentoModal preposto={preposto} pagamento={janela.pagamento} saldo={acerto.saldo} onClose={fechar} onSalvo={aposSalvar} />
+        <PagamentoModal preposto={preposto} pagamento={janela.pagamento} saldo={acerto.saldo} oculto={oculto} onClose={fechar} onSalvo={aposSalvar} />
       )}
       {preposto && acerto && janela?.tipo === 'excluir' && (
         <ExcluirPagamentoModal preposto={preposto} pagamento={janela.pagamento} saldo={acerto.saldo} oculto={oculto} onClose={fechar} onExcluido={aposExcluir} />

@@ -26,13 +26,14 @@ interface PagamentoModalProps {
   pagamento?: PagamentoComissao
   /** Quanto falta pagar; o servidor confere de novo ao salvar */
   saldo: number
+  oculto?: boolean
   onClose: () => void
   onSalvo: (pagamento: PagamentoComissao) => void
 }
 
 const paraCampo = (valor: number) => valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })
 
-export default function PagamentoModal({ preposto, pagamento, saldo, onClose, onSalvo }: PagamentoModalProps) {
+export default function PagamentoModal({ preposto, pagamento, saldo, oculto = false, onClose, onSalvo }: PagamentoModalProps) {
   const [valor, setValor] = useState(pagamento ? paraCampo(pagamento.valor) : '')
   const [data, setData] = useState(pagamento?.data ?? hojeIso())
   const [forma, setForma] = useState<FormaComissao>(pagamento?.forma ?? 'PIX')
@@ -47,6 +48,7 @@ export default function PagamentoModal({ preposto, pagamento, saldo, onClose, on
   const falta = pagamento ? subtrair(saldo, -pagamento.valor) : saldo
   const limite = pagamento ? Math.max(falta, pagamento.valor) : saldo
   const depois = subtrair(falta, numero ?? 0)
+  const moeda = (n: number) => (oculto ? VALOR_OCULTO : formatarMoeda(n))
   const limpar = (campo: string) => setErros((atuais) => ({ ...atuais, [campo]: '' }))
 
   function validar(): Record<string, string> {
@@ -55,8 +57,8 @@ export default function PagamentoModal({ preposto, pagamento, saldo, onClose, on
     else if (numero === null) novos.valor = 'Informe um valor válido, com no máximo 2 casas decimais'
     else if (numero <= 0) novos.valor = 'Informe um valor maior que zero'
     else if (numero > limite) novos.valor = pagamento
-      ? `O valor não pode passar de ${formatarMoeda(limite)}`
-      : `O valor não pode passar do que falta pagar (${formatarMoeda(saldo)})`
+      ? `O valor não pode passar de ${moeda(limite)}`
+      : `O valor não pode passar do que falta pagar (${moeda(saldo)})`
 
     if (!data) novos.data = 'A data é obrigatória'
     else if (data > hojeIso()) novos.data = 'A data não pode ser futura'
@@ -135,12 +137,12 @@ export default function PagamentoModal({ preposto, pagamento, saldo, onClose, on
               <span aria-hidden="true" className="size-2 shrink-0 bg-azul-medio" />
               Como fica
             </p>
-            <p className={conta}><span>{pagamento ? 'Sem este pagamento' : 'Falta hoje'}</span><strong className="whitespace-nowrap text-white">{formatarMoeda(falta)}</strong></p>
-            <p className={conta}><span>Pagamento</span><strong className="whitespace-nowrap text-white">− {formatarMoeda(numero ?? 0)}</strong></p>
+            <p className={conta}><span>{pagamento ? 'Sem este pagamento' : 'Falta hoje'}</span><strong className="whitespace-nowrap text-white">{moeda(falta)}</strong></p>
+            <p className={conta}><span>Pagamento</span><strong className="whitespace-nowrap text-white">− {moeda(numero ?? 0)}</strong></p>
             <div className="mt-auto flex flex-col gap-1 border-t border-[#22356a] pt-3.5">
               <p className="text-sm text-azul-claro">{depois < 0 && (numero ?? 0) <= limite ? 'Pago a mais' : 'Vai faltar'}</p>
               <p aria-live="polite" className="text-2xl leading-[34px] font-extrabold tracking-[-0.03em] whitespace-nowrap">
-                {(numero ?? 0) > limite ? '—' : formatarMoeda(Math.abs(depois))}
+                {(numero ?? 0) > limite ? '—' : moeda(Math.abs(depois))}
               </p>
             </div>
           </aside>

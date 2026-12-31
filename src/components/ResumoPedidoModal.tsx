@@ -1,4 +1,5 @@
 import { formatarMoeda, formatarPercentual } from '@/lib/formatoMoeda'
+import { VALOR_OCULTO } from '@/lib/useOcultarValores'
 
 interface ResumoPedidoModalProps {
   // Textos como estão nos campos do formulário
@@ -7,12 +8,14 @@ interface ResumoPedidoModalProps {
   comissaoPercentual: string
   comPreposto: boolean
   percentualPreposto: string
+  oculto?: boolean
 }
 
 const numero = (texto: string) => parseFloat(texto) || 0
 
 // Só exibição, arredondado por pedido como o servidor (2 casas); o valor oficial vem da API ao salvar
-export default function ResumoPedidoModal({ quantidade, valorTotal, comissaoPercentual, comPreposto, percentualPreposto }: ResumoPedidoModalProps) {
+export default function ResumoPedidoModal({ quantidade, valorTotal, comissaoPercentual, comPreposto, percentualPreposto, oculto = false }: ResumoPedidoModalProps) {
+  const moeda = (n: number) => (oculto ? VALOR_OCULTO : formatarMoeda(n))
   const valor = numero(valorTotal)
   const pctComissao = numero(comissaoPercentual)
   const pctPreposto = comPreposto ? numero(percentualPreposto) : 0
@@ -24,9 +27,9 @@ export default function ResumoPedidoModal({ quantidade, valorTotal, comissaoPerc
 
   const linhas = [
     ['Pares', numero(quantidade).toLocaleString('pt-BR')],
-    ['Valor total', formatarMoeda(valor)],
-    [`Comissão · ${formatarPercentual(pctComissao)}`, formatarMoeda(comissao)],
-    ...(comPreposto ? [[`Preposto · ${formatarPercentual(pctPreposto)}`, `− ${formatarMoeda(doPreposto)}`]] : []),
+    ['Valor total', moeda(valor)],
+    [`Comissão · ${formatarPercentual(pctComissao)}`, moeda(comissao)],
+    ...(comPreposto ? [[`Preposto · ${formatarPercentual(pctPreposto)}`, `− ${moeda(doPreposto)}`]] : []),
   ]
 
   return (
@@ -47,8 +50,8 @@ export default function ResumoPedidoModal({ quantidade, valorTotal, comissaoPerc
           <span aria-hidden="true" className="size-2 shrink-0 bg-acao" />
           Sua parte
         </p>
-        <p className={`leading-[34px] font-extrabold tracking-[-0.03em] wrap-anywhere ${formatarMoeda(suaParte).length > 11 ? 'text-xl' : 'text-[30px]'}`}>
-          {formatarMoeda(suaParte)}
+        <p className={`leading-[34px] font-extrabold tracking-[-0.03em] wrap-anywhere ${moeda(suaParte).length > 11 ? 'text-xl' : 'text-[30px]'}`}>
+          {moeda(suaParte)}
         </p>
         <div aria-hidden="true" className="flex h-2 gap-0.5">
           <span className="bg-acao" style={{ flexGrow: Math.max(pctVoce, 0) || (comPreposto ? 0 : 1) }} />

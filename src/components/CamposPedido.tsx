@@ -9,6 +9,7 @@ import SeletorEstadoCidade from '@/components/SeletorEstadoCidade'
 import SeletorPreposto from '@/components/SeletorPreposto'
 import { ApiError } from '@/lib/ApiError'
 import { hojeIso } from '@/lib/formatoHora'
+import { useOcultarValores } from '@/lib/useOcultarValores'
 import { validarPedido } from '@/lib/validacaoPedido'
 import { PedidoFormPayload } from '@/services/pedidoService'
 
@@ -53,6 +54,7 @@ const BOTAO = 'inline-flex min-h-11 items-center justify-center gap-2 px-5 text-
 export default function CamposPedido({
   inicial, marcas, exigirLocal, vinculado, aviso, textoSalvar, salvando, setSalvando, onSalvar, onFechar,
 }: CamposPedidoProps) {
+  const { oculto } = useOcultarValores()
   const [v, setV] = useState(inicial)
   const [erros, setErros] = useState<Record<string, string>>({})
   const [erroGeral, setErroGeral] = useState('')
@@ -177,6 +179,7 @@ export default function CamposPedido({
             comissaoPercentual={v.comissaoPercentual}
             comPreposto={!!v.prepostoId}
             percentualPreposto={v.percentualPreposto}
+            oculto={oculto}
           />
         </div>
       </div>
