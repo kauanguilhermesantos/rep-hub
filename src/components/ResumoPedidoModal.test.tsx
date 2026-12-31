@@ -27,3 +27,9 @@ it("campos vazios mostram zero, sem NaN", () => {
   expect(texto()).toContain("Sua parteR$ 0,00")
   expect(texto()).not.toContain("NaN")
 })
+
+it("com valores ocultos, nenhum valor em reais aparece", () => {
+  render(<ResumoPedidoModal quantidade="120" valorTotal="6480" comissaoPercentual="8" comPreposto percentualPreposto="3" oculto />)
+  expect(texto()).toContain("Sua parteR$ ••••")
+  expect(texto()).not.toMatch(/R\$ ?\d/)
+})

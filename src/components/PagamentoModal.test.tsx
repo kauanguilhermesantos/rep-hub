@@ -107,3 +107,11 @@ it.each([
   expect(registrarPagamento).not.toHaveBeenCalled()
   expect(onSalvo).toHaveBeenCalledOnce()
 })
+
+it("com valores ocultos, nem a prévia nem o erro mostram quanto falta", async () => {
+  render(<PagamentoModal preposto={preposto} saldo={1552.4} oculto onClose={vi.fn()} onSalvo={vi.fn()} />)
+  preencher(/Valor pago/, "9.999,00")
+  await enviar()
+  expect(limpo(screen.getByRole("dialog"))).toContain("O valor não pode passar do que falta pagar")
+  expect(limpo(screen.getByRole("dialog"))).not.toMatch(/R\$ ?\d/)
+})
