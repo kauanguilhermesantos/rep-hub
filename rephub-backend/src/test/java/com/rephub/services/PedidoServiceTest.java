@@ -204,6 +204,31 @@ class PedidoServiceTest {
     }
 
     @Test
+    void umDozeAvosZeraACadaAnoESoMudaAoPesquisarAnoAnterior() {
+        LocalDate hoje = LocalDate.now();
+        int ano = hoje.getYear();
+        service.createPedido(comValores(pedido(ativo.getId(), "10.00"), 2400.0, 10.0)); // hoje: 240.00
+        service.createPedido(noDia(comValores(pedido(ativo.getId(), "10.00"), 1200.0, 10.0), ano - 1, 1, 1)); // 120.00
+        service.createPedido(noDia(comValores(pedido(ativo.getId(), "10.00"), 3600.0, 10.0), ano - 1, 12, 31)); // 360.00
+
+        // Ano atual inteiro, seja qual for o filtro: sem datas, um dia sem pedido, cruzando a virada ou no futuro
+        assertThat(umDozeAvos(null, null)).isEqualTo("20.00");
+        assertThat(umDozeAvos(LocalDate.of(ano, 1, 1), LocalDate.of(ano, 1, 1))).isEqualTo("20.00");
+        assertThat(umDozeAvos(LocalDate.of(ano - 1, 12, 1), hoje)).isEqualTo("20.00");
+        assertThat(umDozeAvos(hoje, LocalDate.of(ano + 1, 1, 3))).isEqualTo("20.00");
+        // Pesquisa em ano anterior: o ano inteiro daquela data final, não só o período
+        assertThat(umDozeAvos(LocalDate.of(ano - 1, 6, 1), LocalDate.of(ano - 1, 6, 30))).isEqualTo("40.00");
+        assertThat(umDozeAvos(LocalDate.of(ano - 2, 1, 1), LocalDate.of(ano - 2, 12, 31))).isEqualTo("0.00");
+        // Os outros totais seguem o filtro
+        assertThat(service.resumirPreposto(dono.getId(), ativo.getId(), LocalDate.of(ano - 1, 12, 1), LocalDate.of(ano - 1, 12, 31))
+                .getValorTotalComissaoPreposto()).isEqualTo("360.00");
+    }
+
+    private BigDecimal umDozeAvos(LocalDate inicio, LocalDate fim) {
+        return service.resumirPreposto(dono.getId(), ativo.getId(), inicio, fim).getUmDozeAvos();
+    }
+
+    @Test
     void resumoDePrepostoSemPedidosVemZerado() {
         var resumo = service.resumirPreposto(dono.getId(), ativo.getId(), null, null);
 

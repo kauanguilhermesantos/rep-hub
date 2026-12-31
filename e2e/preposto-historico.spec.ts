@@ -26,7 +26,7 @@ test("mostra os dados, o resumo e só os pedidos do preposto", async ({ page, us
   const base = { marcaId: marca.id, comissao: 5 }
 
   // Comissão do preposto = valor do pedido × % do preposto, arredondada por pedido:
-  // 1.000,00 × 3% = 30,00 | 2.500,00 × 2,5% = 62,50 | 333,33 × 4% = 13,3332 → 13,33  => 105,83; 1/12 = 8,819… → 8,82
+  // 1.000,00 × 3% = 30,00 | 2.500,00 × 2,5% = 62,50 | 333,33 × 4% = 13,3332 → 13,33  => 105,83
   await pedidoComo(t, { ...base, cliente: "Cliente Antigo", pares: 10, valor: 1000, data: diasAtras(2), prepostoId: p.id, comissaoPreposto: 3 })
   await pedidoComo(t, { ...base, cliente: "Cliente Meio", pares: 20, valor: 2500, data: diasAtras(1), prepostoId: p.id, comissaoPreposto: 2.5 })
   await pedidoComo(t, { ...base, cliente: "Cliente Novo", pares: 4, valor: 333.33, prepostoId: p.id, comissaoPreposto: 4 })
@@ -46,7 +46,6 @@ test("mostra os dados, o resumo e só os pedidos do preposto", async ({ page, us
   await expect(valorDoCard(page, "Pares")).toHaveText("34")
   await expect(valorDoCard(page, "Valor vendido")).toHaveText("R$ 3.833,33")
   await expect(valorDoCard(page, "Comissão total")).toHaveText("R$ 105,83")
-  await expect(valorDoCard(page, "1/12 do preposto")).toHaveText("R$ 8,82")
 
   await expect(page.getByRole("button", { name: "Pedidos", exact: true })).toHaveAttribute("aria-pressed", "true")
   await expect(historico(page)).toContainText("R$ 105,83 de comissão no total")
@@ -95,7 +94,6 @@ test("pagina o histórico de pedidos do preposto (10 no computador, 6 no tablet 
   await expect(valorDoCard(page, "Pedidos")).toHaveText("12")
   await expect(valorDoCard(page, "Valor vendido")).toHaveText("R$ 1.200,00")
   await expect(valorDoCard(page, "Comissão total")).toHaveText("R$ 12,00")
-  await expect(valorDoCard(page, "1/12 do preposto")).toHaveText("R$ 1,00")
 
   const paginacao = page.getByRole("navigation", { name: "Paginação de pedidos" })
   await expect(paginacao).toContainText("Mostrando 1–10 de 12 pedidos")
@@ -117,6 +115,30 @@ test("pagina o histórico de pedidos do preposto (10 no computador, 6 no tablet 
     await page.setViewportSize({ width, height: 844 })
     await expect(paginacao).toContainText("Mostrando 1–6 de 12 pedidos")
   }
+})
+
+test("o 1/12 é do ano atual em qualquer filtro e só muda ao pesquisar um ano anterior", async ({ page, usuario }) => {
+  const t = usuario.token
+  const marca = await criarMarca(t)
+  const p = await criarPreposto(t)
+  const anterior = Number(diasAtras(0).slice(0, 4)) - 1
+  const base = { marcaId: marca.id, cliente: "Cliente", pares: 1, comissao: 5, prepostoId: p.id, comissaoPreposto: 10 }
+  await pedidoComo(t, { ...base, valor: 2400 }) // hoje: 240,00 de comissão
+  await pedidoComo(t, { ...base, valor: 1200, data: `${anterior}-06-15` }) // 120,00
+
+  await page.goto(`/prepostos/${p.id}`)
+  const dozeAvos = valorDoCard(page, "1/12 do preposto")
+  await expect(valorDoCard(page, "Pedidos")).toHaveText("1")
+  await expect(dozeAvos).toHaveText("R$ 20,00")
+  await verTudo(page)
+  await expect(valorDoCard(page, "Pedidos")).toHaveText("2")
+  await expect(dozeAvos).toHaveText("R$ 20,00")
+
+  // Dezembro do ano anterior não tem pedido, mas o 1/12 é o do ano todo
+  await page.getByLabel("Data inicial").fill(`${anterior}-12-01`)
+  await page.getByLabel("Data final").fill(`${anterior}-12-31`)
+  await expect(valorDoCard(page, "Pedidos")).toHaveText("0")
+  await expect(dozeAvos).toHaveText("R$ 10,00")
 })
 
 test("mostra o estado vazio de um preposto sem pedidos", async ({ page, usuario }) => {
