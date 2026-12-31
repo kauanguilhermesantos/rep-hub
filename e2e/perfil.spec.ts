@@ -11,7 +11,7 @@ async function abrirPerfilComoNovo(page: Page) {
   const u = await criarUsuarioNovo()
   await entrarComo(page, u)
   await page.goto("/perfil")
-  await expect(page.getByRole("heading", { name: "Meu Perfil" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Perfil", exact: true })).toBeVisible()
   return u
 }
 
@@ -24,7 +24,7 @@ async function preencherSenhas(page: Page, atual: string, nova: string, confirma
   await campo(page, "Senha atual").fill(atual)
   await campo(page, "Nova senha").fill(nova)
   await campo(page, "Confirmar nova senha").fill(confirmacao)
-  await page.getByRole("button", { name: "Salvar", exact: true }).click()
+  await page.getByRole("dialog").getByRole("button", { name: "Alterar senha" }).click()
 }
 
 test.describe("editar perfil", () => {
@@ -35,13 +35,13 @@ test.describe("editar perfil", () => {
     await expect(menu.getByText("Usuario Descartavel")).toBeVisible()
 
     await page.getByRole("button", { name: "Editar" }).click()
-    await campo(page, "Nome Completo").fill(nome)
+    await campo(page, "Nome completo").fill(nome)
     await campo(page, "Telefone").fill("21988887777")
     await page.getByRole("button", { name: "Salvar" }).click()
 
     await expect(page.getByRole("status").filter({ hasText: "Perfil atualizado com sucesso." })).toBeVisible()
     await expect(page.getByText("(21) 98888-7777")).toBeVisible()
-    await expect(page.getByRole("heading", { name: nome })).toBeVisible()
+    await expect(page.getByRole("region", { name: "Resumo da conta" }).getByText(nome)).toBeVisible()
 
     // Persistiu no backend
     await page.reload()
@@ -54,7 +54,7 @@ test.describe("editar perfil", () => {
     const nome = nomeUnico("Fulano")
 
     await page.getByRole("button", { name: "Editar" }).click()
-    await campo(page, "Nome Completo").fill(nome)
+    await campo(page, "Nome completo").fill(nome)
     await page.getByRole("button", { name: "Salvar" }).click()
     await expect(page.getByRole("status").filter({ hasText: "Perfil atualizado com sucesso." })).toBeVisible()
 
@@ -123,7 +123,7 @@ test.describe("alterar senha", () => {
     await abrirModalSenha(page)
     await preencherSenhas(page, "Errada@12345", SENHA_NOVA)
 
-    await expect(page.getByRole("alert").filter({ hasText: "Senha atual incorreta" })).toBeVisible()
+    await expect(page.getByText("Senha atual incorreta")).toBeVisible()
     expect(await statusDoLogin(u.email, u.senha)).toBe(200)
   })
 
@@ -132,7 +132,7 @@ test.describe("alterar senha", () => {
     await abrirModalSenha(page)
     await preencherSenhas(page, u.senha, "fraca123")
 
-    await expect(page.getByRole("alert").filter({ hasText: "A nova senha não atende a todos os requisitos" })).toBeVisible()
+    await expect(page.getByText("A nova senha não atende a todos os requisitos")).toBeVisible()
     expect(await statusDoLogin(u.email, u.senha)).toBe(200)
   })
 
@@ -141,7 +141,7 @@ test.describe("alterar senha", () => {
     await abrirModalSenha(page)
     await preencherSenhas(page, u.senha, SENHA_NOVA, "Diferente@999")
 
-    await expect(page.getByRole("alert").filter({ hasText: "As senhas não coincidem" })).toBeVisible()
+    await expect(page.getByText("As senhas não coincidem")).toBeVisible()
     expect(await statusDoLogin(u.email, u.senha)).toBe(200)
   })
 
@@ -150,7 +150,7 @@ test.describe("alterar senha", () => {
     await abrirModalSenha(page)
     await preencherSenhas(page, u.senha, u.senha)
 
-    await expect(page.getByRole("alert").filter({ hasText: "A nova senha precisa ser diferente da atual" })).toBeVisible()
+    await expect(page.getByText("A nova senha precisa ser diferente da atual")).toBeVisible()
     expect(await statusDoLogin(u.email, u.senha)).toBe(200)
   })
 })
@@ -158,9 +158,9 @@ test.describe("alterar senha", () => {
 test.describe("excluir conta", () => {
   async function excluir(page: Page, senha: string) {
     await page.getByRole("button", { name: "Excluir minha conta" }).click()
-    await campo(page, "Digite sua senha para confirmar").fill(senha)
-    await campo(page, /^Digite EXCLUIR para confirmar$/).fill("EXCLUIR")
-    await page.getByRole("button", { name: "Excluir conta" }).click()
+    await campo(page, "Sua senha").fill(senha)
+    await campo(page, "Digite EXCLUIR").fill("EXCLUIR")
+    await page.getByRole("dialog").getByRole("button", { name: "Excluir conta" }).click()
   }
 
   test("senha errada mostra erro e a conta continua existindo", async ({ page }) => {

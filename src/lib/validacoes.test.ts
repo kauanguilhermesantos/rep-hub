@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { formatarTelefone, isPasswordValid, isValidEmail, isValidTelefone } from "@/lib/validation"
+import { exibirTelefone, formatarTelefone, isPasswordValid, isValidEmail, isValidTelefone } from "@/lib/validation"
 import { validarPedido } from "@/lib/validacaoPedido"
 import { dataIsoLocal, hojeIso } from "@/lib/formatoHora"
 import { ApiError, erroDoCampo, lancarErroApi } from "@/lib/ApiError"
@@ -18,6 +18,9 @@ describe("cadastro", () => {
     expect(formatarTelefone("85999991234")).toBe("(85) 99999-1234")
     expect(formatarTelefone("8533331234")).toBe("(85) 3333-1234")
     expect(formatarTelefone("85999991234999")).toBe("(85) 99999-1234")
+    expect(formatarTelefone("")).toBe("")
+    expect(exibirTelefone("85999991234")).toBe("(85) 99999-1234")
+    expect(exibirTelefone("+55 85 99999-1234")).toBe("+55 85 99999-1234")
   })
 
   it("exige senha forte (mesma regra do backend)", () => {

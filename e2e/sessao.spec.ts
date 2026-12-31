@@ -70,7 +70,7 @@ test("trocar a senha numa sessão derruba outra sessão aberta antes da troca", 
   await campo(page, "Senha atual").fill(u.senha)
   await campo(page, "Nova senha").fill("OutraSenha@678")
   await campo(page, "Confirmar nova senha").fill("OutraSenha@678")
-  await page.getByRole("button", { name: "Salvar", exact: true }).click()
+  await page.getByRole("dialog").getByRole("button", { name: "Alterar senha" }).click()
   await expect(page.getByRole("heading", { name: "Alterar senha" })).toHaveCount(0)
 
   // A sessão 2 perde o acesso: nem o access token nem o refresh token antigos valem mais

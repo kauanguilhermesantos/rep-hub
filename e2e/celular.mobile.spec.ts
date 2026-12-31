@@ -90,8 +90,8 @@ test("marcas aparecem em cards e em lista compacta", async ({ page }) => {
 
 test("perfil abre sem rolagem horizontal", async ({ page }) => {
   await page.goto("/perfil")
-  await expect(page.getByRole("heading", { name: "Meu Perfil" })).toBeVisible()
-  await expect(page.getByRole("heading", { level: 2 })).not.toHaveText("") // nome do usuário carregado
+  await expect(page.getByRole("heading", { name: "Perfil", exact: true })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Dados pessoais" })).toBeVisible() // dados carregados
   await esperarSemRolagemHorizontal(page)
 })
 
