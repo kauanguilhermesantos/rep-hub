@@ -39,7 +39,8 @@ body {
 
 @layer base {
   :is(a, button, input, select, textarea, summary):focus-visible {
-    outline: 3px solid var(--color-azul-medio);
+    /* Fundo escuro define --foco com o azul-medio */
+    outline: 3px solid var(--foco, var(--color-acao));
     outline-offset: 2px;
   }
 }

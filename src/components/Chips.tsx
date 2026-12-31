@@ -32,7 +32,7 @@ export default function Chips({ id, rotulo, opcoes, valor, onChange, erro, child
           return (
             <label
               key={opcao}
-              className={`relative inline-flex min-h-11 min-w-0 items-center gap-2 border px-3.5 text-sm transition-colors has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-azul-medio xl:min-h-10 ${
+              className={`relative inline-flex min-h-11 min-w-0 items-center gap-2 border px-3.5 text-sm transition-colors has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-acao xl:min-h-10 ${
                 marcado
                   ? 'border-acao bg-acao font-bold text-white'
                   : `bg-white font-medium text-gray-700 hover:border-azul-medio ${erro ? 'border-perigo' : 'border-gray-300'}`

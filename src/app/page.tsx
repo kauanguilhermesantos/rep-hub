@@ -56,7 +56,7 @@ export default function LandingPage() {
       <AnimacoesScroll />
 
       {/* ===== ABERTURA ===== */}
-      <div className="relative bg-titulo text-white overflow-clip">
+      <div className="[--foco:var(--color-azul-medio)] relative bg-titulo text-white overflow-clip">
         <img src="/logo/rephub-simbolo-branco.svg" alt="" className="absolute right-[-6%] top-[-8%] h-[116%] w-auto max-w-none opacity-[.06]" />
         <header className={`${conteudo} py-6 flex items-center justify-between gap-4`}>
           <img src="/logo/rephub-logo-branco.svg" alt="RepHub" className="h-[30px] w-auto" />
@@ -125,7 +125,7 @@ export default function LandingPage() {
       <RoteiroLanding />
 
       {/* ===== CHAMADA FINAL ===== */}
-      <section aria-labelledby="t-proxima" className={`${s.abrirCta} bg-titulo text-white`}>
+      <section aria-labelledby="t-proxima" className={`${s.abrirCta} [--foco:var(--color-azul-medio)] bg-titulo text-white`}>
         <div className={`${conteudo} py-[clamp(72px,8vw,112px)] flex flex-wrap items-end justify-between gap-x-16 gap-y-9`}>
           <h2 id="t-proxima" className={`${s.textoCta} flex-[1_1_520px] min-w-[min(100%,300px)] text-[clamp(44px,6.4vw,88px)] leading-none font-extrabold tracking-[-0.045em] text-balance`}>A próxima parada é a sua.</h2>
           <div className={`${s.textoCta} flex-[0_1_340px] flex flex-col items-start gap-5`}>

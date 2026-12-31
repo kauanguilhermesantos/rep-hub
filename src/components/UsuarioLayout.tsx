@@ -169,7 +169,7 @@ export default function UsuarioLayout({ children }: { children: React.ReactNode 
           <img src="/logo/rephub-simbolo-branco.svg" alt="" className={`absolute top-0 left-[7px] size-[34px] ${seFechado}`} />
         </div>
 
-        <nav aria-label="Principal" className={`mt-6 flex-1 min-h-0 overflow-y-auto overflow-x-hidden flex flex-col gap-1 border-t
+        <nav aria-label="Principal" className={`[--foco:var(--color-azul-medio)] mt-6 flex-1 min-h-0 overflow-y-auto overflow-x-hidden flex flex-col gap-1 border-t
             ${animacao} ${porEstado('md:border-transparent md:pt-[7px]', 'md:border-[#22356a] md:pt-4', 'xl:border-transparent xl:pt-[7px]', 'xl:border-[#22356a] xl:pt-4')}`}
         >
           <p className={`shrink-0 overflow-hidden px-3.5 text-xs font-bold uppercase tracking-[0.12em] text-[#8fa6d6]
@@ -181,7 +181,7 @@ export default function UsuarioLayout({ children }: { children: React.ReactNode 
               title={nome}
               aria-current={ativo(href) ? 'page' : undefined}
               className={`relative shrink-0 flex items-center gap-3 min-h-[46px] px-3.5 overflow-hidden whitespace-nowrap text-[15px] -outline-offset-3! transition-colors ${
-                ativo(href) ? 'bg-acao text-white font-bold' : 'text-azul-claro font-medium hover:bg-[#1a2d5e] hover:text-white'
+                ativo(href) ? 'bg-acao text-white font-bold outline-white' : 'text-azul-claro font-medium hover:bg-[#1a2d5e] hover:text-white'
               }`}
             >
               <Icone size={20} aria-hidden="true" className="shrink-0" />
@@ -190,7 +190,7 @@ export default function UsuarioLayout({ children }: { children: React.ReactNode 
           ))}
         </nav>
 
-        <div className="shrink-0 mt-4 pt-4 border-t border-[#22356a] flex flex-col gap-1">
+        <div className="[--foco:var(--color-azul-medio)] shrink-0 mt-4 pt-4 border-t border-[#22356a] flex flex-col gap-1">
           <Link
             href="/perfil"
             aria-label={rotuloPerfil}
@@ -227,7 +227,7 @@ export default function UsuarioLayout({ children }: { children: React.ReactNode 
             onClick={() => setContaAberta(!contaAberta)}
             aria-expanded={contaAberta}
             aria-label={nome ? `${nome}, menu da conta` : 'Menu da conta'}
-            className={`size-11 flex items-center justify-center hover:bg-[#1a2d5e] transition-colors ${contaAberta ? 'bg-[#1a2d5e]' : ''}`}
+            className={`[--foco:var(--color-azul-medio)] size-11 flex items-center justify-center hover:bg-[#1a2d5e] transition-colors ${contaAberta ? 'bg-[#1a2d5e]' : ''}`}
           >
             {avatar('size-[34px]')}
           </button>
@@ -262,7 +262,7 @@ export default function UsuarioLayout({ children }: { children: React.ReactNode 
 
       <nav
         aria-label="Principal"
-        className="md:hidden fixed inset-x-0 bottom-0 z-20 flex gap-0.5 px-1 pt-1.5 pb-[calc(6px+env(safe-area-inset-bottom))] bg-titulo border-t border-[#22356a]"
+        className="[--foco:var(--color-azul-medio)] md:hidden fixed inset-x-0 bottom-0 z-20 flex gap-0.5 px-1 pt-1.5 pb-[calc(6px+env(safe-area-inset-bottom))] bg-titulo border-t border-[#22356a]"
       >
         {NAVEGACAO.map(({ nome, href, Icone }) => (
           <Link
