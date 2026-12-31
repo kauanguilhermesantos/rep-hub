@@ -1,7 +1,5 @@
 import { test, expect } from "./apoio"
 
-// A landing está em desenvolvimento: aqui só a navegação, não os textos de marketing
-
 test.describe("sem login", () => {
   test.use({ storageState: { cookies: [], origins: [] } })
 
@@ -27,14 +25,43 @@ test.describe("sem login", () => {
     await expect(page.getByRole("button", { name: "Criar conta" })).toBeVisible()
   })
 
-  test("os demais botões de cadastro e de login levam às telas certas", async ({ page }) => {
-    await page.goto("/")
-    await page.getByRole("link", { name: "Criar minha conta" }).first().click()
-    await expect(page).toHaveURL(/\/cadastro$/)
+  test("os botões da abertura e da chamada final levam ao cadastro", async ({ page }) => {
+    for (const posicao of [0, 1]) {
+      await page.goto("/")
+      await page.getByRole("link", { name: "Criar minha conta" }).nth(posicao).click()
+      await expect(page).toHaveURL(/\/cadastro$/)
+    }
+  })
 
+  test("a conta do exemplo fecha para o leitor de tela", async ({ page }) => {
     await page.goto("/")
-    await page.getByRole("link", { name: "Já tenho conta" }).click()
-    await expect(page).toHaveURL(/\/login$/)
+    await expect(page.getByRole("heading", { level: 1, name: "Sua viagem deu lucro?" })).toBeVisible()
+    const exemplo = page.getByRole("group", { name: "Exemplo: a conta de uma viagem" })
+    await expect(exemplo).toContainText(/2\.140,00/)
+    await expect(exemplo).toContainText(/780,00/)
+    await expect(exemplo).toContainText(/1\.360,00/)
+  })
+
+  test("as perguntas abrem e fecham pelo teclado", async ({ page }) => {
+    await page.goto("/")
+    await expect(page.getByText("Nada. O RepHub é gratuito.")).toBeVisible()
+
+    const pergunta = page.getByText("Preciso instalar alguma coisa?")
+    const resposta = page.getByText("Você só precisa de internet.")
+    await expect(resposta).toBeHidden()
+    await pergunta.focus()
+    await page.keyboard.press("Enter")
+    await expect(resposta).toBeVisible()
+    await page.keyboard.press("Enter")
+    await expect(resposta).toBeHidden()
+  })
+
+  test("com movimento reduzido, a chamada final já aparece aberta", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" })
+    await page.goto("/")
+    const chamada = page.getByRole("region", { name: "A próxima parada é a sua." })
+    await expect(chamada).toHaveCSS("clip-path", "none")
+    await expect(chamada.getByRole("heading")).toHaveCSS("opacity", "1")
   })
 })
 

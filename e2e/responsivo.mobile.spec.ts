@@ -26,3 +26,10 @@ test("no celular, navega pela barra de baixo e vê os prepostos em cards", async
   const { largura, visivel } = await page.evaluate(() => ({ largura: document.documentElement.scrollWidth, visivel: document.documentElement.clientWidth }))
   expect(largura).toBeLessThanOrEqual(visivel)
 })
+
+test("a landing cabe na largura do celular", async ({ page }) => {
+  await page.goto("/")
+  await expect(page.getByRole("heading", { level: 1, name: "Sua viagem deu lucro?" })).toBeVisible()
+  const { largura, visivel } = await page.evaluate(() => ({ largura: document.documentElement.scrollWidth, visivel: document.documentElement.clientWidth }))
+  expect(largura).toBeLessThanOrEqual(visivel)
+})
