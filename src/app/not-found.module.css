@@ -1,0 +1,90 @@
+/* O tablet é desenhado no tamanho fixo do canvas e encolhe por --k (largura disponível ÷ largura do desenho) */
+.pg { position: relative; overflow: clip; box-sizing: border-box; min-height: 100vh; min-height: 100svh; background: #f8fafc; color: #0f1f45; display: flex; flex-direction: column }
+.topo { position: relative; z-index: 2; padding: clamp(20px,2.6vw,36px) clamp(20px,3.4vw,52px) 0 }
+.topo a { display: inline-flex; padding: 8px 0 }
+.topo img { height: 30px; width: auto; display: block }
+.cena { position: relative; flex: 1; box-sizing: border-box; width: 100%; max-width: 1440px; margin: 0 auto; padding: 16px clamp(20px,3.4vw,52px) 48px; display: flex; align-items: center; justify-content: space-between; gap: clamp(28px,3.6vw,56px) }
+.texto { position: relative; z-index: 1; flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 18px }
+.num { margin: 0; font-size: clamp(120px,15vw,216px); line-height: .8; font-weight: 800; letter-spacing: -.065em; color: #1d3f8f; margin-left: -.04em }
+.titulo { margin: 10px 0 0; font-size: clamp(32px,3.4vw,50px); line-height: 1.04; font-weight: 800; letter-spacing: -.035em; text-wrap: balance }
+.apoio { margin: 0; max-width: 27em; font-size: 18px; line-height: 1.55; color: #4b5563; text-wrap: pretty }
+.acoes { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 12px }
+.acoes a { box-sizing: border-box; transition: background-color .15s ease; min-height: 54px; padding: 0 24px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; font-size: 17px; font-weight: 700; text-decoration: none; white-space: nowrap }
+.primario { background: #2563eb; color: #fff }
+.primario:hover { background: #1d4ed8 }
+.secundario { border: 1px solid #9ca3af; background: #fff; color: #1d3f8f }
+.secundario:hover { background: #eef2f7 }
+.estrada { position: absolute; left: 46%; right: -60vw; top: 3%; height: 92%; -webkit-mask: linear-gradient(90deg,transparent,#000 8%); mask: linear-gradient(90deg,transparent,#000 8%) }
+.estrada svg { width: 480%; height: 100%; overflow: visible }
+.estrada path { fill: none; stroke: #a9c1f7; stroke-width: 7; stroke-linecap: round; stroke-dasharray: .1 18 }
+.lugar { --k: tan(atan2(min(56vw,820px,(100vh - 170px)*1.349),928px)); position: relative; flex: none; width: calc(928px*var(--k)); height: calc(688px*var(--k)); perspective: 1800px }
+.tablet { position: absolute; left: 0; top: 0; box-sizing: border-box; width: 928px; height: 688px; padding: 24px; border-radius: 44px; background: #0b1326; box-shadow: inset 0 0 0 2px #3a4a72,inset 0 0 0 5px #050a16,0 60px 90px -30px rgba(15,31,69,.55),0 20px 40px -20px rgba(15,31,69,.4); transform-origin: 0 0; transform: scale(var(--k)) }
+.camera { position: absolute; left: 9px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 999px; background: #26365f }
+.botao { position: absolute; left: 72px; top: -4px; width: 64px; height: 4px; border-radius: 4px 4px 0 0; background: #26365f }
+.tela { width: 100%; height: 100%; border-radius: 22px; overflow: hidden; background: #e9eef6; display: flex }
+.menu { flex: 0 0 80px; box-sizing: border-box; background: #0f1f45; padding: 26px 0; display: flex; flex-direction: column; align-items: center; gap: 12px }
+.menu img { height: 30px; width: auto; margin-bottom: 22px }
+.menu span { width: 52px; height: 52px; display: flex; align-items: center; justify-content: center; color: #c7d7fe }
+.menu .on { background: #2563eb; color: #fff }
+.mapa { position: relative; flex: none }
+.mapa svg { display: block }
+.mapa text { font-size: 22px; font-weight: 700; fill: #0f1f45; paint-order: stroke; stroke: #e9eef6; stroke-width: 7px; stroke-linejoin: round }
+.alto { display: none }
+.pontos { fill: none; stroke-width: 9; stroke-linecap: round; stroke-dasharray: .1 18 }
+.viajante { position: absolute; left: 0; top: 0; width: 34px; height: 34px; box-sizing: border-box; border-radius: 999px; border: 8px solid #2563eb; background: #fff; box-shadow: 0 0 0 8px rgba(37,99,235,.22); offset-distance: 80%; offset-rotate: 0deg }
+.fim { position: absolute; box-sizing: border-box; width: 92px; height: 92px; margin: -46px 0 0 -46px; border-radius: 999px; border: 5px dashed #1d3f8f; background: #fff; color: #1d3f8f; font-size: 50px; line-height: 1; font-weight: 800; display: flex; align-items: center; justify-content: center }
+.onda { position: absolute; inset: -5px; border-radius: 999px; border: 4px solid #2563eb; opacity: 0 }
+@keyframes subir{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+.e1,.e2,.e3 { animation: subir .8s cubic-bezier(.2,.7,.2,1) both }
+.e2 { animation-delay: .12s }
+.e3 { animation-delay: .24s }
+@keyframes chegar{from{opacity:0;transform:translateY(80px) rotateX(30deg) rotateY(-16deg) scale(.86)}to{opacity:1;transform:none}}
+.chega { position: absolute; inset: 0; animation: chegar 1.2s cubic-bezier(.2,.7,.2,1) both }
+@keyframes viajar{from{offset-distance:0%}to{offset-distance:80%}}
+.viajante { animation: viajar 3.6s cubic-bezier(.45,.05,.35,1) 1s both }
+@keyframes revelar{from{stroke-dashoffset:1}to{stroke-dashoffset:.2}}
+.revela { stroke-dasharray: 1; stroke-dashoffset: .2; animation: revelar 3.6s cubic-bezier(.45,.05,.35,1) 1s both }
+@keyframes procurar{0%{opacity:.9;transform:none}70%,100%{opacity:0;transform:scale(1.8)}}
+.onda { animation: procurar 2.4s ease-out 4.4s infinite }
+
+@media (max-width:1023px) {
+  .cena { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: clamp(28px,4vh,52px); padding-top: clamp(12px,3vh,48px); padding-bottom: 0 }
+  .texto { flex: none; gap: 14px }
+  .num { font-size: clamp(112px,26vw,210px) }
+  .titulo { font-size: clamp(30px,5.6vw,48px) }
+  .apoio { font-size: 17px }
+  .estrada { left: -10vw; right: -60vw; top: 46%; height: 46% }
+  .lugar { --k: tan(atan2(min(100vw - 40px,600px),568px)); align-self: center; width: calc(568px*var(--k)); height: 0; flex: 1 0 calc(300px*var(--k)) }
+  .chega { inset: 0 0 auto; height: calc(768px*var(--k)) }
+  .tablet { width: 568px; height: 768px }
+  .camera { left: 50%; top: 9px; margin: 0 0 0 -4px }
+  .botao { left: auto; right: -4px; top: 84px; width: 4px; height: 64px; border-radius: 0 4px 4px 0 }
+  .menu { flex-basis: 72px; padding: 24px 0; gap: 10px }
+  .menu img { height: 28px; margin-bottom: 18px }
+  .menu span { width: 50px; height: 50px }
+  .largo { display: none }
+  .alto { display: block }
+}
+
+@media (max-width:480px) {
+  .estrada { display: none }
+  .acoes { width: 100% }
+  .acoes a { flex: 1 1 100% }
+  .topo img { height: 26px }
+}
+
+@media (max-width:480px) and (max-height:720px) {
+  .num { font-size: 96px }
+  .apoio { font-size: 16px }
+  .acoes a { min-height: 48px }
+  .texto { gap: 10px }
+}
+
+@media (min-width:1024px) and (max-height:720px) {
+  .num { font-size: clamp(110px,12vw,150px) }
+  .titulo { font-size: clamp(28px,3vw,40px) }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pg * { animation: none; transition: none }
+}

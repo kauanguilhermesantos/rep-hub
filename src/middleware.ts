@@ -1,17 +1,12 @@
 import { NextRequest, NextResponse } from "next/server"
-
-const PUBLIC_PATHS = ["/login", "/cadastro", "/esqueci-senha", "/redefinir-senha"]
+import { ehRotaProtegida } from "@/lib/rotasProtegidas"
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
   const token = request.cookies.get("token")?.value
 
-  // "/" é a landing page e /logo/* são os arquivos da marca usados nela
-  const isPublicPath =
-    pathname === "/" || pathname.startsWith("/logo/") || PUBLIC_PATHS.some((path) => pathname.startsWith(path))
-
-  // Sem token tentando acessar rota protegida -> manda pro login
-  if (!token && !isPublicPath) {
+  // Sem token tentando acessar rota protegida -> manda pro login. Endereço desconhecido segue e cai na 404
+  if (!token && ehRotaProtegida(pathname)) {
     const loginUrl = new URL("/login", request.url)
     return NextResponse.redirect(loginUrl)
   }
