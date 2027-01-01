@@ -43,7 +43,7 @@ export default function SeletorPeriodo({ opcoes, valor, onChange }: SeletorPerio
   }
 
   return (
-    <div className="flex flex-wrap items-stretch gap-3">
+    <div className="flex w-full min-w-0 flex-wrap items-stretch gap-3 md:w-auto">
       <div role="group" aria-label="Período" className="flex w-full flex-wrap gap-px border border-gray-300 bg-gray-200 md:w-auto">
         {opcoes.map((opcao) => {
           const ativo = valor.id === opcao.id
