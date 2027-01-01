@@ -49,3 +49,19 @@ test("em celular baixo, o roteiro fica preso e segue a rolagem", async ({ page }
   await expect(paradas.getByRole("button", { name: "Caxias" })).toHaveAttribute("aria-current", "step")
   await expect(paradas).toBeInViewport({ ratio: 1 })
 })
+
+// 412 px é o Galaxy S25 Ultra. O excesso cabia na margem da página, então a rolagem lateral não o acusava
+for (const width of [360, 412]) {
+  test(`o filtro de período respeita a margem da tela em ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 891 })
+    for (const rota of ["/home", "/pedidos", "/viagens", "/relatorios"]) {
+      await page.goto(rota)
+      // Letra maior: os campos de data do Android são mais largos que os do computador
+      await page.addStyleTag({ content: 'input[type="date"] { font-size: 17px !important }' })
+      const filtro = page.getByRole("group", { name: "Período" })
+      await expect(filtro).toBeVisible()
+      const { x, width: largura } = (await filtro.boundingBox())!
+      expect.soft(x + largura, rota).toBeLessThanOrEqual(width - x + 0.5)
+    }
+  })
+}
